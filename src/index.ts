@@ -337,11 +337,17 @@ export default {
         if (!body.pickup_address?.trim()) {
           return json({ ok: false, error: 'Pickup address is required.' }, 400);
         }
-        if (body.pricing_mode === 'distance' && !body.dropoff_address?.trim()) {
-          return json({ ok: false, error: 'Drop-off address is required for point-to-point trips.' }, 400);
+        if ((body.pricing_mode === 'distance' || body.pricing_mode === 'flat_zone') && !body.dropoff_address?.trim()) {
+          return json({ ok: false, error: 'Drop-off address is required for this trip type.' }, 400);
         }
         if (!body.customer_name?.trim() || !body.customer_email?.trim() || !body.customer_phone?.trim()) {
           return json({ ok: false, error: 'Full name, email, and mobile phone are required.' }, 400);
+        }
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(body.customer_email.trim())) {
+          return json({ ok: false, error: 'Please enter a valid email address for your .ics calendar invite.' }, 400);
+        }
+        if (body.customer_phone.replace(/\D/g, '').length < 10) {
+          return json({ ok: false, error: 'Please enter a valid 10-digit mobile number for SMS dispatch alerts.' }, 400);
         }
         if (!body.pickup_datetime) {
           return json({ ok: false, error: 'Pickup date and time are required.' }, 400);
@@ -515,6 +521,12 @@ export default {
               .filter(Boolean)
               .join(' ');
 
+            const retDiscount =
+              est.breakdown.voucher_applied?.discount_type === 'percent'
+                ? est.breakdown.discount_amount
+                : 0;
+            const retTotal = Math.round(Math.max(0, est.breakdown.subtotal - retDiscount) * 100) / 100;
+
             const retInsert = await env.DB.prepare(
               `INSERT INTO bookings (
                 reference_code, status, service_type, pricing_mode,
@@ -553,10 +565,10 @@ export default {
                 body.customer_email.trim(),
                 body.customer_phone.trim(),
                 retNotes,
-                est.breakdown.voucher_applied ? est.breakdown.voucher_applied.code : null,
+                retDiscount > 0 ? est.breakdown.voucher_applied?.code || null : null,
                 est.breakdown.subtotal,
-                est.breakdown.discount_amount,
-                est.breakdown.estimated_total
+                retDiscount,
+                retTotal
               )
               .run();
 
@@ -569,11 +581,19 @@ export default {
             returnLeg = {
               reference_code: retRef,
               pickup_datetime: retIso,
-              estimated_total: est.breakdown.estimated_total,
+              estimated_total: retTotal,
               ics_url: `/api/bookings/${encodeURIComponent(retRef)}/ics`,
             };
           }
         }
+
+        const combinedSubtotal = returnLeg ? Math.round(est.breakdown.subtotal * 2 * 100) / 100 : est.breakdown.subtotal;
+        const combinedDiscount = returnLeg
+          ? Math.round((est.breakdown.discount_amount + (est.breakdown.voucher_applied?.discount_type === 'percent' ? est.breakdown.discount_amount : 0)) * 100) / 100
+          : est.breakdown.discount_amount;
+        const combinedTotal = returnLeg
+          ? Math.round((est.breakdown.estimated_total + returnLeg.estimated_total) * 100) / 100
+          : est.breakdown.estimated_total;
 
         return json(
           {
@@ -583,9 +603,9 @@ export default {
               status: 'pending',
               pickup_datetime: pickupIso,
               vehicle_name: vehicle ? vehicle.name : '2025 Black Chevrolet Suburban',
-              subtotal: returnLeg ? est.breakdown.subtotal * 2 : est.breakdown.subtotal,
-              discount_amount: returnLeg ? est.breakdown.discount_amount * 2 : est.breakdown.discount_amount,
-              estimated_total: returnLeg ? est.breakdown.estimated_total * 2 : est.breakdown.estimated_total,
+              subtotal: combinedSubtotal,
+              discount_amount: combinedDiscount,
+              estimated_total: combinedTotal,
               voucher_code: est.breakdown.voucher_applied?.code || null,
               payment_method: 'Pay Later / In-Person',
               ics_url: `/api/bookings/${encodeURIComponent(referenceCode)}/ics`,

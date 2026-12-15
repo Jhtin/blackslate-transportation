@@ -147,16 +147,43 @@
       $('pickupAddress').focus();
       return false;
     }
-    if (state.pricingMode === 'distance' && !$('dropoffAddress').value.trim()) {
-      err.textContent = 'Please enter a drop-off address for your point-to-point ride.';
+    if ((state.pricingMode === 'distance' || state.pricingMode === 'flat_zone') && !$('dropoffAddress').value.trim()) {
+      err.textContent = 'Please enter a drop-off address for your trip.';
       err.classList.remove('hidden');
       $('dropoffAddress').focus();
       return false;
+    }
+    if (state.pricingMode === 'distance') {
+      const mi = Number($('distanceMiles').value);
+      if (!Number.isFinite(mi) || mi <= 0) {
+        err.textContent = 'Please enter a valid estimated distance in miles (or use Pin on Map).';
+        err.classList.remove('hidden');
+        $('distanceMiles').focus();
+        return false;
+      }
     }
     if (!checkNoticeGuardrail()) {
       err.textContent = $('noticeWarning').textContent;
       err.classList.remove('hidden');
       return false;
+    }
+    if ($('roundTripCheck')?.checked && state.pricingMode !== 'hourly') {
+      const outMs = new Date($('pickupDatetime').value).getTime();
+      const retVal = $('returnDatetime')?.value || '';
+      const retMs = retVal ? new Date(retVal).getTime() : Number.NaN;
+      if (!retVal || Number.isNaN(retMs) || retMs <= outMs) {
+        err.textContent = 'Please select a return pickup date & time after your outbound pickup.';
+        err.classList.remove('hidden');
+        $('returnDatetime')?.focus();
+        return false;
+      }
+      const blackouts = state.config?.blackouts || [];
+      const retHit = blackouts.find((b) => retMs >= new Date(b.start_datetime).getTime() && retMs <= new Date(b.end_datetime).getTime());
+      if (retHit) {
+        err.textContent = `Return pickup time is unavailable (${retHit.reason}). Please choose another return time.`;
+        err.classList.remove('hidden');
+        return false;
+      }
     }
     return true;
   }
@@ -484,11 +511,26 @@
       $('calcDistanceBtn').classList.remove('hidden');
     }
 
+    // Sync passenger & luggage dropdown limits dynamically from D1 fleet[0]
+    const primaryVehicle = data.fleet?.[0];
+    if (primaryVehicle) {
+      const maxPax = Math.max(1, Number(primaryVehicle.max_passengers) || 7);
+      const maxLug = Math.max(0, Number(primaryVehicle.max_luggage) || 6);
+      $('passengers').innerHTML = Array.from({ length: maxPax }, (_, i) => {
+        const n = i + 1;
+        return `<option value="${n}" ${n === Math.min(2, maxPax) ? 'selected' : ''}>${n} ${n === 1 ? 'Passenger' : 'Passengers'}${n === maxPax ? ' (Max)' : ''}</option>`;
+      }).join('');
+      $('luggage').innerHTML = Array.from({ length: maxLug + 1 }, (_, i) => {
+        return `<option value="${i}" ${i === Math.min(2, maxLug) ? 'selected' : ''}>${i} ${i === 1 ? 'Bag' : 'Bags'}</option>`;
+      }).join('');
+    }
+
     setDefaultPickupTime(p.min_advance_notice_hours);
     renderFlatZones();
     renderFleet();
     setStep(1);
     syncModeVisibility();
+    applyBnaDirectionAutofill();
     await refreshEstimate();
   }
 
@@ -524,6 +566,7 @@
     btn.addEventListener('click', () => {
       state.pricingMode = btn.dataset.mode;
       syncModeVisibility();
+      if (state.pricingMode === 'flat_zone') applyBnaDirectionAutofill();
       refreshEstimate();
     });
   });
@@ -607,6 +650,28 @@
     refreshEstimate();
   });
 
+  $('voucherCode')?.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      state.voucherCode = $('voucherCode').value.trim().toUpperCase();
+      refreshEstimate();
+    }
+  });
+
+  // Clear stale GPS pins if customer manually edits address text
+  $('pickupAddress')?.addEventListener('input', () => {
+    if (state.pins.pickup) {
+      state.pins.pickup = null;
+      updatePinBadges();
+    }
+  });
+  $('dropoffAddress')?.addEventListener('input', () => {
+    if (state.pins.dropoff) {
+      state.pins.dropoff = null;
+      updatePinBadges();
+    }
+  });
+
   $('calcDistanceBtn')?.addEventListener('click', async () => {
     const origin = $('pickupAddress').value.trim();
     const destination = $('dropoffAddress').value.trim();
@@ -643,6 +708,29 @@
 
     if (!validateStep1()) {
       setStep(1);
+      return;
+    }
+
+    // Step 2 contact validation (friendly inline feedback before API call)
+    const cName = $('customerName').value.trim();
+    const cEmail = $('customerEmail').value.trim();
+    const cPhone = $('customerPhone').value.trim();
+    if (!cName) {
+      errEl.textContent = 'Please enter your full name.';
+      errEl.classList.remove('hidden');
+      $('customerName').focus();
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cEmail)) {
+      errEl.textContent = 'Please enter a valid email address so we can send your .ics calendar invite.';
+      errEl.classList.remove('hidden');
+      $('customerEmail').focus();
+      return;
+    }
+    if (cPhone.replace(/\D/g, '').length < 10) {
+      errEl.textContent = 'Please enter a valid 10-digit mobile number for SMS dispatch alerts.';
+      errEl.classList.remove('hidden');
+      $('customerPhone').focus();
       return;
     }
 
@@ -685,7 +773,10 @@
       round_trip: isRoundTrip,
       return_datetime: returnIso,
       flight_number: $('flightNumber').value.trim() || null,
-      airport_pickup_style: state.pricingMode === 'flat_zone' ? $('airportPickupStyle').value : null,
+      airport_pickup_style:
+        state.pricingMode === 'flat_zone' && state.bnaDirection === 'arriving'
+          ? $('airportPickupStyle').value
+          : null,
       vehicle_id: state.config?.fleet?.[0]?.id || null,
       passengers: Number($('passengers').value),
       luggage: Number($('luggage').value),
@@ -787,10 +878,17 @@
     state.voucherCode = '';
     state.pins.pickup = null;
     state.pins.dropoff = null;
+    state.bnaDirection = 'arriving';
     $('pickupPinBadge')?.classList.add('hidden');
     $('dropoffPinBadge')?.classList.add('hidden');
+    $('returnDatetimeWrap')?.classList.add('hidden');
+    $('otherPassengerWrap')?.classList.add('hidden');
+    $('voucherFeedback')?.classList.add('hidden');
+    $('promoWrap')?.classList.add('hidden');
     setStep(1);
     setDefaultPickupTime(state.config?.pricing?.min_advance_notice_hours ?? 2);
+    syncModeVisibility();
+    applyBnaDirectionAutofill();
     $('bookingConfirmation').classList.add('hidden');
     $('bookingForm').classList.remove('hidden');
     refreshEstimate();
