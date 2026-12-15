@@ -1214,11 +1214,25 @@
     }
 
     $('distanceMiles').value = Math.max(1, miles);
-    $('mapRouteSummary').innerHTML = `<p class="text-gold-light font-semibold">Route: ${miles} miles${minsText} — distance synced to fare estimator</p>`;
-    refreshEstimate();
+    await refreshEstimate();
+    const estPrice = state.lastEstimate ? ` · Est. ${fmtMoney(state.lastEstimate.estimated_total)}` : '';
+    $('mapRouteSummary').innerHTML = `<p class="text-gold-light font-semibold">Route: ${miles} road miles${minsText}${estPrice}</p>`;
   }
 
-  async function placePin(target, lat, lng) {
+  function syncModalAddressReadouts() {
+    if ($('mapPickupReadout')) {
+      $('mapPickupReadout').textContent = state.pins.pickup
+        ? $('pickupAddress').value.trim() || `${state.pins.pickup.lat.toFixed(4)}, ${state.pins.pickup.lng.toFixed(4)}`
+        : 'Not pinned yet';
+    }
+    if ($('mapDropoffReadout')) {
+      $('mapDropoffReadout').textContent = state.pins.dropoff
+        ? $('dropoffAddress').value.trim() || `${state.pins.dropoff.lat.toFixed(4)}, ${state.pins.dropoff.lng.toFixed(4)}`
+        : 'Not pinned yet';
+    }
+  }
+
+  async function placePin(target, lat, lng, knownAddress) {
     state.pins[target] = { lat, lng };
     const isPickup = target === 'pickup';
     const existing = isPickup ? pickupMarker : dropoffMarker;
@@ -1238,11 +1252,12 @@
     }
 
     updatePinBadges();
-    const addr = await reverseGeocode(lat, lng);
+    const addr = knownAddress || (await reverseGeocode(lat, lng));
     if (addr) {
       if (isPickup) $('pickupAddress').value = addr;
       else $('dropoffAddress').value = addr;
     }
+    syncModalAddressReadouts();
     await updatePinnedRoute();
   }
 
@@ -1251,7 +1266,7 @@
     setMapTarget(target || 'pickup');
 
     if (!mapInstance && typeof L !== 'undefined') {
-      mapInstance = L.map('leafletMap', { zoomControl: true }).setView([36.1627, -86.7816], 11);
+      mapInstance = L.map('leafletMap', { zoomControl: true }).setView([36.1627, -86.7816], 12);
       L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
         attribution: '&copy; OpenStreetMap contributors',
         maxZoom: 19,
@@ -1261,8 +1276,78 @@
         placePin(activePinTarget, e.latlng.lat, e.latlng.lng);
       });
     }
-    setTimeout(() => mapInstance?.invalidateSize(), 120);
+    setTimeout(async () => {
+      mapInstance?.invalidateSize();
+      // Sync any pins already set from Hero Quick-Booking Bar
+      if (state.pins.pickup && !pickupMarker) {
+        await placePin('pickup', state.pins.pickup.lat, state.pins.pickup.lng, $('pickupAddress').value.trim());
+      }
+      if (state.pins.dropoff && !dropoffMarker) {
+        await placePin('dropoff', state.pins.dropoff.lat, state.pins.dropoff.lng, $('dropoffAddress').value.trim());
+      }
+      syncModalAddressReadouts();
+    }, 120);
   }
+
+  // Dark / Light Map Toggle + Escape & Backdrop Close + Built-in Venue Search
+  $('toggleMapThemeBtn')?.addEventListener('click', () => {
+    const wrap = $('mapCanvasWrap');
+    const isDark = wrap.classList.toggle('bs-map-dark');
+    $('toggleMapThemeBtn').textContent = isDark ? 'Light Map' : 'Dark Map';
+  });
+
+  $('mapModal')?.addEventListener('click', (e) => {
+    if (e.target === $('mapModal')) $('mapModal').classList.add('hidden');
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !$('mapModal')?.classList.contains('hidden')) {
+      $('mapModal').classList.add('hidden');
+    }
+  });
+
+  // Live Venue/Address Search inside Map Modal (free Photon API biased to Nashville)
+  (() => {
+    const input = $('mapSearchInput');
+    const list = $('mapSearchList');
+    if (!input || !list) return;
+    let t = null;
+    input.addEventListener('input', () => {
+      const q = input.value.trim();
+      clearTimeout(t);
+      if (q.length < 3) { list.classList.add('hidden'); return; }
+      t = setTimeout(async () => {
+        try {
+          const res = await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&lat=36.1627&lon=-86.7816&limit=5`);
+          if (!res.ok) return;
+          const data = await res.json();
+          const feats = (data.features || []).filter((f) => f.properties?.countrycode === 'US');
+          if (!feats.length) { list.classList.add('hidden'); return; }
+          list.innerHTML = feats.map((f) => {
+            const p = f.properties || {};
+            const title = p.name || [p.housenumber, p.street].filter(Boolean).join(' ') || p.city || 'Location';
+            const full = [title, p.city && !title.includes(p.city) ? p.city : null, p.state].filter(Boolean).join(', ');
+            const [lng, lat] = f.geometry.coordinates;
+            return `<button type="button" data-lat="${lat}" data-lng="${lng}" data-full="${escapeHtml(full)}" class="w-full px-3.5 py-2.5 text-left hover:bg-white/10 transition block">
+              <span class="block font-semibold text-white truncate">${escapeHtml(title)}</span>
+              <span class="block text-[11px] text-slate-400 truncate">${escapeHtml(full)}</span>
+            </button>`;
+          }).join('');
+          list.classList.remove('hidden');
+          list.querySelectorAll('button').forEach((btn) => {
+            btn.addEventListener('click', async () => {
+              const lat = Number(btn.dataset.lat);
+              const lng = Number(btn.dataset.lng);
+              input.value = btn.dataset.full;
+              list.classList.add('hidden');
+              mapInstance?.setView([lat, lng], 15);
+              await placePin(activePinTarget, lat, lng, btn.dataset.full);
+            });
+          });
+        } catch {}
+      }, 260);
+    });
+  })();
 
   document.querySelectorAll('.open-map-btn').forEach((btn) => {
     btn.addEventListener('click', () => openMapModal(btn.dataset.openMap));
@@ -1280,6 +1365,7 @@
     if (dropoffMarker) { mapInstance.removeLayer(dropoffMarker); dropoffMarker = null; }
     if (routePolyline) { mapInstance.removeLayer(routePolyline); routePolyline = null; }
     updatePinBadges();
+    syncModalAddressReadouts();
     updatePinnedRoute();
   });
 

@@ -134,6 +134,25 @@
       pointer-events: none;
     }
 
+    /* Executive Dark Map Styling for Keyless OpenStreetMap Tiles */
+    .bs-map-dark .leaflet-tile-pane {
+      filter: invert(100%) hue-rotate(180deg) brightness(92%) contrast(94%) saturate(30%);
+    }
+    .bs-map-dark .leaflet-control-zoom a {
+      background-color: rgba(9, 11, 16, 0.9) !important;
+      color: #E3CC9A !important;
+      border-color: rgba(200, 169, 106, 0.35) !important;
+    }
+    .bs-map-dark .leaflet-control-zoom a:hover {
+      background-color: #171C27 !important;
+    }
+    .bs-map-dark .leaflet-control-attribution {
+      background: rgba(9, 11, 16, 0.78) !important;
+      color: #94A3B8 !important;
+      font-size: 10px !important;
+    }
+    .bs-map-dark .leaflet-control-attribution a { color: #C8A96A !important; }
+
     /* Signature Executive Animations */
     .hero-bg-drift {
       animation: heroKenBurns 24s ease-in-out infinite alternate;
@@ -1109,51 +1128,78 @@
   </footer>
 
   <!-- ===================================================================== -->
-  <!-- INTERACTIVE PIN-ON-MAP MODAL ($0 Leaflet + OpenStreetMap + OSRM)      -->
+  <!-- INTERACTIVE PIN-ON-MAP MODAL ($0 Executive Dark Leaflet + OSRM)       -->
   <!-- ===================================================================== -->
-  <div id="mapModal" class="hidden fixed inset-0 z-[60] bg-obsidian/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6">
-    <div class="w-full max-w-3xl bg-obsidian text-white border border-gold/40 rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh]">
-      <div class="px-5 py-4 border-b border-white/10 flex items-center justify-between gap-3">
+  <div id="mapModal" class="hidden fixed inset-0 z-[70] bg-obsidian/85 backdrop-blur-md flex items-center justify-center p-2.5 sm:p-6">
+    <div id="mapModalDialog" class="w-full max-w-4xl bg-obsidian text-white border border-gold/40 rounded-3xl shadow-[0_30px_90px_rgba(0,0,0,0.75)] overflow-hidden flex flex-col max-h-[94vh]">
+      <!-- Top Header -->
+      <div class="px-5 sm:px-6 py-4 border-b border-white/10 flex items-center justify-between gap-3">
         <div>
-          <p class="text-[10px] font-semibold uppercase tracking-[0.22em] text-gold">Exact GPS Dispatch</p>
+          <p class="text-[10px] font-semibold uppercase tracking-[0.24em] text-gold">Exact GPS Dispatch</p>
           <h3 class="font-serif text-xl sm:text-2xl font-semibold text-white">Pin Your Pickup or Drop-off</h3>
         </div>
-        <button type="button" id="closeMapModalBtn" aria-label="Close Map" class="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white text-sm transition">✕</button>
+        <div class="flex items-center gap-2">
+          <button type="button" id="toggleMapThemeBtn" class="px-3 py-1.5 rounded-full bg-graphite border border-white/15 hover:border-gold/50 text-[11px] font-medium text-slate-200 transition">Light Map</button>
+          <button type="button" id="closeMapModalBtn" aria-label="Close Map" class="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white text-sm transition">✕</button>
+        </div>
       </div>
 
-      <!-- Pin Mode Switch + Quick Landmarks -->
-      <div class="px-5 py-3 bg-graphite border-b border-white/10 flex flex-wrap items-center justify-between gap-2.5 text-xs">
-        <div class="flex items-center gap-1.5 bg-obsidian p-1 rounded-xl border border-white/10">
-          <button type="button" id="mapTargetPickup" class="px-3 py-1.5 rounded-lg bg-gold text-obsidian font-semibold transition">Set Pickup Pin</button>
-          <button type="button" id="mapTargetDropoff" class="px-3 py-1.5 rounded-lg text-slate-300 hover:text-white font-medium transition">Set Drop-off Pin</button>
+      <!-- Pin Mode + Search Bar + Quick Landmarks -->
+      <div class="px-5 sm:px-6 py-3.5 bg-graphite border-b border-white/10 space-y-3 text-xs">
+        <div class="flex flex-wrap items-center justify-between gap-2.5">
+          <div class="inline-flex items-center gap-1 bg-obsidian p-1 rounded-xl border border-white/10">
+            <button type="button" id="mapTargetPickup" class="px-3.5 py-1.5 rounded-lg bg-gold text-obsidian font-semibold transition">Set Pickup Pin</button>
+            <button type="button" id="mapTargetDropoff" class="px-3.5 py-1.5 rounded-lg text-slate-300 hover:text-white font-medium transition">Set Drop-off Pin</button>
+          </div>
+
+          <!-- Built-in Venue / Address Search -->
+          <div class="relative flex-1 min-w-[210px] max-w-sm">
+            <input type="text" id="mapSearchInput" placeholder="Search hotel, airport, venue, or street..." autocomplete="off" class="w-full px-3.5 py-2 rounded-xl bg-obsidian border border-white/15 text-xs text-white placeholder-slate-400 focus:outline-none focus:border-gold transition" />
+            <div id="mapSearchList" class="hidden absolute left-0 right-0 top-full mt-1 z-[500] bg-graphite border border-gold/30 rounded-xl shadow-2xl overflow-hidden text-xs divide-y divide-white/10"></div>
+          </div>
         </div>
+
         <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
-          <button type="button" data-jump="36.1263,-86.6774" class="map-jump px-2.5 py-1 rounded-lg bg-obsidian border border-white/15 hover:border-gold/50 text-slate-200">BNA Airport</button>
-          <button type="button" data-jump="36.1627,-86.7816" class="map-jump px-2.5 py-1 rounded-lg bg-obsidian border border-white/15 hover:border-gold/50 text-slate-200">Downtown</button>
-          <button type="button" data-jump="36.2116,-86.6943" class="map-jump px-2.5 py-1 rounded-lg bg-obsidian border border-white/15 hover:border-gold/50 text-slate-200">Gaylord</button>
-          <button type="button" data-jump="35.9251,-86.8689" class="map-jump px-2.5 py-1 rounded-lg bg-obsidian border border-white/15 hover:border-gold/50 text-slate-200">Franklin</button>
-          <button type="button" id="useMyLocationBtn" class="px-2.5 py-1 rounded-lg bg-gold/15 border border-gold/40 text-gold-light hover:bg-gold/25 font-medium">Use My GPS</button>
+          <span class="text-slate-500 mr-1">Quick jump:</span>
+          <button type="button" data-jump="36.1263,-86.6774" class="map-jump px-2.5 py-1 rounded-lg bg-obsidian border border-white/15 hover:border-gold/50 text-slate-200 transition">BNA Airport</button>
+          <button type="button" data-jump="36.1627,-86.7816" class="map-jump px-2.5 py-1 rounded-lg bg-obsidian border border-white/15 hover:border-gold/50 text-slate-200 transition">Downtown</button>
+          <button type="button" data-jump="36.2116,-86.6943" class="map-jump px-2.5 py-1 rounded-lg bg-obsidian border border-white/15 hover:border-gold/50 text-slate-200 transition">Gaylord Opryland</button>
+          <button type="button" data-jump="35.9251,-86.8689" class="map-jump px-2.5 py-1 rounded-lg bg-obsidian border border-white/15 hover:border-gold/50 text-slate-200 transition">Franklin</button>
+          <button type="button" id="useMyLocationBtn" class="ml-auto px-3 py-1 rounded-lg bg-gold/15 border border-gold/40 text-gold-light hover:bg-gold/25 font-medium transition">Use My GPS</button>
         </div>
       </div>
 
-      <!-- Map Canvas -->
-      <div class="relative flex-1 min-h-[300px] sm:min-h-[380px] bg-slate-900">
-        <div id="leafletMap" class="w-full h-full min-h-[300px] sm:min-h-[380px] z-0"></div>
-        <div id="mapStatusPill" class="pointer-events-none absolute top-3 left-1/2 -translate-x-1/2 z-[400] px-3.5 py-1.5 rounded-full bg-obsidian/90 border border-gold/40 text-[11px] text-gold-light shadow-lg whitespace-nowrap">
-          Tap anywhere on the map to drop your Pickup pin
+      <!-- Map Canvas (Dark Executive Theme by Default) -->
+      <div id="mapCanvasWrap" class="bs-map-dark relative flex-1 min-h-[320px] sm:min-h-[400px] bg-obsidian">
+        <div id="leafletMap" class="w-full h-full min-h-[320px] sm:min-h-[400px] z-0"></div>
+        <div id="mapStatusPill" class="pointer-events-none absolute top-3 left-1/2 -translate-x-1/2 z-[400] px-4 py-1.5 rounded-full bg-obsidian/90 border border-gold/45 text-[11px] text-gold-light shadow-xl backdrop-blur-md whitespace-nowrap">
+          Tap map or search above to drop your Pickup pin
         </div>
       </div>
 
-      <!-- Footer Summary & Confirm -->
-      <div class="px-5 py-4 bg-graphite border-t border-white/10 flex flex-wrap items-center justify-between gap-3">
-        <div id="mapRouteSummary" class="text-xs text-slate-300 space-y-0.5 min-w-0">
-          <p>Tap map to drop pin. Pins attach exact GPS navigation links for your chauffeur.</p>
+      <!-- Pinned Address Readout + Route & Live Fare Footer -->
+      <div class="px-5 sm:px-6 py-4 bg-graphite border-t border-white/10 space-y-3">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+          <div class="px-3.5 py-2 rounded-xl bg-obsidian border border-gold/25 truncate">
+            <span class="text-[10px] uppercase tracking-wider text-gold font-semibold">Pickup:</span>
+            <span id="mapPickupReadout" class="text-slate-200 ml-1.5">Not pinned yet</span>
+          </div>
+          <div class="px-3.5 py-2 rounded-xl bg-obsidian border border-emerald-400/25 truncate">
+            <span class="text-[10px] uppercase tracking-wider text-emerald-300 font-semibold">Drop-off:</span>
+            <span id="mapDropoffReadout" class="text-slate-200 ml-1.5">Not pinned yet</span>
+          </div>
         </div>
-        <div class="flex items-center gap-2 shrink-0">
-          <button type="button" id="clearPinsBtn" class="px-3.5 py-2.5 rounded-xl border border-white/15 hover:border-red-400/50 text-slate-300 hover:text-red-300 text-xs font-medium transition">Clear Pins</button>
-          <button type="button" id="confirmMapPinsBtn" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-gold-light via-gold to-gold-dark text-obsidian font-semibold text-xs uppercase tracking-wider transition shadow-lg">
-            Confirm Pin(s)
-          </button>
+
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div id="mapRouteSummary" class="text-xs text-slate-300 min-w-0">
+            <p>Drop both pins to calculate road mileage &amp; live fare automatically.</p>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <button type="button" id="clearPinsBtn" class="px-3.5 py-2.5 rounded-xl border border-white/15 hover:border-red-400/50 text-slate-300 hover:text-red-300 text-xs font-medium transition">Clear Pins</button>
+            <button type="button" id="confirmMapPinsBtn" class="btn-gold-sheen px-6 py-2.5 rounded-xl bg-gradient-to-r from-gold-light via-gold to-gold-dark text-obsidian font-semibold text-xs uppercase tracking-wider transition shadow-lg">
+              Confirm Pin(s)
+            </button>
+          </div>
         </div>
       </div>
     </div>
