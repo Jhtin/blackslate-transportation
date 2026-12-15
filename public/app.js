@@ -295,15 +295,15 @@
     const p1 = $('stepPill1');
     const p2 = $('stepPill2');
     if (step === 1) {
-      p1.className = 'flex items-center gap-2 text-xs font-bold text-obsidian';
-      p1.querySelector('span').className = 'w-6 h-6 rounded-full bg-obsidian text-gold-light flex items-center justify-center text-[11px]';
+      p1.className = 'flex items-center gap-2 text-xs font-bold text-white';
+      p1.querySelector('span').className = 'w-6 h-6 rounded-full bg-gold text-obsidian font-bold flex items-center justify-center text-[11px]';
       p2.className = 'flex items-center gap-2 text-xs font-medium text-slate-400';
-      p2.querySelector('span').className = 'w-6 h-6 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center text-[11px]';
+      p2.querySelector('span').className = 'w-6 h-6 rounded-full bg-white/10 text-slate-400 flex items-center justify-center text-[11px]';
     } else {
-      p1.className = 'flex items-center gap-2 text-xs font-medium text-emerald-700';
-      p1.querySelector('span').className = 'w-6 h-6 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center text-[11px]';
-      p2.className = 'flex items-center gap-2 text-xs font-bold text-obsidian';
-      p2.querySelector('span').className = 'w-6 h-6 rounded-full bg-obsidian text-gold-light flex items-center justify-center text-[11px]';
+      p1.className = 'flex items-center gap-2 text-xs font-medium text-emerald-400';
+      p1.querySelector('span').className = 'w-6 h-6 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 flex items-center justify-center text-[11px]';
+      p2.className = 'flex items-center gap-2 text-xs font-bold text-white';
+      p2.querySelector('span').className = 'w-6 h-6 rounded-full bg-gold text-obsidian font-bold flex items-center justify-center text-[11px]';
 
       const dt = $('pickupDatetime').value ? new Date($('pickupDatetime').value).toLocaleString() : '';
       const modeLabel =
@@ -405,14 +405,14 @@
     $('ratesZonesTable').innerHTML = zones
       .map(
         (z) => `
-      <button type="button" data-pick-zone="${z.id}" class="pick-zone-pill w-full px-5 py-4 rounded-2xl bg-white border border-stone-200 hover:border-gold-dark shadow-[0_6px_22px_rgba(15,23,42,0.04)] flex items-center justify-between gap-3 text-left transition group">
+      <button type="button" data-pick-zone="${z.id}" class="pick-zone-pill w-full px-5 py-4 rounded-2xl bg-graphite border border-white/10 hover:border-gold/55 shadow-[0_8px_28px_rgba(0,0,0,0.35)] flex items-center justify-between gap-3 text-left transition group">
         <div>
-          <p class="text-sm font-semibold text-obsidian">${escapeHtml(z.name)}</p>
-          <p class="text-[11px] text-slate-500 mt-0.5">${escapeHtml(z.origin_label)} · ${escapeHtml(z.direction)}</p>
+          <p class="text-sm font-semibold text-white">${escapeHtml(z.name)}</p>
+          <p class="text-[11px] text-slate-400 mt-0.5">${escapeHtml(z.origin_label)} · ${escapeHtml(z.direction)}</p>
         </div>
         <div class="flex items-center gap-3 shrink-0">
-          <span class="font-serif text-xl font-semibold text-gold-dark tabular-nums">${fmtMoney(z.flat_rate)}</span>
-          <span class="w-8 h-8 rounded-full bg-obsidian group-hover:bg-gold text-gold-light group-hover:text-obsidian flex items-center justify-center transition">
+          <span class="font-serif text-xl font-semibold text-gold-light tabular-nums">${fmtMoney(z.flat_rate)}</span>
+          <span class="w-8 h-8 rounded-full bg-obsidian border border-gold/30 group-hover:bg-gold text-gold-light group-hover:text-obsidian flex items-center justify-center transition">
             <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
           </span>
         </div>
@@ -448,7 +448,7 @@
     $('fleetContainer').innerHTML = `
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
         <div class="lg:col-span-6 space-y-3">
-          <div class="relative rounded-3xl overflow-hidden bg-obsidian border border-slate-200 shadow-xl">
+          <div class="relative rounded-3xl overflow-hidden bg-graphite border border-gold/25 shadow-[0_24px_60px_rgba(0,0,0,0.55)]">
             <img id="fleetMainImg" src="${escapeHtml(v.image_url)}" alt="${escapeHtml(v.name)} Exterior" class="w-full h-64 sm:h-80 object-cover transition duration-300" />
             <div class="absolute bottom-3 left-3 right-3 flex flex-wrap gap-2">
               <span class="px-3 py-1 rounded-full bg-obsidian/85 border border-gold/40 text-xs font-semibold text-gold-light backdrop-blur-sm">Up to ${v.max_passengers} Passengers</span>
@@ -457,37 +457,37 @@
             </div>
           </div>
           <div class="grid grid-cols-2 gap-3">
-            <button type="button" data-fleet-src="${escapeHtml(v.image_url)}" class="fleet-thumb group relative rounded-2xl overflow-hidden border-2 border-obsidian shadow-sm text-left">
+            <button type="button" data-fleet-src="${escapeHtml(v.image_url)}" class="fleet-thumb group relative rounded-2xl overflow-hidden border-2 border-gold shadow-md text-left">
               <img src="${escapeHtml(v.image_url)}" alt="2025 Suburban Exterior" class="w-full h-24 object-cover group-hover:scale-105 transition" />
-              <span class="absolute bottom-1.5 left-2 px-2 py-0.5 rounded bg-obsidian/80 text-[10px] font-semibold text-white">Exterior · Nashville</span>
+              <span class="absolute bottom-1.5 left-2 px-2 py-0.5 rounded bg-obsidian/85 text-[10px] font-semibold text-white">Exterior · Nashville</span>
             </button>
-            <button type="button" data-fleet-src="/assets/suburban-interior.jpg" class="fleet-thumb group relative rounded-2xl overflow-hidden border-2 border-transparent hover:border-gold-dark shadow-sm text-left">
+            <button type="button" data-fleet-src="/assets/suburban-interior.jpg" class="fleet-thumb group relative rounded-2xl overflow-hidden border-2 border-white/10 hover:border-gold/60 shadow-md text-left">
               <img src="/assets/suburban-interior.jpg" alt="2025 Suburban Executive Interior Cabin" class="w-full h-24 object-cover group-hover:scale-105 transition" />
-              <span class="absolute bottom-1.5 left-2 px-2 py-0.5 rounded bg-obsidian/80 text-[10px] font-semibold text-gold-light">Executive Cabin Interior</span>
+              <span class="absolute bottom-1.5 left-2 px-2 py-0.5 rounded bg-obsidian/85 text-[10px] font-semibold text-gold-light">Executive Cabin Interior</span>
             </button>
           </div>
         </div>
         <div class="lg:col-span-6 space-y-6">
           <div class="space-y-2.5">
-            <p class="text-[11px] font-semibold uppercase tracking-[0.26em] text-gold-dark">Flagship Executive Fleet</p>
-            <h2 class="font-serif text-3xl sm:text-4xl font-semibold tracking-tight text-obsidian">
-              Your Private <span class="italic text-gold-dark">${escapeHtml(v.name)}</span>
+            <p class="text-[11px] font-semibold uppercase tracking-[0.26em] text-gold">Flagship Executive Fleet</p>
+            <h2 class="font-serif text-3xl sm:text-4xl font-semibold tracking-tight text-white">
+              Your Private <span class="italic text-gold-light">${escapeHtml(v.name)}</span>
             </h2>
-            <p class="text-sm text-slate-600 leading-relaxed font-light">${escapeHtml(v.description)}</p>
+            <p class="text-sm text-slate-300 leading-relaxed font-light">${escapeHtml(v.description)}</p>
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div class="p-4 rounded-2xl bg-white border border-stone-200/80 shadow-sm space-y-1.5">
-              <p class="text-xs font-semibold text-obsidian">Three-Row Cabin &amp; Cargo</p>
-              <p class="text-xs text-slate-500 leading-relaxed">Room for up to ${v.max_passengers} passengers and ${v.max_luggage} full-size suitcases with generous legroom.</p>
+            <div class="p-4 rounded-2xl bg-graphite border border-white/10 shadow-md space-y-1.5">
+              <p class="text-xs font-semibold text-white">Three-Row Cabin &amp; Cargo</p>
+              <p class="text-xs text-slate-400 leading-relaxed">Room for up to ${v.max_passengers} passengers and ${v.max_luggage} full-size suitcases with generous legroom.</p>
             </div>
-            <div class="p-4 rounded-2xl bg-white border border-stone-200/80 shadow-sm space-y-1.5">
-              <p class="text-xs font-semibold text-obsidian">Executive Cabin Amenities</p>
-              <p class="text-xs text-slate-500 leading-relaxed">Perforated leather seating, privacy tint, high-speed charging ports &amp; chilled bottled water.</p>
+            <div class="p-4 rounded-2xl bg-graphite border border-white/10 shadow-md space-y-1.5">
+              <p class="text-xs font-semibold text-white">Executive Cabin Amenities</p>
+              <p class="text-xs text-slate-400 leading-relaxed">Perforated leather seating, privacy tint, high-speed charging ports &amp; chilled bottled water.</p>
             </div>
           </div>
 
-          <a href="#reserve" class="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-obsidian hover:bg-graphite text-gold-light text-xs font-semibold tracking-[0.14em] uppercase transition shadow-md">
+          <a href="#reserve" class="btn-gold-sheen inline-flex items-center gap-2 px-6 py-3 rounded-full bg-gradient-to-r from-gold-light via-gold to-gold-dark text-obsidian text-xs font-bold tracking-[0.14em] uppercase transition shadow-lg shadow-gold/20">
             Reserve This Vehicle →
           </a>
         </div>
@@ -503,11 +503,11 @@
           img.style.opacity = '1';
         }, 160);
         document.querySelectorAll('.fleet-thumb').forEach((b) => {
-          b.classList.remove('border-obsidian');
-          b.classList.add('border-transparent');
+          b.classList.remove('border-gold');
+          b.classList.add('border-white/10');
         });
-        btn.classList.remove('border-transparent');
-        btn.classList.add('border-obsidian');
+        btn.classList.remove('border-white/10');
+        btn.classList.add('border-gold');
       });
     });
   }
@@ -516,12 +516,12 @@
     const grid = $('regionalDestinationsGrid');
     grid.innerHTML = REGIONAL_DESTINATIONS.map(
       (d, idx) => `
-      <button type="button" data-dest-idx="${idx}" class="dest-pill px-5 py-4 rounded-2xl bg-white border border-stone-200 hover:border-gold-dark shadow-[0_6px_22px_rgba(15,23,42,0.04)] flex items-center justify-between gap-3 text-left transition group">
+      <button type="button" data-dest-idx="${idx}" class="dest-pill px-5 py-4 rounded-2xl bg-graphite border border-white/10 hover:border-gold/55 shadow-[0_8px_28px_rgba(0,0,0,0.35)] flex items-center justify-between gap-3 text-left transition group">
         <div>
-          <span class="block text-xs sm:text-sm font-semibold text-obsidian">${escapeHtml(d.label)}</span>
-          <span class="block text-[11px] text-slate-500 mt-0.5">~${d.miles} miles · Direct private transfer</span>
+          <span class="block text-xs sm:text-sm font-semibold text-white">${escapeHtml(d.label)}</span>
+          <span class="block text-[11px] text-slate-400 mt-0.5">~${d.miles} miles · Direct private transfer</span>
         </div>
-        <span class="w-8 h-8 rounded-full bg-obsidian group-hover:bg-gold text-gold-light group-hover:text-obsidian flex items-center justify-center shrink-0 transition">
+        <span class="w-8 h-8 rounded-full bg-obsidian border border-gold/30 group-hover:bg-gold text-gold-light group-hover:text-obsidian flex items-center justify-center shrink-0 transition">
           <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="9 18 15 12 9 6"/></svg>
         </span>
       </button>`
@@ -551,19 +551,19 @@
         const isOpen = !body.classList.contains('hidden');
         items.forEach((other) => {
           other.querySelector('.acc-body').classList.add('hidden');
-          other.classList.remove('bg-white', 'shadow-sm');
-          other.classList.add('bg-white/70');
+          other.classList.remove('bg-graphite', 'border-gold/30', 'shadow-lg');
+          other.classList.add('bg-graphite/60', 'border-white/10');
           const ic = other.querySelector('.acc-icon');
           ic.textContent = '+';
-          ic.className = 'acc-icon w-6 h-6 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center text-xs shrink-0';
+          ic.className = 'acc-icon w-7 h-7 rounded-full bg-white/10 text-slate-300 flex items-center justify-center text-xs shrink-0 transition';
         });
         if (!isOpen) {
           body.classList.remove('hidden');
-          item.classList.remove('bg-white/70');
-          item.classList.add('bg-white', 'shadow-sm');
+          item.classList.remove('bg-graphite/60', 'border-white/10');
+          item.classList.add('bg-graphite', 'border-gold/30', 'shadow-lg');
           const ic = item.querySelector('.acc-icon');
           ic.textContent = '−';
-          ic.className = 'acc-icon w-6 h-6 rounded-full bg-obsidian text-gold-light flex items-center justify-center text-xs shrink-0';
+          ic.className = 'acc-icon w-7 h-7 rounded-full bg-gold text-obsidian font-bold flex items-center justify-center text-xs shrink-0 transition';
         }
       });
     });
@@ -588,8 +588,8 @@
       const active = btn.dataset.mode === mode;
       btn.className = `mode-btn min-h-[42px] py-2 px-1.5 sm:px-3 rounded-xl text-[11px] sm:text-sm font-semibold text-center leading-tight transition ${
         active
-          ? 'bg-obsidian text-gold-light shadow-sm'
-          : 'text-slate-600 hover:text-obsidian'
+          ? 'bg-gold text-obsidian shadow-md shadow-gold/20'
+          : 'text-slate-400 hover:text-white'
       }`;
     });
   }
@@ -873,9 +873,9 @@
                 .filter(Boolean)
                 .join(', ');
               const [lng, lat] = f.geometry.coordinates;
-              return `<button type="button" data-ac-idx="${idx}" data-lat="${lat}" data-lng="${lng}" data-full="${escapeHtml(full)}" class="w-full px-3.5 py-2.5 text-left hover:bg-mist transition block">
-                <span class="block font-semibold text-obsidian truncate">${escapeHtml(title)}</span>
-                ${sub ? `<span class="block text-[11px] text-slate-500 truncate">${escapeHtml(sub)}</span>` : ''}
+              return `<button type="button" data-ac-idx="${idx}" data-lat="${lat}" data-lng="${lng}" data-full="${escapeHtml(full)}" class="w-full px-3.5 py-2.5 text-left hover:bg-white/[0.06] transition block">
+                <span class="block font-semibold text-white truncate">${escapeHtml(title)}</span>
+                ${sub ? `<span class="block text-[11px] text-slate-400 truncate">${escapeHtml(sub)}</span>` : ''}
               </button>`;
             })
             .join('');
@@ -1076,7 +1076,7 @@
     // Reset lock styling first
     [pickup, dropoff].forEach((el) => {
       el.readOnly = false;
-      el.classList.remove('opacity-80', 'cursor-not-allowed', 'bg-mist/70');
+      el.classList.remove('opacity-70', 'cursor-not-allowed', 'bg-obsidian/80');
     });
     pickupMapBtn?.classList.remove('hidden');
     dropoffMapBtn?.classList.remove('hidden');
@@ -1094,7 +1094,7 @@
     if (state.bnaDirection === 'arriving') {
       pickup.value = BNA_LABEL;
       pickup.readOnly = true;
-      pickup.classList.add('opacity-80', 'cursor-not-allowed', 'bg-mist/70');
+      pickup.classList.add('opacity-70', 'cursor-not-allowed', 'bg-obsidian/80');
       state.pins.pickup = { lat: BNA_ANCHOR.lat, lng: BNA_ANCHOR.lng };
       pickupMapBtn?.classList.add('hidden');
 
@@ -1105,7 +1105,7 @@
     } else {
       dropoff.value = BNA_LABEL;
       dropoff.readOnly = true;
-      dropoff.classList.add('opacity-80', 'cursor-not-allowed', 'bg-mist/70');
+      dropoff.classList.add('opacity-70', 'cursor-not-allowed', 'bg-obsidian/80');
       state.pins.dropoff = { lat: BNA_ANCHOR.lat, lng: BNA_ANCHOR.lng };
       dropoffMapBtn?.classList.add('hidden');
 
@@ -1121,8 +1121,8 @@
       const active = btn.dataset.dir === state.bnaDirection;
       btn.className = `bna-dir-btn px-3 py-1 rounded-lg transition ${
         active
-          ? 'bg-obsidian text-gold-light font-semibold'
-          : 'text-slate-600 hover:text-obsidian font-medium'
+          ? 'bg-gold text-obsidian font-semibold'
+          : 'text-slate-400 hover:text-white font-medium'
       }`;
     });
   }
@@ -2283,7 +2283,7 @@
         entry.menu.classList.add('hidden');
         entry.trigger.setAttribute('aria-expanded', 'false');
         entry.chevron.classList.remove('rotate-180');
-        entry.trigger.classList.remove('border-gold-dark', 'bg-white');
+        entry.trigger.classList.remove('border-gold');
       }
     });
   }
@@ -2359,14 +2359,14 @@
       trigger.setAttribute('aria-expanded', 'false');
       trigger.dataset.bsSelectFor = select.id || '';
       trigger.className = isHero
-        ? 'w-full min-h-[46px] px-3.5 py-2.5 rounded-xl bg-white border border-stone-200 hover:border-gold-dark text-sm font-medium text-obsidian focus:outline-none focus:border-gold-dark transition flex items-center justify-between gap-2 text-left'
-        : 'w-full min-h-[48px] px-4 py-3 rounded-xl bg-alabaster border border-stone-200 hover:border-gold-dark text-sm font-medium text-obsidian focus:outline-none focus:bg-white focus:border-gold-dark transition flex items-center justify-between gap-2 text-left';
+        ? 'w-full min-h-[46px] px-3.5 py-2.5 rounded-xl bg-graphite border border-white/15 hover:border-gold/60 text-sm font-medium text-white focus:outline-none focus:border-gold transition flex items-center justify-between gap-2 text-left'
+        : 'w-full min-h-[48px] px-4 py-3 rounded-xl bg-[#0B0E15] border border-white/15 hover:border-gold/60 text-sm font-medium text-white focus:outline-none focus:border-gold transition flex items-center justify-between gap-2 text-left';
 
       const labelEl = document.createElement('span');
       labelEl.className = 'truncate';
 
       const chevron = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-      chevron.setAttribute('class', 'w-4 h-4 text-gold-dark shrink-0 transition-transform duration-200');
+      chevron.setAttribute('class', 'w-4 h-4 text-gold-light shrink-0 transition-transform duration-200');
       chevron.setAttribute('viewBox', '0 0 24 24');
       chevron.setAttribute('fill', 'none');
       chevron.setAttribute('stroke', 'currentColor');
@@ -2405,7 +2405,7 @@
           menu.classList.remove('hidden');
           trigger.setAttribute('aria-expanded', 'true');
           chevron.classList.add('rotate-180');
-          trigger.classList.add('border-gold-dark', 'bg-white');
+          trigger.classList.add('border-gold');
         }
       });
 
