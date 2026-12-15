@@ -165,10 +165,11 @@
       </div>
     </div>
 
-    <!-- Floating Executive Concierge Quick-Booking Bar -->
+    <!-- Floating Executive Concierge Quick-Booking Bar (Adaptive + Live Autocomplete) -->
     <div class="relative z-20 w-full max-w-5xl mx-auto px-3 sm:px-6 pb-6 sm:pb-10 pt-24 sm:pt-44 lg:pt-52">
-      <form id="heroQuickForm" class="bg-alabaster/95 backdrop-blur-xl text-slate-900 rounded-2xl sm:rounded-3xl shadow-[0_24px_70px_rgba(0,0,0,0.55)] border border-white/80 p-4 sm:p-5">
+      <form id="heroQuickForm" class="bg-alabaster/95 backdrop-blur-xl text-slate-900 rounded-2xl sm:rounded-3xl shadow-[0_24px_70px_rgba(0,0,0,0.55)] border border-white/80 p-4 sm:p-5" autocomplete="off">
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-end">
+          <!-- Col 1: Service -->
           <div class="lg:col-span-3 space-y-1.5 min-w-0">
             <label for="quickMode" class="block text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-500">Service</label>
             <select id="quickMode" class="w-full min-h-[46px] px-3.5 py-2.5 rounded-xl bg-white border border-stone-200 text-sm font-medium text-slate-900 focus:outline-none focus:border-gold-dark transition">
@@ -177,14 +178,50 @@
               <option value="hourly">Hourly Charter</option>
             </select>
           </div>
-          <div class="lg:col-span-3 space-y-1.5 min-w-0">
+
+          <!-- BNA Mode Fields (Direction + Flat Zone) -->
+          <div id="quickBnaDirWrap" class="lg:col-span-3 space-y-1.5 min-w-0">
+            <label for="quickBnaDir" class="block text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-500">Direction</label>
+            <select id="quickBnaDir" class="w-full min-h-[46px] px-3.5 py-2.5 rounded-xl bg-white border border-stone-200 text-sm font-medium text-slate-900 focus:outline-none focus:border-gold-dark transition">
+              <option value="arriving">Arriving at BNA</option>
+              <option value="departing">Heading to BNA</option>
+            </select>
+          </div>
+          <div id="quickBnaZoneWrap" class="lg:col-span-3 space-y-1.5 min-w-0">
+            <label for="quickBnaZone" class="block text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-500">Airport Zone</label>
+            <select id="quickBnaZone" class="w-full min-h-[46px] px-3.5 py-2.5 rounded-xl bg-white border border-stone-200 text-sm font-medium text-slate-900 focus:outline-none focus:border-gold-dark transition"></select>
+          </div>
+
+          <!-- Point-to-Point / Hourly Pickup (with free Photon Autocomplete) -->
+          <div id="quickPickupWrap" class="hidden lg:col-span-3 space-y-1.5 min-w-0 relative">
             <label for="quickPickup" class="block text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-500">Pickup</label>
-            <input type="text" id="quickPickup" placeholder="BNA Airport, Hotel, or Address" class="w-full min-h-[46px] px-3.5 py-2.5 rounded-xl bg-white border border-stone-200 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-gold-dark transition" />
+            <input type="text" id="quickPickup" placeholder="Address, Hotel, or City" class="w-full min-h-[46px] px-3.5 py-2.5 rounded-xl bg-white border border-stone-200 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-gold-dark transition" />
+            <div id="quickPickupList" class="hidden absolute left-0 right-0 top-full mt-1 z-50 bg-white border border-stone-200 rounded-xl shadow-2xl overflow-hidden text-xs divide-y divide-stone-100"></div>
           </div>
-          <div class="lg:col-span-3 space-y-1.5 min-w-0">
+
+          <!-- Point-to-Point Destination (with free Photon Autocomplete) -->
+          <div id="quickDropoffWrap" class="hidden lg:col-span-3 space-y-1.5 min-w-0 relative">
             <label for="quickDropoff" class="block text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-500">Destination</label>
-            <input type="text" id="quickDropoff" placeholder="Downtown, Franklin, Gaylord..." class="w-full min-h-[46px] px-3.5 py-2.5 rounded-xl bg-white border border-stone-200 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-gold-dark transition" />
+            <input type="text" id="quickDropoff" placeholder="Address, Venue, or City" class="w-full min-h-[46px] px-3.5 py-2.5 rounded-xl bg-white border border-stone-200 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-gold-dark transition" />
+            <div id="quickDropoffList" class="hidden absolute left-0 right-0 top-full mt-1 z-50 bg-white border border-stone-200 rounded-xl shadow-2xl overflow-hidden text-xs divide-y divide-stone-100"></div>
           </div>
+
+          <!-- Hourly Charter Duration -->
+          <div id="quickHoursWrap" class="hidden lg:col-span-3 space-y-1.5 min-w-0">
+            <label for="quickHours" class="block text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-500">Duration</label>
+            <select id="quickHours" class="w-full min-h-[46px] px-3.5 py-2.5 rounded-xl bg-white border border-stone-200 text-sm font-medium text-slate-900 focus:outline-none focus:border-gold-dark transition">
+              <option value="2">2 Hours (Min)</option>
+              <option value="3" selected>3 Hours</option>
+              <option value="4">4 Hours</option>
+              <option value="5">5 Hours</option>
+              <option value="6">6 Hours</option>
+              <option value="8">8 Hours</option>
+              <option value="10">10 Hours</option>
+              <option value="12">12 Hours</option>
+            </select>
+          </div>
+
+          <!-- CTA Button -->
           <div class="lg:col-span-3 flex gap-2 items-end min-w-0">
             <button type="submit" id="quickEstimateBtn" class="w-full min-h-[46px] py-2.5 px-5 rounded-xl bg-obsidian hover:bg-graphite text-gold-light font-semibold text-xs tracking-[0.16em] uppercase transition shadow-lg flex items-center justify-center gap-2">
               <span>Get Estimate</span>
@@ -193,7 +230,7 @@
           </div>
         </div>
 
-        <!-- Instant Hero Fare Estimate Strip (revealed when Get Estimate is clicked) -->
+        <!-- Instant Hero Fare Estimate Strip -->
         <div id="heroEstimateResult" class="hidden mt-3.5 pt-3.5 border-t border-stone-200/90 flex flex-wrap items-center justify-between gap-3">
           <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
             <span class="text-[10px] font-semibold uppercase tracking-[0.18em] text-gold-dark">Instant Estimate</span>

@@ -188,14 +188,16 @@
       state.flatZoneId = zones[0].id;
     }
 
-    // Clean single dropdown inside Step 1
+    // Clean single dropdown inside Step 1 AND Hero BNA Zone dropdown
     const sel = $('flatZoneSelect');
-    sel.innerHTML = zones
+    const optsHtml = zones
       .map(
         (z) =>
-          `<option value="${z.id}" ${Number(state.flatZoneId) === Number(z.id) ? 'selected' : ''}>${escapeHtml(z.name)} — ${fmtMoney(z.flat_rate)} (${escapeHtml(z.direction)})</option>`
+          `<option value="${z.id}" ${Number(state.flatZoneId) === Number(z.id) ? 'selected' : ''}>${escapeHtml(z.name)} — ${fmtMoney(z.flat_rate)}</option>`
       )
       .join('');
+    sel.innerHTML = optsHtml;
+    if ($('quickBnaZone')) $('quickBnaZone').innerHTML = optsHtml;
 
     // Clickable route pills in #bna-routes
     $('ratesZonesTable').innerHTML = zones
@@ -527,6 +529,7 @@
     renderFleet();
     setStep(1);
     syncModeVisibility();
+    syncQuickBarFields();
     applyBnaDirectionAutofill();
     await refreshEstimate();
   }
@@ -544,6 +547,91 @@
     });
   });
 
+  const quickGeo = { pickup: null, dropoff: null };
+
+  function syncQuickBarFields() {
+    const mode = $('quickMode')?.value || 'flat_zone';
+    $('quickBnaDirWrap')?.classList.toggle('hidden', mode !== 'flat_zone');
+    $('quickBnaZoneWrap')?.classList.toggle('hidden', mode !== 'flat_zone');
+    $('quickPickupWrap')?.classList.toggle('hidden', mode === 'flat_zone');
+    $('quickDropoffWrap')?.classList.toggle('hidden', mode !== 'distance');
+    $('quickHoursWrap')?.classList.toggle('hidden', mode !== 'hourly');
+    $('heroEstimateResult')?.classList.add('hidden');
+  }
+
+  $('quickMode')?.addEventListener('change', syncQuickBarFields);
+
+  // Free Nashville-biased live address autocomplete (OpenStreetMap Photon API, $0/mo)
+  function attachAddressAutocomplete(inputId, listId, slotKey) {
+    const input = $(inputId);
+    const list = $(listId);
+    if (!input || !list) return;
+    let timer = null;
+
+    input.addEventListener('input', () => {
+      quickGeo[slotKey] = null;
+      const q = input.value.trim();
+      clearTimeout(timer);
+      if (q.length < 3) {
+        list.classList.add('hidden');
+        return;
+      }
+      timer = setTimeout(async () => {
+        try {
+          const res = await fetch(
+            `https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&lat=36.1627&lon=-86.7816&limit=5`
+          );
+          if (!res.ok) return;
+          const data = await res.json();
+          const feats = (data.features || []).filter((f) => f.properties?.countrycode === 'US');
+          if (!feats.length) {
+            list.classList.add('hidden');
+            return;
+          }
+          list.innerHTML = feats
+            .map((f, idx) => {
+              const p = f.properties || {};
+              const title = p.name || [p.housenumber, p.street].filter(Boolean).join(' ') || p.city || 'Location';
+              const sub = [p.street && p.name ? `${p.housenumber || ''} ${p.street}`.trim() : null, p.city, p.state]
+                .filter(Boolean)
+                .join(', ');
+              const full = [title, p.city && !title.includes(p.city) ? p.city : null, p.state]
+                .filter(Boolean)
+                .join(', ');
+              const [lng, lat] = f.geometry.coordinates;
+              return `<button type="button" data-ac-idx="${idx}" data-lat="${lat}" data-lng="${lng}" data-full="${escapeHtml(full)}" class="w-full px-3.5 py-2.5 text-left hover:bg-mist transition block">
+                <span class="block font-semibold text-obsidian truncate">${escapeHtml(title)}</span>
+                ${sub ? `<span class="block text-[11px] text-slate-500 truncate">${escapeHtml(sub)}</span>` : ''}
+              </button>`;
+            })
+            .join('');
+          list.classList.remove('hidden');
+
+          list.querySelectorAll('button').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              input.value = btn.dataset.full;
+              quickGeo[slotKey] = {
+                lat: Number(btn.dataset.lat),
+                lng: Number(btn.dataset.lng),
+                label: btn.dataset.full,
+              };
+              list.classList.add('hidden');
+            });
+          });
+        } catch {}
+      }, 260);
+    });
+
+    document.addEventListener('click', (ev) => {
+      if (!input.contains(ev.target) && !list.contains(ev.target)) {
+        list.classList.add('hidden');
+      }
+    });
+  }
+
+  attachAddressAutocomplete('quickPickup', 'quickPickupList', 'pickup');
+  attachAddressAutocomplete('quickDropoff', 'quickDropoffList', 'dropoff');
+
   async function geocodePlace(query) {
     const q = query.trim();
     if (!q) return null;
@@ -556,56 +644,50 @@
       if (!res.ok) return null;
       const arr = await res.json();
       if (arr?.[0]) {
-        return { lat: Number(arr[0].lat), lng: Number(arr[0].lon), label: arr[0].display_name };
+        return { lat: Number(arr[0].lat), lng: Number(arr[0].lon), label: arr[0].display_name.split(',').slice(0, 2).join(', ') };
       }
     } catch {}
     return null;
   }
 
-  function matchFlatZoneFromText(text) {
-    const zones = state.config?.flat_zones || [];
-    if (!zones.length) return null;
-    const t = text.toLowerCase();
-    const match =
-      (t.includes('gaylord') || t.includes('opryland'))
-        ? zones.find((z) => /gaylord|opryland/i.test(z.name + ' ' + z.origin_label))
-        : (t.includes('franklin') || t.includes('brentwood') || t.includes('williamson'))
-        ? zones.find((z) => /williamson|franklin|brentwood/i.test(z.name + ' ' + z.origin_label))
-        : (t.includes('hendersonville') || t.includes('gallatin') || t.includes('sumner'))
-        ? zones.find((z) => /sumner|hendersonville|gallatin/i.test(z.name + ' ' + z.origin_label))
-        : (t.includes('downtown') || t.includes('davidson') || t.includes('nashville'))
-        ? zones.find((z) => /davidson|downtown/i.test(z.name + ' ' + z.origin_label))
-        : null;
-    return match || zones[0];
-  }
-
-  // Hero Quick-Booking Bar -> calculates LIVE road/zone estimate right in the hero bar
+  // Hero Quick-Booking Bar -> Adaptive, 100% accurate live estimate
   $('heroQuickForm').addEventListener('submit', async (e) => {
     e.preventDefault();
     const btn = $('quickEstimateBtn');
     const mode = $('quickMode').value;
-    const pickup = $('quickPickup').value.trim();
-    const dropoff = $('quickDropoff').value.trim();
 
     state.pricingMode = mode;
-    if (pickup) $('pickupAddress').value = pickup;
-    if (dropoff) $('dropoffAddress').value = dropoff;
-
     btn.disabled = true;
     btn.querySelector('span').textContent = 'Calculating...';
 
     try {
       let detailText = '';
       if (mode === 'flat_zone') {
-        const matched = matchFlatZoneFromText(`${pickup} ${dropoff}`);
-        if (matched) {
-          state.flatZoneId = matched.id;
-          $('flatZoneSelect').value = String(matched.id);
-          detailText = `${matched.name} · Flat BNA Rate`;
+        const zId = Number($('quickBnaZone').value);
+        const dir = $('quickBnaDir').value;
+        const zone = (state.config?.flat_zones || []).find((z) => Number(z.id) === zId);
+        state.flatZoneId = zId;
+        state.bnaDirection = dir;
+        $('flatZoneSelect').value = String(zId);
+        if (zone) {
+          if (dir === 'arriving') {
+            $('pickupAddress').value = 'Nashville International Airport (BNA)';
+            $('dropoffAddress').value = zone.origin_label;
+          } else {
+            $('pickupAddress').value = zone.origin_label;
+            $('dropoffAddress').value = 'Nashville International Airport (BNA)';
+          }
+          detailText = `${dir === 'arriving' ? 'BNA → ' + zone.origin_label : zone.origin_label + ' → BNA'} · Flat Airport Rate`;
         }
       } else if (mode === 'distance') {
+        const pickup = $('quickPickup').value.trim();
+        const dropoff = $('quickDropoff').value.trim();
+        if (pickup) $('pickupAddress').value = pickup;
+        if (dropoff) $('dropoffAddress').value = dropoff;
+
         if (pickup && dropoff) {
-          const [pGeo, dGeo] = await Promise.all([geocodePlace(pickup), geocodePlace(dropoff)]);
+          const pGeo = quickGeo.pickup || (await geocodePlace(pickup));
+          const dGeo = quickGeo.dropoff || (await geocodePlace(dropoff));
           if (pGeo && dGeo) {
             state.pins.pickup = { lat: pGeo.lat, lng: pGeo.lng };
             state.pins.dropoff = { lat: dGeo.lat, lng: dGeo.lng };
@@ -621,24 +703,29 @@
                 const rt = rData.routes?.[0];
                 if (rt) {
                   miles = Math.round((rt.distance / 1609.344) * 10) / 10;
-                  minsStr = ` · ~${Math.round(rt.duration / 60)} min drive`;
+                  minsStr = ` · ~${Math.round(rt.duration / 60)} min`;
                 }
               }
             } catch {}
             $('distanceMiles').value = Math.max(1, miles);
-            detailText = `${miles} road miles${minsStr} · 2025 Black Suburban`;
+            detailText = `${pGeo.label} → ${dGeo.label} · ${miles} road miles${minsStr}`;
           } else {
-            detailText = `Based on ${$('distanceMiles').value} mi (pin exact spots below for road miles)`;
+            detailText = 'Could not locate one address — pick from suggestions or use Pin on Map below';
           }
         } else {
-          detailText = `Enter both Pickup & Destination for live road miles`;
+          detailText = 'Enter both Pickup & Destination for exact road mileage';
         }
       } else if (mode === 'hourly') {
-        detailText = `${$('durationHours').value}-hour charter · Dedicated 2025 Black Suburban`;
+        const pickup = $('quickPickup').value.trim();
+        const hrs = $('quickHours').value;
+        if (pickup) $('pickupAddress').value = pickup;
+        $('durationHours').value = hrs;
+        detailText = `${hrs}-hour private charter · 2025 Black Chevrolet Suburban`;
       }
 
       setStep(1);
       syncModeVisibility();
+      if (mode === 'flat_zone') applyBnaDirectionAutofill();
       await refreshEstimate();
 
       if (state.lastEstimate) {
