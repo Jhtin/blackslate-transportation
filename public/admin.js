@@ -109,6 +109,8 @@
     document.querySelectorAll('.tab-btn').forEach((b) => {
       const active = b.dataset.tab === tab;
       const isSidebar = Boolean(b.closest('#sidebarNav'));
+      const isBottomBar = Boolean(b.closest('#adminMobileTabBar'));
+      const isMoreSheet = Boolean(b.closest('#adminMobileMoreSheet'));
       if (isSidebar) {
         b.className = `tab-btn w-full flex items-center ${
           b.dataset.tab === 'bookings' ? 'justify-between gap-2' : 'gap-3'
@@ -117,14 +119,27 @@
             ? 'bg-gold text-obsidian font-semibold shadow-md shadow-gold/15'
             : 'text-slate-300 hover:bg-white/5 hover:text-white'
         }`;
-      } else {
-        b.className = `tab-btn px-3.5 py-2 rounded-xl whitespace-nowrap transition ${
+      } else if (isBottomBar) {
+        b.className = `tab-btn ${b.dataset.tab === 'bookings' ? 'relative ' : ''}flex flex-col items-center justify-center gap-1 py-1.5 rounded-xl text-[10px] transition ${
+          active ? 'text-gold-light font-semibold' : 'text-slate-400 font-medium'
+        }`;
+      } else if (isMoreSheet) {
+        b.className = `tab-btn mobile-more-item p-3.5 rounded-2xl text-left flex items-center gap-2.5 transition ${
           active
-            ? 'bg-gold text-obsidian font-semibold'
-            : 'bg-graphite text-slate-300 border border-white/10'
+            ? 'bg-gold/15 border border-gold/50 text-gold-light font-semibold'
+            : 'bg-obsidian border border-white/10 text-slate-200 hover:border-gold/50'
         }`;
       }
     });
+
+    const moreBtn = $('adminMobileMoreBtn');
+    if (moreBtn) {
+      const inMore = ['fleet', 'rates', 'vouchers', 'settings'].includes(tab);
+      moreBtn.className = `flex flex-col items-center justify-center gap-1 py-1.5 rounded-xl text-[10px] transition ${
+        inMore ? 'text-gold-light font-semibold' : 'text-slate-400 font-medium'
+      }`;
+    }
+    $('adminMobileMoreSheet')?.classList.add('hidden');
 
     if (tab === 'overview') loadOverview();
     if (tab === 'bookings') loadBookings();
@@ -149,6 +164,11 @@
     if (badgeEl) {
       badgeEl.textContent = String(pending);
       badgeEl.classList.toggle('hidden', pending === 0);
+    }
+    const mobileBadgeEl = $('mobilePendingBadge');
+    if (mobileBadgeEl) {
+      mobileBadgeEl.textContent = String(pending);
+      mobileBadgeEl.classList.toggle('hidden', pending === 0);
     }
 
     // Render Next Upcoming Ride Chauffeur Card
@@ -1049,6 +1069,22 @@
       }),
     });
     toast('Dispatch & site settings saved');
+  });
+
+  // Mobile Bottom Bar + More Sheet Controls
+  $('mobileNewBookingBtn')?.addEventListener('click', () => {
+    $('openManualBookingBtn')?.click();
+  });
+  $('adminMobileMoreBtn')?.addEventListener('click', () => {
+    $('adminMobileMoreSheet')?.classList.remove('hidden');
+  });
+  $('closeAdminMoreSheetBtn')?.addEventListener('click', () => {
+    $('adminMobileMoreSheet')?.classList.add('hidden');
+  });
+  $('adminMobileMoreSheet')?.addEventListener('click', (e) => {
+    if (e.target === $('adminMobileMoreSheet')) {
+      $('adminMobileMoreSheet').classList.add('hidden');
+    }
   });
 
   // Boot

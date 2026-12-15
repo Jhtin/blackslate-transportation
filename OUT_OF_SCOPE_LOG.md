@@ -19,7 +19,8 @@
 | 9 | 2026-12-16 | **One-Click CSV Accounting Export** (`GET /api/admin/bookings/export.csv` button in Admin Bookings toolbar) | Not in Phase 1 scope | **Complimentary Value-Add** (\$0/mo) | `d600d71` |
 | 10 | 2026-12-16 | **Customer Concierge Suite (Round-Trip Booking, Save Chauffeur `.vcf`, Executive Assistant Mode, Share Itinerary, Executive FAQ)** | Single-leg booking form | **Complimentary Value-Add** (\$0/mo) | `46dc418` |
 | 11 | 2026-12-16 | **Daily Operations Polish (Smart BNA Direction Toggle, PWA Home Screen App, `+ New Phone Booking` Modal, `Next Upcoming Pickup` Card)** | Standard web form & admin list | **Complimentary Value-Add** (\$0/mo) | Pending commit |
-| 12 | 2026-12-16 | **Fleet-Aware Automatic Double-Booking Guard & Live Customer Availability Indicator** (`src/lib/availability.ts`, `GET /api/availability`, zero-PII anonymous busy windows + 30-min turnaround buffer + `HTTP 409` enforcement + Step 1 live status bar) | Manual blackout slots only | **Complimentary Value-Add** (\$0/mo) | Pending commit |
+| 12 | 2026-12-16 | **Fleet-Aware Automatic Double-Booking Guard, Concierge Date-Time Modal & Executive Custom Dropdowns** (`src/lib/availability.ts`, `GET /api/availability`, zero-PII busy windows + `HTTP 409` + 24-hr Timeline & Frameless Ledger modal + Obsidian/Gold custom selects + auto multi-vehicle selector) | Manual blackout slots & native browser inputs | **Complimentary Value-Add** (\$0/mo) | `f92db66`, `f43d436`, `8cb0966` |
+| 13 | 2026-12-16 | **Mobile-First App Experience (Customer & Admin)** (Context-aware sticky mobile concierge bar with live fare pill, native-style mobile bottom sheets for Date/Time/Map/Phone Booking modals, and iOS-style 5-tab fixed bottom nav bar + `More` sheet in `/admin`) | Standard responsive layout | **Complimentary Value-Add** (\$0/mo) | Pending commit |
 
 ---
 
@@ -79,6 +80,13 @@
   - **Backend `HTTP 409` Guard (`POST /api/bookings`) & Anonymous Feed (`GET /api/availability`, `/api/config`):** Exposes zero-PII busy windows (`start_datetime`, `end_datetime`, `kind`) and blocks both outbound and round-trip return conflicts before writing to D1.
   - **Live Customer Availability Bar (`public/index.html`, `public/app.js`):** Displays real-time green/rose availability status under Pickup Date & Time, lists anonymous booked windows for the chosen date (`Booked on Dec 16: ...`), checks Round-Trip return slots, and blocks Step 1 progression on conflict.
 - **Why it is out of scope:** Automated fleet-capacity scheduling and live customer availability UX were not part of the \$450 Phase 1 package; delivered at \$0/mo ongoing cost as a complimentary value-add.
+
+### 13. Mobile-First App Experience — Customer & Admin (`2026-12-16`)
+- **What was built:**
+  - **Customer Sticky Mobile Concierge Bar (`public/index.html`, `public/app.js`):** Phone-only (`< 768px`) frosted Obsidian bottom bar with one-tap `Call`, `Track`, and `Reserve Chauffeur` while browsing, automatically switching to a live `Est. Fare · No Deposit` + `Breakdown` bar while inside `#reserve`.
+  - **Native-Style Mobile Bottom Sheets:** `#dtPickerModal`, `#mapModal`, and `#manualBookingModal` dock smoothly to the bottom edge (`rounded-t-3xl` + drag handle + safe-area padding) on mobile viewports.
+  - **Admin iOS-Style Fixed Bottom Tab Bar (`public/admin.html`, `public/admin.js`):** 5-tab one-thumb navigation (`Home`, `Bookings` with live pending badge, elevated gold `+ Book` button, `Calendar`, and `More` bottom sheet for `Fleet`, `Rates & BNA`, `Vouchers`, `Settings`, and `View Live Site`).
+- **Why it is out of scope:** Native-app-style mobile bottom navigation, adaptive fare bar, and bottom-sheet modal ergonomics go beyond standard Phase 1 responsive web design; delivered at \$0/mo ongoing cost as a complimentary value-add.
 
 ---
 

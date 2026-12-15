@@ -631,6 +631,9 @@
         )
         .join('');
       $('estimateTotalDisplay').textContent = fmtMoney(data.estimate.estimated_total);
+      if ($('mobileBarFareVal')) {
+        $('mobileBarFareVal').textContent = fmtMoney(data.estimate.estimated_total);
+      }
 
       const fb = $('voucherFeedback');
       if (state.voucherCode) {
@@ -671,6 +674,26 @@
     window.addEventListener('scroll', onScroll, { passive: true });
     onScroll();
 
+    // Sticky Mobile Concierge Bottom Bar: switch cleanly between Browsing & Booking modes
+    const reserveSection = $('reserve');
+    const barBrowse = $('mobileBarBrowse');
+    const barBooking = $('mobileBarBooking');
+    if (reserveSection && barBrowse && barBooking && 'IntersectionObserver' in window) {
+      const mobileBarObs = new IntersectionObserver(
+        (entries) => {
+          const inReserve = entries.some((e) => e.isIntersecting);
+          barBrowse.classList.toggle('hidden', inReserve);
+          barBooking.classList.toggle('hidden', !inReserve);
+        },
+        { threshold: 0.12 }
+      );
+      mobileBarObs.observe(reserveSection);
+    }
+
+    $('mobileBarFareDetailsBtn')?.addEventListener('click', () => {
+      $('summaryVehicle')?.closest('aside')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
+
     // Subtle scroll-reveal entrance
     const els = document.querySelectorAll('.reveal');
     if ('IntersectionObserver' in window) {
@@ -704,7 +727,10 @@
     const p = data.pricing;
 
     $('navPhoneText').textContent = s.public_phone;
-    $('navPhoneLink').href = 'tel:' + s.public_phone.replace(/\D/g, '');
+    const telHref = 'tel:' + s.public_phone.replace(/\D/g, '');
+    $('navPhoneLink').href = telHref;
+    if ($('mobileBarCallLink')) $('mobileBarCallLink').href = telHref;
+    if ($('mobileBarCallLink2')) $('mobileBarCallLink2').href = telHref;
     $('aboutPhoneLink').textContent = s.public_phone;
     $('aboutPhoneLink').href = 'tel:' + s.public_phone.replace(/\D/g, '');
     $('aboutEmailLink').textContent = s.public_email;
