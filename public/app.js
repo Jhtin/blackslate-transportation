@@ -16,15 +16,9 @@
   const REGIONAL_DESTINATIONS = [
     { label: 'Nashville ↔ Franklin / Brentwood', pickup: 'Downtown Nashville, TN', dropoff: 'Franklin / Brentwood, TN', miles: 21 },
     { label: 'Nashville ↔ Hendersonville', pickup: 'Downtown Nashville, TN', dropoff: 'Hendersonville, TN', miles: 18 },
-    { label: 'Nashville ↔ Murfreesboro', pickup: 'Downtown Nashville, TN', dropoff: 'Murfreesboro, TN', miles: 34 },
-    { label: 'Nashville ↔ Clarksville', pickup: 'Downtown Nashville, TN', dropoff: 'Clarksville, TN', miles: 48 },
-    { label: 'Nashville ↔ Bowling Green, KY', pickup: 'Nashville, TN', dropoff: 'Bowling Green, KY', miles: 65 },
-    { label: 'Nashville ↔ Huntsville, AL', pickup: 'Nashville, TN', dropoff: 'Huntsville, AL', miles: 110 },
     { label: 'Nashville ↔ Chattanooga, TN', pickup: 'Nashville, TN', dropoff: 'Chattanooga, TN', miles: 135 },
     { label: 'Nashville ↔ Louisville, KY', pickup: 'Nashville, TN', dropoff: 'Louisville, KY', miles: 175 },
     { label: 'Nashville ↔ Knoxville, TN', pickup: 'Nashville, TN', dropoff: 'Knoxville, TN', miles: 180 },
-    { label: 'Nashville ↔ Memphis, TN', pickup: 'Nashville, TN', dropoff: 'Memphis, TN', miles: 212 },
-    { label: 'Nashville ↔ Gatlinburg / Pigeon Forge', pickup: 'Nashville, TN', dropoff: 'Gatlinburg, TN', miles: 220 },
     { label: 'Nashville ↔ Atlanta, GA', pickup: 'Nashville, TN', dropoff: 'Atlanta, GA', miles: 250 },
   ];
 
@@ -312,10 +306,13 @@
     const grid = $('regionalDestinationsGrid');
     grid.innerHTML = REGIONAL_DESTINATIONS.map(
       (d, idx) => `
-      <button type="button" data-dest-idx="${idx}" class="dest-pill px-4 py-3.5 rounded-2xl bg-white border border-slate-200/90 hover:border-gold-dark shadow-sm flex items-center justify-between gap-3 text-left transition group">
-        <span class="text-xs sm:text-sm font-semibold text-slate-800">${escapeHtml(d.label)}</span>
-        <span class="w-7 h-7 rounded-full bg-obsidian group-hover:bg-gold text-gold-light group-hover:text-obsidian flex items-center justify-center shrink-0 transition">
-          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="9 18 15 12 9 6"/></svg>
+      <button type="button" data-dest-idx="${idx}" class="dest-pill px-5 py-4 rounded-2xl bg-white border border-stone-200 hover:border-gold-dark shadow-[0_6px_22px_rgba(15,23,42,0.04)] flex items-center justify-between gap-3 text-left transition group">
+        <div>
+          <span class="block text-xs sm:text-sm font-semibold text-obsidian">${escapeHtml(d.label)}</span>
+          <span class="block text-[11px] text-slate-500 mt-0.5">~${d.miles} miles · Direct private transfer</span>
+        </div>
+        <span class="w-8 h-8 rounded-full bg-obsidian group-hover:bg-gold text-gold-light group-hover:text-obsidian flex items-center justify-center shrink-0 transition">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="9 18 15 12 9 6"/></svg>
         </span>
       </button>`
     ).join('');
