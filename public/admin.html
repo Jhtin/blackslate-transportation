@@ -8,7 +8,7 @@
   <link rel="icon" type="image/png" href="/assets/logo.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
   <script>
@@ -16,12 +16,15 @@
       darkMode: 'class',
       theme: {
         extend: {
-          fontFamily: { sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'] },
+          fontFamily: {
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+            serif: ['"Cormorant Garamond"', 'Georgia', 'serif']
+          },
           colors: {
-            obsidian: '#0B0D10',
-            charcoal: '#14181F',
-            slatecard: '#1A2029',
-            gold: { DEFAULT: '#C8A96A', light: '#DEC48C', dark: '#9E824A' }
+            obsidian: '#090B10',
+            charcoal: '#12161F',
+            slatecard: '#181E2A',
+            gold: { DEFAULT: '#C8A96A', light: '#E3CC9A', dark: '#9B7B3C' }
           }
         }
       }
@@ -40,7 +43,7 @@
       <div class="text-center space-y-2">
         <img src="/assets/logo.png" alt="BlackSlate Logo" class="w-16 h-16 mx-auto object-contain drop-shadow-[0_0_10px_rgba(255,255,255,0.28)]" />
         <p class="text-xs font-semibold uppercase tracking-[0.22em] text-gold">BlackSlate Transportation</p>
-        <h1 class="text-2xl font-bold text-white">Dispatch &amp; Admin Portal</h1>
+        <h1 class="font-serif text-3xl font-semibold text-white">Dispatch &amp; Admin Portal</h1>
         <p class="text-xs text-gray-400">Manage bookings, fleet, flat BNA zones, promos, and SMS/email dispatch.</p>
       </div>
       <form id="loginForm" class="space-y-4">

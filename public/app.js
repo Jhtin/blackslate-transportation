@@ -161,15 +161,15 @@
     $('ratesZonesTable').innerHTML = zones
       .map(
         (z) => `
-      <button type="button" data-pick-zone="${z.id}" class="pick-zone-pill w-full px-4 py-3.5 rounded-2xl bg-white border border-slate-200/90 hover:border-gold-dark shadow-sm flex items-center justify-between gap-3 text-left transition group">
+      <button type="button" data-pick-zone="${z.id}" class="pick-zone-pill w-full px-5 py-4 rounded-2xl bg-white border border-stone-200 hover:border-gold-dark shadow-[0_6px_22px_rgba(15,23,42,0.04)] flex items-center justify-between gap-3 text-left transition group">
         <div>
-          <p class="text-sm font-bold text-slate-900">${escapeHtml(z.name)}</p>
-          <p class="text-[11px] text-slate-500">${escapeHtml(z.origin_label)} · ${escapeHtml(z.direction)}</p>
+          <p class="text-sm font-semibold text-obsidian">${escapeHtml(z.name)}</p>
+          <p class="text-[11px] text-slate-500 mt-0.5">${escapeHtml(z.origin_label)} · ${escapeHtml(z.direction)}</p>
         </div>
         <div class="flex items-center gap-3 shrink-0">
-          <span class="text-sm font-extrabold text-gold-dark">${fmtMoney(z.flat_rate)}</span>
+          <span class="font-serif text-xl font-semibold text-gold-dark tabular-nums">${fmtMoney(z.flat_rate)}</span>
           <span class="w-8 h-8 rounded-full bg-obsidian group-hover:bg-gold text-gold-light group-hover:text-obsidian flex items-center justify-center transition">
-            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="9 18 15 12 9 6"/></svg>
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
           </span>
         </div>
       </button>`
@@ -224,26 +224,26 @@
           </div>
         </div>
         <div class="lg:col-span-6 space-y-6">
-          <div class="space-y-2">
-            <p class="text-xs font-bold uppercase tracking-[0.18em] text-gold-dark">Flagship Executive Fleet</p>
-            <h2 class="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">
-              Your Private <span class="text-gold-dark">${escapeHtml(v.name)}</span>
+          <div class="space-y-2.5">
+            <p class="text-[11px] font-semibold uppercase tracking-[0.26em] text-gold-dark">Flagship Executive Fleet</p>
+            <h2 class="font-serif text-3xl sm:text-4xl font-semibold tracking-tight text-obsidian">
+              Your Private <span class="italic text-gold-dark">${escapeHtml(v.name)}</span>
             </h2>
-            <p class="text-sm text-slate-500 leading-relaxed">${escapeHtml(v.description)}</p>
+            <p class="text-sm text-slate-600 leading-relaxed font-light">${escapeHtml(v.description)}</p>
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div class="p-4 rounded-2xl bg-ice border border-slate-200/80 space-y-1.5">
-              <p class="text-xs font-bold text-slate-900">Three-Row Cabin &amp; Cargo</p>
-              <p class="text-xs text-slate-500 leading-relaxed">Room for up to ${v.max_passengers} passengers and ${v.max_luggage} full-size suitcases with legroom to spare.</p>
+            <div class="p-4 rounded-2xl bg-white border border-stone-200/80 shadow-sm space-y-1.5">
+              <p class="text-xs font-semibold text-obsidian">Three-Row Cabin &amp; Cargo</p>
+              <p class="text-xs text-slate-500 leading-relaxed">Room for up to ${v.max_passengers} passengers and ${v.max_luggage} full-size suitcases with generous legroom.</p>
             </div>
-            <div class="p-4 rounded-2xl bg-ice border border-slate-200/80 space-y-1.5">
-              <p class="text-xs font-bold text-slate-900">Executive Cabin Amenities</p>
+            <div class="p-4 rounded-2xl bg-white border border-stone-200/80 shadow-sm space-y-1.5">
+              <p class="text-xs font-semibold text-obsidian">Executive Cabin Amenities</p>
               <p class="text-xs text-slate-500 leading-relaxed">Perforated leather seating, privacy tint, high-speed charging ports &amp; chilled bottled water.</p>
             </div>
           </div>
 
-          <a href="#reserve" class="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-obsidian hover:bg-charcoal text-gold-light text-xs font-semibold transition shadow-md">
+          <a href="#reserve" class="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-obsidian hover:bg-graphite text-gold-light text-xs font-semibold tracking-[0.14em] uppercase transition shadow-md">
             Reserve This Vehicle →
           </a>
         </div>
@@ -390,7 +390,38 @@
     }
   }
 
+  function initPolish() {
+    // Scroll-reactive frosted obsidian navbar
+    const header = $('siteHeader');
+    const onScroll = () => {
+      if (!header) return;
+      header.classList.toggle('nav-scrolled', window.scrollY > 36);
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+
+    // Subtle scroll-reveal entrance
+    const els = document.querySelectorAll('.reveal');
+    if ('IntersectionObserver' in window) {
+      const io = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((e) => {
+            if (e.isIntersecting) {
+              e.target.classList.add('is-visible');
+              io.unobserve(e.target);
+            }
+          });
+        },
+        { threshold: 0.12 }
+      );
+      els.forEach((el) => io.observe(el));
+    } else {
+      els.forEach((el) => el.classList.add('is-visible'));
+    }
+  }
+
   async function init() {
+    initPolish();
     initAccordion();
     renderRegionalDestinations();
 
