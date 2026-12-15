@@ -17,7 +17,8 @@
 | 7 | 2026-12-16 | **One-Tap Chauffeur Quick-Text Buttons (`En Route` & `Arrived`)** (Native pre-filled `sms:` links on Admin booking cards for \$0 Twilio cost) | Not in Phase 1 scope | **Complimentary Value-Add** (\$0/mo) | Pending commit |
 | 8 | 2026-12-16 | **Self-Service Rider Status Lookup (`/track`)** (`POST /api/bookings/lookup` verified by email or last 4 phone digits + `.ics` & PDF Receipt) | Not in Phase 1 scope | **Complimentary Value-Add** (\$0/mo) | Pending commit |
 | 9 | 2026-12-16 | **One-Click CSV Accounting Export** (`GET /api/admin/bookings/export.csv` button in Admin Bookings toolbar) | Not in Phase 1 scope | **Complimentary Value-Add** (\$0/mo) | `d600d71` |
-| 10 | 2026-12-16 | **Customer Concierge Suite (Round-Trip Booking, Save Chauffeur `.vcf`, Executive Assistant Mode, Share Itinerary, Executive FAQ)** | Single-leg booking form | **Complimentary Value-Add** (\$0/mo) | Pending commit |
+| 10 | 2026-12-16 | **Customer Concierge Suite (Round-Trip Booking, Save Chauffeur `.vcf`, Executive Assistant Mode, Share Itinerary, Executive FAQ)** | Single-leg booking form | **Complimentary Value-Add** (\$0/mo) | `46dc418` |
+| 11 | 2026-12-16 | **Daily Operations Polish (Smart BNA Direction Toggle, PWA Home Screen App, `+ New Phone Booking` Modal, `Next Upcoming Pickup` Card)** | Standard web form & admin list | **Complimentary Value-Add** (\$0/mo) | Pending commit |
 
 ---
 
@@ -62,6 +63,34 @@
   - **One-Tap Share Itinerary:** Native mobile Share Sheet / clipboard copy button on Booking Confirmation and `/track`.
   - **Concise 4-Question Executive FAQ:** High-conversion BNA/payment/policy FAQ band above the footer.
 - **Why it is out of scope:** Customer conversion & repeat-client concierge enhancements beyond the \$450 Phase 1 package, delivered at \$0/mo ongoing cost as complimentary value-adds.
+
+### 11. Daily Operations & Mobile Polish (`2026-12-16`)
+- **What was built:**
+  - **Smart BNA Direction Toggle:** `Arriving at BNA` vs. `Heading to BNA` toggle inside Step 1 (`public/index.html`, `public/app.js`) that auto-fills `Nashville International Airport (BNA)` into Pickup/Drop-off and shows `Curbside / Meet & Greet` only for arrivals.
+  - **PWA Home Screen App Support:** `public/manifest.json` + `apple-touch-icon` across `/`, `/admin`, and `/track` so Kyle and repeat riders can add BlackSlate to their iPhone/Android home screen.
+  - **Quick `+ New Phone Booking` Modal:** `POST /api/admin/bookings` + modal in `/admin` allowing Kyle to log phone/text bookings (bypassing the 2-hr public guardrail) directly onto his Dispatch Calendar, Charts, and CSV Export with optional rider `.ics`/SMS confirmation.
+  - **Next Upcoming Pickup Card:** Highlighted chauffeur quick-action card at the top of Admin Overview (`Call`, `Open GPS`, `Text: En Route`, `Text: Arrived`, `Complete`).
+- **Why it is out of scope:** Mobile chauffeur workflow & booking speed enhancements beyond the \$450 Phase 1 package, delivered at \$0/mo ongoing cost as complimentary value-adds.
+
+---
+
+## Future Updates & Upsell Roadmap (Not Yet Built)
+
+Features discussed and saved for future Phase 2/3 updates or paid client upgrades:
+
+### Future UX & Retention Enhancements (\$0/mo API cost — quote as Phase 2 or custom work at \$50/hr)
+- [ ] **Self-Service Cancel / Reschedule on `/track`:** Enforce the 24-hour free cancellation rule online (auto-cancel + dispatch alert if `>24h`, prompt to call `(615) 440-6254` if `<24h`).
+- [ ] **VIP Repeat-Client Directory in `/admin`:** Aggregate past D1 bookings by email/phone to display top repeat clients, total spend, trip history, and saved rider preferences.
+- [ ] **Automated Pre-Ride Reminder Cron (24h / 2h before pickup):** Cloudflare Workers Cron Trigger sending automatic reminder SMS/email to rider and chauffeur.
+- [ ] **Post-Ride Review & Referral Link:** Automated thank-you email/SMS with Google Review link after Kyle marks a ride `Completed`.
+
+### Paid Proposal Add-Ons (From Signed Proposal Section 3)
+- [ ] **Google Maps Places Autocomplete + Live Traffic Distance Matrix:** Upgrade from free OSM/OSRM to Google Maps API (pass-through API usage).
+- [ ] **Stripe Deposit / Card-on-File Checkout:** \$150 one-time setup + Stripe processing fees.
+- [ ] **Automated BNA Flight Monitoring:** From \$19/month (subject to BNA reliability & commercial terms validation).
+- [ ] **24/7 AI Concierge & Booking Bot:** Basic (\$79 + \$19/mo), Standard (\$129 + \$29/mo), or Advanced Web+SMS (\$249 + \$49/mo).
+- [ ] **Multi-Driver Dispatch Access:** From \$295 (additional driver logins, assignment, role permissions).
+- [ ] **Custom Campaign Landing Pages:** \$125 flat per page (e.g., CMA Fest, Bridgestone Arena, Corporate Accounts).
 
 ---
 

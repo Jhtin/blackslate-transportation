@@ -6,6 +6,8 @@
   <meta name="theme-color" content="#090B10" />
   <title>BlackSlate Transportation — Private Executive Chauffeur | Nashville, TN</title>
   <link rel="icon" type="image/png" href="/assets/logo.png" />
+  <link rel="apple-touch-icon" href="/assets/logo.png" />
+  <link rel="manifest" href="/manifest.json" />
   <meta name="description" content="Private executive chauffeur service in Nashville and anywhere within a 6-hour radius. 2025 Black Chevrolet Suburban, flat BNA airport rates, hourly charter, 24/7 by reservation." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -517,8 +519,14 @@
               </button>
             </div>
 
-            <div id="flatZoneSection" class="space-y-1.5">
-              <label for="flatZoneSelect" class="block text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-600">Flat BNA Airport Route <span class="text-gold-dark">*</span></label>
+            <div id="flatZoneSection" class="space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <label for="flatZoneSelect" class="block text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-600">Flat BNA Airport Route <span class="text-gold-dark">*</span></label>
+                <div class="inline-flex rounded-xl bg-mist border border-stone-200 p-0.5 text-[11px]" id="bnaDirectionToggle">
+                  <button type="button" data-dir="arriving" class="bna-dir-btn px-3 py-1 rounded-lg bg-obsidian text-gold-light font-semibold transition">Arriving at BNA</button>
+                  <button type="button" data-dir="departing" class="bna-dir-btn px-3 py-1 rounded-lg text-slate-600 hover:text-obsidian font-medium transition">Heading to BNA</button>
+                </div>
+              </div>
               <select id="flatZoneSelect" class="w-full min-h-[48px] px-4 py-3 rounded-xl bg-alabaster border border-stone-200 text-sm font-medium text-obsidian focus:outline-none focus:bg-white focus:border-gold-dark transition"></select>
             </div>
 

@@ -1,0 +1,17 @@
+{
+  "name": "BlackSlate Transportation",
+  "short_name": "BlackSlate",
+  "description": "Private Executive Chauffeur Service · Nashville & 6-Hour Radius",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#090B10",
+  "theme_color": "#090B10",
+  "icons": [
+    {
+      "src": "/assets/logo.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

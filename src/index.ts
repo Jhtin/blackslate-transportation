@@ -723,7 +723,7 @@ export default {
         }
 
         if (pathname === '/api/admin/overview' && method === 'GET') {
-          const [summary, byService, byDay, recentLogs, voucherStats] = await Promise.all([
+          const [summary, byService, byDay, recentLogs, voucherStats, nextUpcoming] = await Promise.all([
             env.DB.prepare(
               `SELECT
                 COUNT(*) AS total_bookings,
@@ -752,12 +752,18 @@ export default {
               `SELECT COUNT(*) AS active_vouchers, COALESCE(SUM(uses_count), 0) AS total_redemptions
                FROM vouchers WHERE active = 1`
             ).first(),
+            env.DB.prepare(
+              `SELECT * FROM bookings
+               WHERE status IN ('pending', 'confirmed') AND pickup_datetime >= datetime('now', '-2 hours')
+               ORDER BY pickup_datetime ASC LIMIT 1`
+            ).first<BookingRecord>(),
           ]);
 
           return json({
             ok: true,
             summary: summary || {},
             voucher_stats: voucherStats || { active_vouchers: 0, total_redemptions: 0 },
+            next_upcoming: nextUpcoming || null,
             charts: {
               by_service: byService.results || [],
               by_day: (byDay.results || []).reverse(),
@@ -839,6 +845,81 @@ export default {
         if (blackoutMatch && method === 'DELETE') {
           await env.DB.prepare('DELETE FROM blackout_slots WHERE id = ?').bind(Number(blackoutMatch[1])).run();
           return json({ ok: true });
+        }
+
+        // --- MANUAL PHONE / TEXT BOOKING ENTRY (Admin Only — bypasses 2hr public guardrail) ---
+        if (pathname === '/api/admin/bookings' && method === 'POST') {
+          const body = await parseJsonBody<{
+            service_type?: ServiceType;
+            pickup_address?: string;
+            dropoff_address?: string | null;
+            pickup_datetime?: string;
+            flight_number?: string | null;
+            passengers?: number;
+            luggage?: number;
+            customer_name?: string;
+            customer_email?: string;
+            customer_phone?: string;
+            estimated_total?: number;
+            admin_notes?: string | null;
+            send_confirmation?: boolean;
+          }>(request);
+
+          if (!body?.customer_name?.trim() || !body?.pickup_address?.trim() || !body?.pickup_datetime) {
+            return json({ ok: false, error: 'Client name, pickup address, and pickup date/time are required.' }, 400);
+          }
+          const parsedDt = new Date(body.pickup_datetime);
+          if (Number.isNaN(parsedDt.getTime())) {
+            return json({ ok: false, error: 'Invalid pickup date/time.' }, 400);
+          }
+
+          const [settings, fleet] = await Promise.all([getSettings(env.DB), getFleet(env.DB, true)]);
+          const vehicle = fleet[0] || null;
+          const ref = generateBookingReference();
+          const total = Math.max(0, Number(body.estimated_total ?? 60));
+          const svc: ServiceType = body.service_type || 'airport_transfer';
+          const mode: PricingMode =
+            svc === 'hourly_charter' ? 'hourly' : svc === 'airport_transfer' ? 'flat_zone' : 'distance';
+
+          const ins = await env.DB.prepare(
+            `INSERT INTO bookings (
+              reference_code, status, service_type, pricing_mode,
+              pickup_address, dropoff_address, pickup_datetime,
+              flight_number, vehicle_id, vehicle_name, passengers, luggage,
+              customer_name, customer_email, customer_phone,
+              subtotal, discount_amount, estimated_total, payment_method, admin_notes
+            ) VALUES (?, 'confirmed', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, 'pay_later_in_person', ?)`
+          )
+            .bind(
+              ref,
+              svc,
+              mode,
+              body.pickup_address.trim(),
+              body.dropoff_address?.trim() || null,
+              parsedDt.toISOString(),
+              body.flight_number?.trim() || null,
+              vehicle ? vehicle.id : null,
+              vehicle ? vehicle.name : '2025 Black Chevrolet Suburban',
+              Math.max(1, Number(body.passengers || 1)),
+              Math.max(0, Number(body.luggage || 0)),
+              body.customer_name.trim(),
+              body.customer_email?.trim() || settings.public_email,
+              body.customer_phone?.trim() || 'Phone Booking',
+              total,
+              total,
+              body.admin_notes?.trim() || 'Logged manually by chauffeur'
+            )
+            .run();
+
+          const created = await env.DB.prepare('SELECT * FROM bookings WHERE id = ?')
+            .bind(Number(ins.meta.last_row_id))
+            .first<BookingRecord>();
+
+          if (created && body.send_confirmation) {
+            ctx.waitUntil(dispatchBookingNotifications(env, created, settings));
+          }
+
+          return json({ ok: true, booking: created }, 201);
         }
 
         // --- BOOKINGS ---

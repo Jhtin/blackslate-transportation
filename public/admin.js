@@ -151,6 +151,51 @@
       badgeEl.classList.toggle('hidden', pending === 0);
     }
 
+    // Render Next Upcoming Ride Chauffeur Card
+    const nextCard = $('nextRideCard');
+    const nr = data.next_upcoming;
+    if (nextCard) {
+      if (nr) {
+        const dtStr = new Date(nr.pickup_datetime).toLocaleString([], {
+          weekday: 'short',
+          month: 'short',
+          day: 'numeric',
+          hour: 'numeric',
+          minute: '2-digit',
+        });
+        nextCard.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <p class="text-[10px] font-semibold uppercase tracking-[0.22em] text-gold">Next Upcoming Pickup</p>
+              <h2 class="font-serif text-2xl font-semibold text-white mt-0.5">${esc(dtStr)} · ${esc(nr.customer_name)}</h2>
+              <p class="text-xs text-slate-300 mt-1">${esc(nr.pickup_address)}${nr.dropoff_address ? ' → ' + esc(nr.dropoff_address) : ''} · <span class="font-mono text-gold-light">${esc(nr.reference_code)}</span> (${money(nr.estimated_total)})</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 text-xs">
+              <a href="tel:${esc(nr.customer_phone.replace(/\D/g, ''))}" class="px-3.5 py-2 rounded-xl bg-obsidian border border-white/15 hover:border-gold/50 text-white font-semibold">Call</a>
+              ${
+                nr.pickup_lat != null && nr.pickup_lng != null
+                  ? `<a href="https://maps.google.com/?q=${nr.pickup_lat},${nr.pickup_lng}" target="_blank" class="px-3.5 py-2 rounded-xl bg-obsidian border border-gold/40 text-gold-light font-semibold">Open GPS</a>`
+                  : ''
+              }
+              <a href="${esc(buildQuickSmsHref(nr.customer_phone, `Hello ${nr.customer_name}, this is Kyle with BlackSlate Transportation. I am en route in the 2025 Black Chevrolet Suburban for your pickup (${nr.reference_code}).`))}" class="px-3.5 py-2 rounded-xl bg-obsidian border border-gold/40 text-gold-light font-semibold">Text: En Route</a>
+              <a href="${esc(buildQuickSmsHref(nr.customer_phone, `Hello ${nr.customer_name}, this is Kyle with BlackSlate Transportation. I have arrived at your pickup location in the 2025 Black Chevrolet Suburban (${nr.reference_code}).`))}" class="px-3.5 py-2 rounded-xl bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 font-semibold">Text: Arrived</a>
+              <button type="button" id="completeNextRideBtn" data-id="${nr.id}" class="px-3.5 py-2 rounded-xl bg-blue-500/20 border border-blue-400/40 text-blue-300 font-semibold">Complete</button>
+            </div>
+          </div>`;
+        nextCard.classList.remove('hidden');
+        $('completeNextRideBtn')?.addEventListener('click', async () => {
+          await api(`/api/admin/bookings/${nr.id}`, {
+            method: 'PATCH',
+            body: JSON.stringify({ status: 'completed' }),
+          });
+          toast('Pickup marked completed');
+          loadOverview();
+        });
+      } else {
+        nextCard.classList.add('hidden');
+      }
+    }
+
     const badge = (label, ok) =>
       `<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border ${
         ok
@@ -846,6 +891,44 @@
     calMonth = now.getMonth();
     calSelectedDateKey = toLocalDateKey(now);
     renderCalendar();
+  });
+
+  $('openManualBookingBtn')?.addEventListener('click', () => {
+    $('manualBookingModal').classList.remove('hidden');
+  });
+  $('closeManualBookingBtn')?.addEventListener('click', () => {
+    $('manualBookingModal').classList.add('hidden');
+  });
+  $('cancelManualBookingBtn')?.addEventListener('click', () => {
+    $('manualBookingModal').classList.add('hidden');
+  });
+
+  $('manualBookingForm')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const res = await api('/api/admin/bookings', {
+      method: 'POST',
+      body: JSON.stringify({
+        customer_name: $('mbName').value.trim(),
+        customer_phone: $('mbPhone').value.trim(),
+        customer_email: $('mbEmail').value.trim(),
+        pickup_datetime: new Date($('mbDatetime').value).toISOString(),
+        pickup_address: $('mbPickup').value.trim(),
+        dropoff_address: $('mbDropoff').value.trim() || null,
+        service_type: $('mbService').value,
+        estimated_total: Number($('mbTotal').value || 0),
+        flight_number: $('mbFlight').value.trim() || null,
+        admin_notes: $('mbNotes').value.trim() || null,
+        send_confirmation: $('mbSendConf').checked,
+      }),
+    });
+    if (!res.ok) {
+      toast(res.error || 'Could not log booking');
+      return;
+    }
+    e.target.reset();
+    $('manualBookingModal').classList.add('hidden');
+    toast(`Logged phone booking ${res.booking.reference_code}`);
+    switchTab(activeTab);
   });
 
   $('addBlackoutForm')?.addEventListener('submit', async (e) => {

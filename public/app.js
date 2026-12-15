@@ -2,6 +2,7 @@
   const state = {
     config: null,
     pricingMode: 'flat_zone',
+    bnaDirection: 'arriving', // 'arriving' | 'departing'
     flatZoneId: null,
     voucherCode: '',
     lastEstimate: null,
@@ -524,6 +525,40 @@
       state.pricingMode = btn.dataset.mode;
       syncModeVisibility();
       refreshEstimate();
+    });
+  });
+
+  function applyBnaDirectionAutofill() {
+    if (state.pricingMode !== 'flat_zone') return;
+    const BNA_LABEL = 'Nashville International Airport (BNA)';
+    const pickup = $('pickupAddress');
+    const dropoff = $('dropoffAddress');
+    const styleWrap = $('airportPickupStyle')?.closest('div');
+
+    if (state.bnaDirection === 'arriving') {
+      if (!pickup.value.trim() || pickup.value === dropoff.value) pickup.value = BNA_LABEL;
+      if (dropoff.value === BNA_LABEL) dropoff.value = '';
+      styleWrap?.classList.remove('hidden');
+    } else {
+      if (pickup.value === BNA_LABEL) pickup.value = '';
+      if (!dropoff.value.trim() || dropoff.value === pickup.value) dropoff.value = BNA_LABEL;
+      styleWrap?.classList.add('hidden');
+    }
+
+    document.querySelectorAll('.bna-dir-btn').forEach((btn) => {
+      const active = btn.dataset.dir === state.bnaDirection;
+      btn.className = `bna-dir-btn px-3 py-1 rounded-lg transition ${
+        active
+          ? 'bg-obsidian text-gold-light font-semibold'
+          : 'text-slate-600 hover:text-obsidian font-medium'
+      }`;
+    });
+  }
+
+  document.querySelectorAll('.bna-dir-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.bnaDirection = btn.dataset.dir;
+      applyBnaDirectionAutofill();
     });
   });
 
