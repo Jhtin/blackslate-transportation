@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Business Card Refresh — BlackSlate Transportation (3.5" × 2")</title>
+  <link rel="icon" type="image/png" href="/assets/logo.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,500&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      background: #11151E;
+      color: #F8FAFC;
+      font-family: Inter, -apple-system, BlinkMacSystemFont, sans-serif;
+      margin: 0;
+    }
+    .font-serif-lux { font-family: "Cormorant Garamond", Georgia, serif; }
+
+    /* Exact US Business Card Aspect Ratio: 3.5in x 2in (scaled 1.35x on screen for crisp preview) */
+    .biz-card {
+      width: 3.5in;
+      height: 2in;
+      position: relative;
+      overflow: hidden;
+      border-radius: 10px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+      transform-origin: top center;
+    }
+    @media screen and (min-width: 640px) {
+      .card-scale-wrap {
+        transform: scale(1.28);
+        margin: 0.45in auto 0.65in;
+      }
+    }
+    .gold-line {
+      height: 1px;
+      background: linear-gradient(90deg, transparent, #C8A96A, transparent);
+    }
+    .card-front {
+      background: radial-gradient(circle at 50% 42%, #181E2B 0%, #090B10 72%);
+      border: 1px solid rgba(200, 169, 106, 0.45);
+    }
+    .card-back {
+      background: linear-gradient(135deg, #0C0F16 0%, #141925 100%);
+      border: 1px solid rgba(200, 169, 106, 0.45);
+    }
+    #qrBox img, #qrBox canvas {
+      width: 74px !important;
+      height: 74px !important;
+      display: block;
+    }
+
+    @media print {
+      @page { size: letter portrait; margin: 0.5in; }
+      body { background: #FFFFFF !important; color: #000000 !important; }
+      .no-print { display: none !important; }
+      .card-scale-wrap { transform: none !important; margin: 0.25in auto !important; }
+      .biz-card {
+        box-shadow: none !important;
+        border-radius: 0 !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen py-8 px-4">
+
+  <!-- Interactive Controls (Hidden when printing) -->
+  <div class="no-print max-w-3xl mx-auto mb-8 space-y-4">
+    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-4">
+      <div>
+        <p class="text-[11px] font-semibold uppercase tracking-[0.24em] text-[#C8A96A]">Phase 1 Deliverable · 3.5" × 2" Print-Ready</p>
+        <h1 class="font-serif-lux text-3xl font-semibold text-white">Business Card Refresh</h1>
+      </div>
+      <div class="flex items-center gap-2">
+        <a href="/" class="px-4 py-2 rounded-xl border border-white/15 text-xs text-slate-300 hover:border-[#C8A96A]/60 hover:text-white transition">← Live Site</a>
+        <button type="button" onclick="window.print()" class="px-5 py-2.5 rounded-xl bg-[#C8A96A] hover:bg-[#E3CC9A] text-[#090B10] font-semibold text-xs uppercase tracking-wider transition shadow-lg">
+          Print / Save PDF
+        </button>
+      </div>
+    </div>
+
+    <div class="p-4 rounded-2xl bg-[#161B26] border border-white/10 grid grid-cols-1 sm:grid-cols-12 gap-3 items-end text-xs">
+      <label class="sm:col-span-5 space-y-1">
+        <span class="text-slate-400">Website URL (Updates Card &amp; QR Code Live)</span>
+        <input type="text" id="domainInput" value="https://BlackSlateNashville.com/#reserve" class="w-full px-3.5 py-2 rounded-xl bg-[#090B10] border border-white/15 text-white focus:outline-none focus:border-[#C8A96A]" />
+      </label>
+      <label class="sm:col-span-4 space-y-1">
+        <span class="text-slate-400">Display Domain on Card</span>
+        <input type="text" id="displayDomainInput" value="BlackSlateNashville.com" class="w-full px-3.5 py-2 rounded-xl bg-[#090B10] border border-white/15 text-white focus:outline-none focus:border-[#C8A96A]" />
+      </label>
+      <div class="sm:col-span-3">
+        <button type="button" id="updateCardBtn" class="w-full py-2.5 px-4 rounded-xl bg-[#090B10] border border-[#C8A96A]/50 text-[#E3CC9A] font-semibold hover:bg-[#C8A96A]/15 transition">
+          Update QR &amp; Card
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Cards Stage -->
+  <div class="max-w-3xl mx-auto flex flex-col items-center gap-8">
+
+    <!-- FRONT OF CARD -->
+    <div class="text-center">
+      <p class="no-print text-[11px] uppercase tracking-[0.22em] text-slate-400 mb-3">Front · 3.5" × 2"</p>
+      <div class="card-scale-wrap">
+        <div class="biz-card card-front flex flex-col items-center justify-center p-5 text-center">
+          <!-- Hairline inner gold frame -->
+          <div style="position:absolute;inset:8px;border:1px solid rgba(200,169,106,0.28);border-radius:6px;pointer-events:none;"></div>
+          <img src="/assets/logo.png" alt="BlackSlate Compass Logo" style="width:54px;height:54px;object-fit:contain;filter:drop-shadow(0 0 10px rgba(255,255,255,0.28));margin-bottom:8px;" />
+          <p style="margin:0;font-size:13px;font-weight:700;letter-spacing:0.28em;text-transform:uppercase;color:#FFFFFF;">BLACKSLATE</p>
+          <p style="margin:2px 0 8px;font-size:7.5px;font-weight:600;letter-spacing:0.34em;text-transform:uppercase;color:#E3CC9A;">TRANSPORTATION</p>
+          <div class="gold-line" style="width:92px;margin:0 auto 7px;"></div>
+          <p class="font-serif-lux" style="margin:0;font-size:11px;font-style:italic;color:#CBD5E1;letter-spacing:0.04em;">
+            Private Executive Chauffeur · Nashville, TN
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- BACK OF CARD -->
+    <div class="text-center">
+      <p class="no-print text-[11px] uppercase tracking-[0.22em] text-slate-400 mb-3">Back · Direct Booking QR &amp; Contact</p>
+      <div class="card-scale-wrap">
+        <div class="biz-card card-back flex items-stretch justify-between p-4 text-left">
+          <div style="position:absolute;inset:8px;border:1px solid rgba(200,169,106,0.24);border-radius:6px;pointer-events:none;"></div>
+
+          <!-- Left Info Column -->
+          <div style="position:relative;z-index:1;display:flex;flex-direction:column;justify-content:space-between;padding:4px 8px 4px 6px;flex:1;min-width:0;">
+            <div>
+              <p class="font-serif-lux" style="margin:0;font-size:16px;font-weight:700;color:#FFFFFF;line-height:1.1;">Kyle Blackshere</p>
+              <p style="margin:2px 0 0;font-size:7px;font-weight:600;letter-spacing:0.2em;text-transform:uppercase;color:#C8A96A;">Founder &amp; Private Chauffeur</p>
+            </div>
+
+            <div style="font-size:8.5px;color:#E2E8F0;line-height:1.65;">
+              <div><span style="color:#C8A96A;font-weight:600;">P:</span> (615) 440-6254</div>
+              <div><span style="color:#C8A96A;font-weight:600;">E:</span> BlackSlate615@icloud.com</div>
+              <div><span style="color:#C8A96A;font-weight:600;">W:</span> <span id="cardDomainText">BlackSlateNashville.com</span></div>
+            </div>
+
+            <p style="margin:0;font-size:6.8px;letter-spacing:0.14em;text-transform:uppercase;color:#94A3B8;">
+              2025 Black Suburban · 24/7 by Reservation
+            </p>
+          </div>
+
+          <!-- Right Direct Booking QR Column -->
+          <div style="position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:4px 6px;border-left:1px solid rgba(200,169,106,0.22);width:104px;shrink:0;">
+            <div style="background:#FFFFFF;padding:5px;border-radius:7px;border:1px solid #C8A96A;">
+              <div id="qrBox"></div>
+            </div>
+            <p style="margin:5px 0 0;font-size:6.5px;font-weight:600;letter-spacing:0.16em;text-transform:uppercase;color:#E3CC9A;text-align:center;">
+              Scan to Reserve
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    function renderQr(url) {
+      const box = document.getElementById('qrBox');
+      box.innerHTML = '';
+      new QRCode(box, {
+        text: url,
+        width: 148,
+        height: 148,
+        colorDark: '#090B10',
+        colorLight: '#FFFFFF',
+        correctLevel: QRCode.CorrectLevel.M,
+      });
+    }
+
+    document.getElementById('updateCardBtn').addEventListener('click', () => {
+      const url = document.getElementById('domainInput').value.trim() || 'https://BlackSlateNashville.com/#reserve';
+      const label = document.getElementById('displayDomainInput').value.trim() || 'BlackSlateNashville.com';
+      document.getElementById('cardDomainText').textContent = label;
+      renderQr(url);
+    });
+
+    renderQr(document.getElementById('domainInput').value.trim());
+  </script>
+</body>
+</html>
