@@ -825,8 +825,8 @@
 
     if (!mapInstance && typeof L !== 'undefined') {
       mapInstance = L.map('leafletMap', { zoomControl: true }).setView([36.1627, -86.7816], 11);
-      L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
-        attribution: '&copy; OpenStreetMap &copy; CARTO',
+      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; OpenStreetMap contributors',
         maxZoom: 19,
       }).addTo(mapInstance);
 
