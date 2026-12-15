@@ -703,11 +703,14 @@
           bar.style.width = pct.toFixed(2) + '%';
         }
         if (!reduceMotion && y < window.innerHeight * 1.15) {
-          if (heroBg) heroBg.style.transform = `translate3d(0, ${(y * 0.22).toFixed(1)}px, 0)`;
+          // Pure opacity fade (never translates outside hero bounds to clip sections beneath)
+          if (heroBg) {
+            const bgFade = Math.max(0.18, 1 - y / (window.innerHeight * 0.9));
+            heroBg.style.opacity = bgFade.toFixed(3);
+          }
           if (heroHead) {
             const fade = Math.max(0, 1 - y / 440);
             heroHead.style.opacity = fade.toFixed(3);
-            heroHead.style.transform = `translate3d(0, ${(-y * 0.14).toFixed(1)}px, 0)`;
           }
         }
       });
