@@ -777,27 +777,64 @@
     btn.addEventListener('click', () => {
       state.pricingMode = btn.dataset.mode;
       syncModeVisibility();
-      if (state.pricingMode === 'flat_zone') applyBnaDirectionAutofill();
+      syncBnaAddressLocks();
       refreshEstimate();
     });
   });
 
-  function applyBnaDirectionAutofill() {
-    if (state.pricingMode !== 'flat_zone') return;
+  function syncBnaAddressLocks() {
+    const isFlat = state.pricingMode === 'flat_zone';
     const BNA_LABEL = 'Nashville International Airport (BNA)';
     const pickup = $('pickupAddress');
     const dropoff = $('dropoffAddress');
+    const pickupMapBtn = document.querySelector('[data-open-map="pickup"]');
+    const dropoffMapBtn = document.querySelector('[data-open-map="dropoff"]');
     const styleWrap = $('airportPickupStyle')?.closest('div');
+    const zone = (state.config?.flat_zones || []).find((z) => Number(z.id) === Number(state.flatZoneId));
+
+    // Reset lock styling first
+    [pickup, dropoff].forEach((el) => {
+      el.readOnly = false;
+      el.classList.remove('opacity-80', 'cursor-not-allowed', 'bg-mist/70');
+    });
+    pickupMapBtn?.classList.remove('hidden');
+    dropoffMapBtn?.classList.remove('hidden');
+
+    if (!isFlat) {
+      pickup.placeholder = 'e.g., 807 Clark Pl, Nashville or Hotel';
+      dropoff.placeholder = 'e.g., Franklin, TN or Destination Address';
+      return;
+    }
+
+    const zoneHint = zone ? `Exact address in ${zone.origin_label}` : 'Exact Nashville-area address';
+    const isGaylord = zone && /gaylord|opryland/i.test(zone.name + ' ' + zone.origin_label);
+    const gaylordPreset = 'Gaylord Opryland Resort, 2800 Opryland Dr, Nashville, TN';
 
     if (state.bnaDirection === 'arriving') {
-      if (!pickup.value.trim() || pickup.value === dropoff.value) pickup.value = BNA_LABEL;
+      pickup.value = BNA_LABEL;
+      pickup.readOnly = true;
+      pickup.classList.add('opacity-80', 'cursor-not-allowed', 'bg-mist/70');
+      state.pins.pickup = { lat: BNA_ANCHOR.lat, lng: BNA_ANCHOR.lng };
+      pickupMapBtn?.classList.add('hidden');
+
+      dropoff.placeholder = zoneHint;
       if (dropoff.value === BNA_LABEL) dropoff.value = '';
+      if (isGaylord && !dropoff.value.trim()) dropoff.value = gaylordPreset;
       styleWrap?.classList.remove('hidden');
     } else {
+      dropoff.value = BNA_LABEL;
+      dropoff.readOnly = true;
+      dropoff.classList.add('opacity-80', 'cursor-not-allowed', 'bg-mist/70');
+      state.pins.dropoff = { lat: BNA_ANCHOR.lat, lng: BNA_ANCHOR.lng };
+      dropoffMapBtn?.classList.add('hidden');
+
+      pickup.placeholder = zoneHint;
       if (pickup.value === BNA_LABEL) pickup.value = '';
-      if (!dropoff.value.trim() || dropoff.value === pickup.value) dropoff.value = BNA_LABEL;
+      if (isGaylord && !pickup.value.trim()) pickup.value = gaylordPreset;
       styleWrap?.classList.add('hidden');
     }
+
+    updatePinBadges();
 
     document.querySelectorAll('.bna-dir-btn').forEach((btn) => {
       const active = btn.dataset.dir === state.bnaDirection;
@@ -809,6 +846,30 @@
     });
   }
 
+  function applyBnaDirectionAutofill() {
+    syncBnaAddressLocks();
+  }
+
+  function detectBnaZoneMismatch(addressText) {
+    if (state.pricingMode !== 'flat_zone') return null;
+    const zones = state.config?.flat_zones || [];
+    const current = zones.find((z) => Number(z.id) === Number(state.flatZoneId));
+    if (!current) return null;
+    const t = addressText.toLowerCase();
+
+    const target =
+      /(franklin|brentwood|spring hill|thompson.?s station|nolensville|williamson)/i.test(t)
+        ? zones.find((z) => /williamson/i.test(z.name + ' ' + z.origin_label))
+        : /(hendersonville|gallatin|goodlettsville|white house|portland|sumner)/i.test(t)
+        ? zones.find((z) => /sumner/i.test(z.name + ' ' + z.origin_label))
+        : null;
+
+    if (target && Number(target.id) !== Number(current.id) && target.flat_rate > current.flat_rate) {
+      return target;
+    }
+    return null;
+  }
+
   document.querySelectorAll('.bna-dir-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
       state.bnaDirection = btn.dataset.dir;
@@ -818,6 +879,7 @@
 
   $('flatZoneSelect').addEventListener('change', (e) => {
     state.flatZoneId = Number(e.target.value);
+    syncBnaAddressLocks();
     refreshEstimate();
   });
 
@@ -842,14 +904,92 @@
     $('otherPassengerWrap')?.classList.toggle('hidden', !e.target.checked);
   });
 
-  $('nextStepBtn').addEventListener('click', () => {
-    if (validateStep1()) setStep(2);
+  async function verifyTypedAddressesGeofence() {
+    const err = $('step1Error');
+    const pText = $('pickupAddress').value.trim();
+    const dText = $('dropoffAddress').value.trim();
+
+    // Check BNA flat zone county mismatch first (e.g. Gaylord $40 selected but Franklin typed)
+    if (state.pricingMode === 'flat_zone') {
+      const nonBnaAddr = state.bnaDirection === 'arriving' ? dText : pText;
+      const betterZone = detectBnaZoneMismatch(nonBnaAddr);
+      if (betterZone) {
+        state.flatZoneId = betterZone.id;
+        $('flatZoneSelect').value = String(betterZone.id);
+        await refreshEstimate();
+        err.textContent = `Updated your flat airport zone to ${betterZone.name} (${fmtMoney(betterZone.flat_rate)}) to match "${nonBnaAddr}". Click Continue again to confirm.`;
+        err.classList.remove('hidden');
+        return false;
+      }
+    }
+
+    // Geocode any typed address lacking a GPS pin to enforce 6-hr Nashville radius even on typed text
+    const needsP = pText && !state.pins.pickup;
+    const needsD = dText && !state.pins.dropoff && state.pricingMode !== 'hourly';
+    if (needsP || needsD) {
+      const btn = $('nextStepBtn');
+      const prevHtml = btn.innerHTML;
+      btn.disabled = true;
+      btn.innerHTML = '<span class="bs-compass-loader bs-compass-loader--sm"><span class="bs-compass-ring"></span></span><span>Verifying Service Area...</span>';
+      try {
+        const [pGeo, dGeo] = await Promise.all([
+          needsP ? geocodePlaceStrict(pText) : Promise.resolve(null),
+          needsD ? geocodePlaceStrict(dText) : Promise.resolve(null),
+        ]);
+        if (pGeo) {
+          const pErr = checkPinServiceArea(pGeo, 'Pickup');
+          if (pErr) {
+            err.textContent = pErr;
+            err.classList.remove('hidden');
+            return false;
+          }
+          state.pins.pickup = { lat: pGeo.lat, lng: pGeo.lng };
+        }
+        if (dGeo) {
+          const dErr = checkPinServiceArea(dGeo, 'Drop-off');
+          if (dErr) {
+            err.textContent = dErr;
+            err.classList.remove('hidden');
+            return false;
+          }
+          state.pins.dropoff = { lat: dGeo.lat, lng: dGeo.lng };
+        }
+        updatePinBadges();
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = prevHtml;
+      }
+    }
+    return true;
+  }
+
+  async function geocodePlaceStrict(query) {
+    const q = query.trim();
+    if (!q) return null;
+    try {
+      const res = await fetch(
+        `https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&q=${encodeURIComponent(q)}`,
+        { headers: { Accept: 'application/json' } }
+      );
+      if (!res.ok) return null;
+      const arr = await res.json();
+      if (arr?.[0]) {
+        return { lat: Number(arr[0].lat), lng: Number(arr[0].lon), label: arr[0].display_name };
+      }
+    } catch {}
+    return null;
+  }
+
+  $('nextStepBtn').addEventListener('click', async () => {
+    if (!validateStep1()) return;
+    if (await verifyTypedAddressesGeofence()) setStep(2);
   });
   $('backStepBtn').addEventListener('click', () => setStep(1));
   $('backStepBtn2').addEventListener('click', () => setStep(1));
   $('stepPill1').addEventListener('click', () => setStep(1));
-  $('stepPill2').addEventListener('click', () => {
-    if (validateStep1()) setStep(2);
+  $('stepPill2').addEventListener('click', async () => {
+    if (!validateStep1()) return;
+    if (await verifyTypedAddressesGeofence()) setStep(2);
   });
 
   $('togglePromoBtn').addEventListener('click', () => {
