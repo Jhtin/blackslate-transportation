@@ -4,6 +4,15 @@
   let serviceChart = null;
   let activeTab = 'overview';
   let activeStatusFilter = 'all';
+  let calYear = new Date().getFullYear();
+  let calMonth = new Date().getMonth(); // 0-indexed
+  let calSelectedDateKey = toLocalDateKey(new Date());
+  let calBookingsCache = [];
+
+  function toLocalDateKey(d) {
+    const pad = (n) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  }
 
   const TAB_META = {
     overview: {
@@ -13,6 +22,10 @@
     bookings: {
       title: 'Reservations & Dispatch',
       subtitle: 'Review trip details, open GPS pins, confirm rides, and send rider SMS updates.',
+    },
+    calendar: {
+      title: 'Dispatch Calendar',
+      subtitle: 'Monthly schedule overview with color-coded statuses and chronological day agenda.',
     },
     fleet: {
       title: 'Fleet Management',
@@ -108,6 +121,7 @@
 
     if (tab === 'overview') loadOverview();
     if (tab === 'bookings') loadBookings();
+    if (tab === 'calendar') loadCalendar();
     if (tab === 'fleet') loadFleet();
     if (tab === 'rates') loadRatesAndZones();
     if (tab === 'vouchers') loadVouchers();
@@ -342,6 +356,181 @@
           body: JSON.stringify({ admin_notes: note }),
         });
         toast('Chauffeur note saved');
+      });
+    });
+  }
+
+  async function loadCalendar() {
+    const data = await api('/api/admin/bookings');
+    calBookingsCache = data.bookings || [];
+    renderCalendar();
+  }
+
+  function renderCalendar() {
+    const monthNames = [
+      'January', 'February', 'March', 'April', 'May', 'June',
+      'July', 'August', 'September', 'October', 'November', 'December',
+    ];
+    $('calMonthLabel').textContent = `${monthNames[calMonth]} ${calYear}`;
+
+    // Group bookings by local YYYY-MM-DD of pickup_datetime
+    const byDate = {};
+    for (const b of calBookingsCache) {
+      const dt = new Date(b.pickup_datetime);
+      if (Number.isNaN(dt.getTime())) continue;
+      const key = toLocalDateKey(dt);
+      if (!byDate[key]) byDate[key] = [];
+      byDate[key].push(b);
+    }
+    Object.values(byDate).forEach((arr) =>
+      arr.sort((a, b) => new Date(a.pickup_datetime).getTime() - new Date(b.pickup_datetime).getTime())
+    );
+
+    const firstDay = new Date(calYear, calMonth, 1).getDay();
+    const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
+    const todayKey = toLocalDateKey(new Date());
+    const pad = (n) => String(n).padStart(2, '0');
+
+    let cells = '';
+    for (let i = 0; i < firstDay; i++) {
+      cells += '<div class="min-h-[64px] sm:min-h-[82px] rounded-xl bg-obsidian/30 border border-white/5"></div>';
+    }
+
+    for (let day = 1; day <= daysInMonth; day++) {
+      const key = `${calYear}-${pad(calMonth + 1)}-${pad(day)}`;
+      const items = byDate[key] || [];
+      const isToday = key === todayKey;
+      const isSelected = key === calSelectedDateKey;
+
+      const dots = items
+        .slice(0, 4)
+        .map((b) => {
+          const c =
+            b.status === 'confirmed'
+              ? 'bg-emerald-400'
+              : b.status === 'completed'
+              ? 'bg-blue-400'
+              : b.status === 'cancelled'
+              ? 'bg-red-400/70'
+              : 'bg-amber-400';
+          return `<span class="w-1.5 h-1.5 rounded-full ${c}"></span>`;
+        })
+        .join('');
+
+      const firstTime = items[0]
+        ? new Date(items[0].pickup_datetime).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
+        : '';
+
+      cells += `
+        <button type="button" data-cal-date="${key}" class="cal-day-btn min-h-[64px] sm:min-h-[82px] p-2 rounded-xl border text-left flex flex-col justify-between transition ${
+          isSelected
+            ? 'bg-gold/15 border-gold shadow-md'
+            : isToday
+            ? 'bg-obsidian border-gold/50'
+            : 'bg-obsidian/80 border-white/10 hover:border-white/30'
+        }">
+          <div class="flex items-center justify-between gap-1">
+            <span class="text-xs font-semibold tabular-nums ${
+              isSelected || isToday ? 'text-gold-light' : 'text-slate-200'
+            }">${day}</span>
+            ${
+              items.length
+                ? `<span class="text-[10px] px-1.5 py-0.5 rounded-md bg-white/10 text-white font-semibold tabular-nums">${items.length}</span>`
+                : ''
+            }
+          </div>
+          <div class="space-y-1">
+            ${
+              firstTime
+                ? `<p class="hidden sm:block text-[10px] text-slate-300 truncate">${esc(firstTime)}</p>`
+                : ''
+            }
+            <div class="flex items-center gap-1">${dots}</div>
+          </div>
+        </button>`;
+    }
+
+    $('calGrid').innerHTML = cells;
+    document.querySelectorAll('.cal-day-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        calSelectedDateKey = btn.dataset.calDate;
+        renderCalendar();
+      });
+    });
+
+    // Render Selected Day Agenda
+    const [sy, sm, sd] = calSelectedDateKey.split('-').map(Number);
+    const selDate = new Date(sy, sm - 1, sd);
+    const dayItems = byDate[calSelectedDateKey] || [];
+    $('calSelectedDayLabel').textContent = selDate.toLocaleDateString('en-US', {
+      weekday: 'long',
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
+    });
+    $('calSelectedDayCount').textContent =
+      dayItems.length === 1 ? '1 reservation scheduled' : `${dayItems.length} reservations scheduled`;
+
+    if (!dayItems.length) {
+      $('calDayAgenda').innerHTML =
+        '<div class="p-6 text-center rounded-xl bg-obsidian/70 border border-white/10 text-xs text-slate-400">No pickups scheduled for this date.</div>';
+      return;
+    }
+
+    $('calDayAgenda').innerHTML = dayItems
+      .map((b) => {
+        const t = new Date(b.pickup_datetime).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+        const badge =
+          b.status === 'confirmed'
+            ? 'bg-emerald-500/15 text-emerald-300 border-emerald-400/40'
+            : b.status === 'completed'
+            ? 'bg-blue-500/15 text-blue-300 border-blue-400/40'
+            : b.status === 'cancelled'
+            ? 'bg-red-500/15 text-red-300 border-red-400/40'
+            : 'bg-amber-500/15 text-amber-300 border-amber-400/40';
+        return `
+        <div class="p-4 rounded-xl bg-obsidian border border-white/10 space-y-2.5 text-xs">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-semibold text-gold-light tabular-nums">${esc(t)} · <span class="font-mono">${esc(b.reference_code)}</span></span>
+            <span class="px-2 py-0.5 rounded-full border text-[10px] uppercase font-semibold ${badge}">${esc(b.status)}</span>
+          </div>
+          <div>
+            <p class="font-semibold text-white">${esc(b.customer_name)} <a href="tel:${esc(b.customer_phone.replace(/\D/g, ''))}" class="font-normal text-gold-light hover:underline ml-1">${esc(b.customer_phone)}</a></p>
+            <p class="text-slate-400 mt-0.5">${esc(b.pickup_address)}${
+              b.pickup_lat != null && b.pickup_lng != null
+                ? ` <a href="https://maps.google.com/?q=${b.pickup_lat},${b.pickup_lng}" target="_blank" class="text-gold-light underline">[GPS]</a>`
+                : ''
+            }</p>
+            ${b.dropoff_address ? `<p class="text-slate-500">→ ${esc(b.dropoff_address)}</p>` : ''}
+            ${b.flight_number ? `<p class="text-slate-300 mt-0.5">Flight: ${esc(b.flight_number)}</p>` : ''}
+          </div>
+          <div class="flex items-center justify-between gap-2 pt-2 border-t border-white/10">
+            <span class="font-semibold text-white tabular-nums">${money(b.estimated_total)}</span>
+            <div class="flex items-center gap-1.5">
+              ${
+                b.status === 'pending'
+                  ? `<button data-cal-status="${b.id}" data-next="confirmed" class="cal-quick-btn px-2.5 py-1 rounded-lg bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 font-semibold">Confirm</button>`
+                  : ''
+              }
+              <a href="/api/bookings/${encodeURIComponent(b.reference_code)}/ics" class="px-2.5 py-1 rounded-lg bg-graphite border border-white/15 text-gold-light">.ics</a>
+            </div>
+          </div>
+        </div>`;
+      })
+      .join('');
+
+    document.querySelectorAll('.cal-quick-btn').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        await api(`/api/admin/bookings/${btn.dataset.calStatus}`, {
+          method: 'PATCH',
+          body: JSON.stringify({
+            status: btn.dataset.next,
+            notify_client_sms: $('notifySmsOnStatus')?.checked ?? true,
+          }),
+        });
+        toast('Reservation confirmed');
+        loadCalendar();
+        loadOverview();
       });
     });
   }
@@ -593,6 +782,24 @@
   $('bookingSearch')?.addEventListener('input', () => {
     clearTimeout($('bookingSearch')._t);
     $('bookingSearch')._t = setTimeout(loadBookings, 220);
+  });
+
+  $('calPrevBtn')?.addEventListener('click', () => {
+    calMonth -= 1;
+    if (calMonth < 0) { calMonth = 11; calYear -= 1; }
+    renderCalendar();
+  });
+  $('calNextBtn')?.addEventListener('click', () => {
+    calMonth += 1;
+    if (calMonth > 11) { calMonth = 0; calYear += 1; }
+    renderCalendar();
+  });
+  $('calTodayBtn')?.addEventListener('click', () => {
+    const now = new Date();
+    calYear = now.getFullYear();
+    calMonth = now.getMonth();
+    calSelectedDateKey = toLocalDateKey(now);
+    renderCalendar();
   });
 
   $('addFleetForm').addEventListener('submit', async (e) => {

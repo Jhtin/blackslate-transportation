@@ -11,6 +11,7 @@
 | 1 | 2026-12-15 | **Interactive GPS Pin-on-Map Modal & Auto Driving Mileage** (Leaflet + OSM + OSRM + GPS links in SMS/Email/`.ics`/Admin + D1 `0002_gps_pins.sql`) | Standard smart fare estimator & text address booking form | **Complimentary Value-Add** (\$0/mo OSM stack; Google Maps Places upgrade quoted/billed separately if requested) | `abb183a`, `ef3dbca` |
 | 2 | 2026-12-15 | **Twilio SMS Dispatch Engine & Status-Change Rider Alerts** (Driver SMS + Rider SMS + Admin Confirm/Cancel SMS + `dispatch_logs` audit table) | Essential Hosting (\$29/mo) includes Email + `.ics` only; SMS billed separately at cost | **Build Included / Usage Pass-Through** (Twilio usage & US A2P 10DLC registration/campaign fees billed separately at provider cost) | `8e37298` |
 | 3 | 2026-12-15 | **Bespoke 4-Angle 2025 Suburban Photography Suite & Transparent Logo Processing** (Studio halo profile, Nashville hotel twilight, executive cabin interior, BNA curbside canopy + alpha-cutout logo PNG) | Onboarding specified *"Use executive stock photos for now"* | **Complimentary Value-Add** | `8e37298`, `1e23cc6`, `12292fe`, `08acfc0` |
+| 4 | 2026-12-16 | **In-Dashboard Admin Dispatch Calendar & Day Agenda** (Monthly visual calendar with color-coded status markers + chronological daily schedule with quick Confirm/GPS/`.ics`) | Phase 1 included `.ics` calendar invites + bookings list | **Complimentary Value-Add** (\$0/mo, uses existing D1 bookings) | Pending commit |
 
 ---
 
@@ -33,6 +34,10 @@
 ### 3. Bespoke 2025 Suburban Photography Suite & Logo Cutout (`2026-12-15`)
 - **What was built:** 4 custom-generated, consistent 2025 Black Chevrolet Suburban scenes (`suburban-studio-profile.jpg`, `suburban-hero.jpg`, `suburban-interior.jpg`, `suburban-bna-curbside.jpg`) plus transparent background removal and auto-cropping of Kyle's compass monogram (`logo.png`).
 - **Why it is out of scope:** Client onboarding requested standard stock photography for launch. Included as a complimentary polish for Phase 1 presentation.
+
+### 4. In-Dashboard Admin Dispatch Calendar & Day Agenda (`2026-12-16`)
+- **What was built:** Interactive monthly Dispatch Calendar tab inside `/admin` (`public/admin.html`, `public/admin.js`) with color-coded status markers (Pending/Confirmed/Completed), month navigation (`Prev`/`Today`/`Next`), and a chronological selected-day agenda panel featuring quick `Confirm`, `.ics` download, and clickable GPS pin links.
+- **Why it is out of scope:** Phase 1 included `.ics` calendar email attachments and a bookings list rather than an interactive in-app scheduling calendar. Built at \$0/mo ongoing cost as a complimentary Phase 1 value-add.
 
 ---
 
