@@ -857,11 +857,16 @@
     if (!current) return null;
     const t = addressText.toLowerCase();
 
+    const isCurrentGaylord = /gaylord|opryland/i.test(current.name + ' ' + current.origin_label);
+    const mentionsGaylord = /(gaylord|opryland|2800 opryland)/i.test(t);
+
     const target =
       /(franklin|brentwood|spring hill|thompson.?s station|nolensville|williamson)/i.test(t)
         ? zones.find((z) => /williamson/i.test(z.name + ' ' + z.origin_label))
         : /(hendersonville|gallatin|goodlettsville|white house|portland|sumner)/i.test(t)
         ? zones.find((z) => /sumner/i.test(z.name + ' ' + z.origin_label))
+        : isCurrentGaylord && !mentionsGaylord
+        ? zones.find((z) => /davidson/i.test(z.name + ' ' + z.origin_label))
         : null;
 
     if (target && Number(target.id) !== Number(current.id) && target.flat_rate > current.flat_rate) {
@@ -955,6 +960,31 @@
           state.pins.dropoff = { lat: dGeo.lat, lng: dGeo.lng };
         }
         updatePinBadges();
+
+        // On Point-to-Point, auto-sync real OSRM driving miles from newly geocoded typed addresses
+        if (state.pricingMode === 'distance' && state.pins.pickup && state.pins.dropoff) {
+          const p = state.pins.pickup;
+          const d = state.pins.dropoff;
+          let roadMiles = haversineMiles(p, d);
+          try {
+            const r = await fetch(
+              `https://router.project-osrm.org/route/v1/driving/${p.lng},${p.lat};${d.lng},${d.lat}?overview=false`
+            );
+            if (r.ok) {
+              const rData = await r.json();
+              if (rData.routes?.[0]) {
+                roadMiles = Math.round((rData.routes[0].distance / 1609.344) * 10) / 10;
+              }
+            }
+          } catch {}
+          if (roadMiles > 480) {
+            err.textContent = `That route is ${roadMiles} road miles (beyond our 480-mile / 6-hour online limit). Please call (615) 440-6254 for a custom charter.`;
+            err.classList.remove('hidden');
+            return false;
+          }
+          $('distanceMiles').value = Math.max(1, roadMiles);
+          await refreshEstimate();
+        }
       } finally {
         btn.disabled = false;
         btn.innerHTML = prevHtml;
