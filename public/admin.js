@@ -2,6 +2,35 @@
   const $ = (id) => document.getElementById(id);
   let revenueChart = null;
   let serviceChart = null;
+  let activeTab = 'overview';
+  let activeStatusFilter = 'all';
+
+  const TAB_META = {
+    overview: {
+      title: 'Executive Overview',
+      subtitle: 'Live reservations, projected revenue, and SMS/Email dispatch health.',
+    },
+    bookings: {
+      title: 'Reservations & Dispatch',
+      subtitle: 'Review trip details, open GPS pins, confirm rides, and send rider SMS updates.',
+    },
+    fleet: {
+      title: 'Fleet Management',
+      subtitle: 'Update your 2025 Black Chevrolet Suburban details or add new vehicles.',
+    },
+    rates: {
+      title: 'Rates & BNA Airport Zones',
+      subtitle: 'Control live Point-to-Point, Hourly Charter, and flat BNA zone fares.',
+    },
+    vouchers: {
+      title: 'Vouchers & Promo Codes',
+      subtitle: 'Create, pause, and track courtesy codes for corporate and VIP clients.',
+    },
+    settings: {
+      title: 'Dispatch & Site Settings',
+      subtitle: 'Manage public contact info, private calendar/SMS dispatch routing, and bio.',
+    },
+  };
 
   function toast(msg) {
     const el = $('toast');
@@ -49,13 +78,32 @@
   }
 
   function switchTab(tab) {
+    activeTab = tab;
+    const meta = TAB_META[tab] || TAB_META.overview;
+    $('pageTitle').textContent = meta.title;
+    $('pageSubtitle').textContent = meta.subtitle;
+
     document.querySelectorAll('.tab-panel').forEach((p) => p.classList.add('hidden'));
     $('tab-' + tab)?.classList.remove('hidden');
+
     document.querySelectorAll('.tab-btn').forEach((b) => {
       const active = b.dataset.tab === tab;
-      b.className = `tab-btn px-3.5 py-2 rounded-lg whitespace-nowrap ${
-        active ? 'bg-gold text-obsidian font-semibold' : 'text-gray-300 hover:bg-charcoal'
-      }`;
+      const isSidebar = Boolean(b.closest('#sidebarNav'));
+      if (isSidebar) {
+        b.className = `tab-btn w-full flex items-center ${
+          b.dataset.tab === 'bookings' ? 'justify-between gap-2' : 'gap-3'
+        } px-3.5 py-3 rounded-xl transition text-left ${
+          active
+            ? 'bg-gold text-obsidian font-semibold shadow-md shadow-gold/15'
+            : 'text-slate-300 hover:bg-white/5 hover:text-white'
+        }`;
+      } else {
+        b.className = `tab-btn px-3.5 py-2 rounded-xl whitespace-nowrap transition ${
+          active
+            ? 'bg-gold text-obsidian font-semibold'
+            : 'bg-graphite text-slate-300 border border-white/10'
+        }`;
+      }
     });
 
     if (tab === 'overview') loadOverview();
@@ -69,17 +117,25 @@
   async function loadOverview() {
     const data = await api('/api/admin/overview');
     const s = data.summary || {};
+    const pending = Number(s.pending_bookings || 0);
+
     $('kpiTotal').textContent = s.total_bookings || 0;
-    $('kpiPending').textContent = s.pending_bookings || 0;
+    $('kpiPending').textContent = pending;
     $('kpiRevenue').textContent = money(s.projected_revenue || 0);
     $('kpiVouchers').textContent = `${data.voucher_stats?.active_vouchers || 0} / ${data.voucher_stats?.total_redemptions || 0}`;
 
+    const badgeEl = $('sidebarPendingBadge');
+    if (badgeEl) {
+      badgeEl.textContent = String(pending);
+      badgeEl.classList.toggle('hidden', pending === 0);
+    }
+
     const badge = (label, ok) =>
-      `<span class="px-3 py-1 rounded-full border ${
+      `<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border ${
         ok
           ? 'bg-emerald-500/15 border-emerald-400/40 text-emerald-300'
           : 'bg-amber-500/15 border-amber-400/40 text-amber-300'
-      }">${label}: ${ok ? 'Live' : 'Dry-Run (Set Secrets)'}</span>`;
+      }"><span class="w-1.5 h-1.5 rounded-full ${ok ? 'bg-emerald-400' : 'bg-amber-400'}"></span>${label}: ${ok ? 'Live' : 'Dry-Run'}</span>`;
 
     $('integrationBadges').innerHTML = [
       badge('Resend Email/.ics', data.integrations?.resend_configured),
@@ -99,8 +155,8 @@
           {
             label: 'Estimated Revenue ($)',
             data: days.length ? days.map((d) => Number(d.revenue || 0)) : [0],
-            backgroundColor: 'rgba(200, 169, 106, 0.75)',
-            borderColor: '#C8A96A',
+            backgroundColor: 'rgba(200, 169, 106, 0.78)',
+            borderColor: '#E3CC9A',
             borderWidth: 1,
             borderRadius: 6,
           },
@@ -109,10 +165,10 @@
       options: {
         responsive: true,
         maintainAspectRatio: false,
-        plugins: { legend: { labels: { color: '#D1D5DB' } } },
+        plugins: { legend: { display: false } },
         scales: {
-          x: { ticks: { color: '#9CA3AF' }, grid: { color: 'rgba(255,255,255,0.06)' } },
-          y: { ticks: { color: '#9CA3AF' }, grid: { color: 'rgba(255,255,255,0.06)' } },
+          x: { ticks: { color: '#94A3B8' }, grid: { color: 'rgba(255,255,255,0.05)' } },
+          y: { ticks: { color: '#94A3B8' }, grid: { color: 'rgba(255,255,255,0.05)' } },
         },
       },
     });
@@ -128,7 +184,7 @@
           {
             data: svc.length ? svc.map((x) => Number(x.count || 0)) : [1],
             backgroundColor: ['#C8A96A', '#34D399', '#60A5FA', '#A78BFA', '#F472B6'],
-            borderColor: '#14181F',
+            borderColor: '#11151E',
             borderWidth: 2,
           },
         ],
@@ -136,41 +192,53 @@
       options: {
         responsive: true,
         maintainAspectRatio: false,
-        plugins: { legend: { position: 'bottom', labels: { color: '#D1D5DB', font: { size: 11 } } } },
+        plugins: { legend: { position: 'bottom', labels: { color: '#CBD5E1', font: { size: 11 } } } },
       },
     });
 
-    // Recent Dispatch Logs
     const logs = data.recent_logs || [];
     $('recentLogsBody').innerHTML = logs.length
       ? logs
           .map(
             (l) => `
         <tr>
-          <td class="py-2 pr-3 whitespace-nowrap text-gray-400">${esc(l.created_at)}</td>
-          <td class="py-2 pr-3 font-mono text-gold">${esc(l.booking_ref)}</td>
-          <td class="py-2 pr-3 uppercase">${esc(l.channel)}</td>
-          <td class="py-2 pr-3">${esc(l.recipient)}</td>
-          <td class="py-2 pr-3"><span class="px-2 py-0.5 rounded bg-obsidian border border-white/15">${esc(l.status)}</span></td>
-          <td class="py-2 text-gray-400">${esc(l.detail)}</td>
+          <td class="py-2.5 pr-3 whitespace-nowrap text-slate-400 tabular-nums">${esc(l.created_at)}</td>
+          <td class="py-2.5 pr-3 font-mono text-gold-light">${esc(l.booking_ref)}</td>
+          <td class="py-2.5 pr-3"><span class="px-2 py-0.5 rounded-md text-[10px] font-semibold uppercase ${
+            l.channel === 'sms' ? 'bg-blue-500/15 text-blue-300' : 'bg-gold/15 text-gold-light'
+          }">${esc(l.channel)}</span></td>
+          <td class="py-2.5 pr-3">${esc(l.recipient)}</td>
+          <td class="py-2.5 pr-3"><span class="px-2 py-0.5 rounded-md bg-obsidian border border-white/10 text-[10px] uppercase">${esc(l.status)}</span></td>
+          <td class="py-2.5 text-slate-400">${esc(l.detail)}</td>
         </tr>`
           )
           .join('')
-      : '<tr><td colspan="6" class="py-4 text-center text-gray-500">No dispatch events recorded yet.</td></tr>';
+      : '<tr><td colspan="6" class="py-6 text-center text-slate-500">No dispatch activity recorded yet.</td></tr>';
+  }
+
+  function updateStatusPills() {
+    document.querySelectorAll('.status-pill').forEach((btn) => {
+      const active = btn.dataset.status === activeStatusFilter;
+      btn.className = `status-pill px-3.5 py-1.5 rounded-lg transition ${
+        active
+          ? 'bg-gold text-obsidian font-semibold'
+          : 'bg-obsidian text-slate-300 hover:text-white border border-white/10'
+      }`;
+    });
   }
 
   async function loadBookings() {
-    const status = $('bookingStatusFilter').value;
     const q = $('bookingSearch').value.trim();
     const params = new URLSearchParams();
-    if (status) params.set('status', status);
+    if (activeStatusFilter && activeStatusFilter !== 'all') params.set('status', activeStatusFilter);
     if (q) params.set('q', q);
 
     const data = await api('/api/admin/bookings?' + params.toString());
     const list = data.bookings || [];
     const container = $('bookingsList');
     if (!list.length) {
-      container.innerHTML = '<div class="p-8 text-center text-xs text-gray-500 bg-charcoal rounded-2xl border border-white/10">No bookings match your filters.</div>';
+      container.innerHTML =
+        '<div class="p-10 text-center text-xs text-slate-400 bg-graphite rounded-2xl border border-white/10">No reservations match this filter.</div>';
       return;
     }
 
@@ -186,36 +254,37 @@
             : 'bg-amber-500/15 text-amber-300 border-amber-400/40';
 
         return `
-        <div class="p-5 rounded-2xl bg-charcoal border border-white/10 space-y-3">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div class="flex items-center gap-2.5">
-              <span class="font-mono text-sm font-bold text-gold">${esc(b.reference_code)}</span>
-              <span class="px-2.5 py-0.5 rounded-full border text-[11px] uppercase font-semibold ${statusColor}">${esc(b.status)}</span>
-              <span class="text-xs text-gray-400">${esc(b.service_type.replace(/_/g, ' '))}</span>
+        <div class="p-5 sm:p-6 rounded-2xl bg-graphite border border-white/10 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-3.5">
+            <div class="flex flex-wrap items-center gap-2.5">
+              <span class="font-mono text-sm font-bold text-gold-light">${esc(b.reference_code)}</span>
+              <span class="px-2.5 py-0.5 rounded-full border text-[10px] uppercase tracking-wider font-semibold ${statusColor}">${esc(b.status)}</span>
+              <span class="px-2.5 py-0.5 rounded-full bg-obsidian border border-white/10 text-[11px] text-slate-300 capitalize">${esc(b.service_type.replace(/_/g, ' '))}</span>
             </div>
             <div class="flex items-center gap-3">
-              <span class="text-base font-bold text-white">${money(b.estimated_total)}</span>
-              <a href="/api/bookings/${encodeURIComponent(b.reference_code)}/ics" class="px-2.5 py-1 rounded-lg bg-obsidian border border-white/15 hover:border-gold/50 text-[11px] text-gold-light">.ics</a>
+              <span class="font-serif text-2xl font-semibold text-white tabular-nums">${money(b.estimated_total)}</span>
+              <a href="/api/bookings/${encodeURIComponent(b.reference_code)}/ics" class="px-3 py-1.5 rounded-lg bg-obsidian border border-gold/40 hover:bg-gold/15 text-[11px] font-semibold text-gold-light transition">↓ .ics</a>
             </div>
           </div>
 
-          <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs text-gray-300">
-            <div>
-              <p class="text-gray-400">Client</p>
-              <p class="font-medium text-white">${esc(b.customer_name)}</p>
-              <p>${esc(b.customer_phone)} · ${esc(b.customer_email)}</p>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs text-slate-300">
+            <div class="space-y-1">
+              <p class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Passenger</p>
+              <p class="font-semibold text-white text-sm">${esc(b.customer_name)}</p>
+              <p><a href="tel:${esc(b.customer_phone.replace(/\D/g, ''))}" class="text-gold-light hover:underline tabular-nums">${esc(b.customer_phone)}</a></p>
+              <p><a href="mailto:${esc(b.customer_email)}" class="text-slate-400 hover:text-white">${esc(b.customer_email)}</a></p>
             </div>
-            <div>
-              <p class="text-gray-400">Schedule &amp; Route</p>
-              <p class="font-medium text-white">${esc(new Date(b.pickup_datetime).toLocaleString())}</p>
-              <p>From: ${esc(b.pickup_address)}${
+            <div class="space-y-1">
+              <p class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Schedule &amp; Route</p>
+              <p class="font-semibold text-white">${esc(new Date(b.pickup_datetime).toLocaleString())}</p>
+              <p><span class="text-slate-500">From:</span> ${esc(b.pickup_address)}${
                 b.pickup_lat != null && b.pickup_lng != null
                   ? ` <a href="https://maps.google.com/?q=${b.pickup_lat},${b.pickup_lng}" target="_blank" class="text-gold-light underline ml-1">[GPS Pin]</a>`
                   : ''
               }</p>
               ${
                 b.dropoff_address
-                  ? `<p>To: ${esc(b.dropoff_address)}${
+                  ? `<p><span class="text-slate-500">To:</span> ${esc(b.dropoff_address)}${
                       b.dropoff_lat != null && b.dropoff_lng != null
                         ? ` <a href="https://maps.google.com/?q=${b.dropoff_lat},${b.dropoff_lng}" target="_blank" class="text-emerald-300 underline ml-1">[GPS Pin]</a>`
                         : ''
@@ -224,20 +293,26 @@
               }
               ${b.flat_zone_name ? `<p class="text-gold-light">Zone: ${esc(b.flat_zone_name)}</p>` : ''}
             </div>
-            <div>
-              <p class="text-gray-400">Trip Specs</p>
+            <div class="space-y-1">
+              <p class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Trip Specs</p>
               <p>${b.passengers} pax · ${b.luggage} bags · ${esc(b.vehicle_name)}</p>
-              ${b.flight_number ? `<p>Flight: ${esc(b.flight_number)} (${esc(b.airport_pickup_style || 'curbside')})</p>` : ''}
+              ${b.flight_number ? `<p>Flight: <strong class="text-white">${esc(b.flight_number)}</strong> (${esc(b.airport_pickup_style || 'curbside')})</p>` : ''}
               ${b.voucher_code ? `<p class="text-emerald-400">Promo: ${esc(b.voucher_code)} (-${money(b.discount_amount)})</p>` : ''}
-              ${b.special_requests ? `<p class="text-amber-200 mt-1">Note: ${esc(b.special_requests)}</p>` : ''}
+              ${b.special_requests ? `<p class="text-amber-200 mt-1">Client note: ${esc(b.special_requests)}</p>` : ''}
             </div>
           </div>
 
-          <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-white/10 text-xs">
-            <button data-id="${b.id}" data-status="confirmed" class="status-action px-3 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-300 font-medium">Confirm</button>
-            <button data-id="${b.id}" data-status="completed" class="status-action px-3 py-1.5 rounded-lg bg-blue-500/20 hover:bg-blue-500/30 border border-blue-400/40 text-blue-300 font-medium">Mark Completed</button>
-            <button data-id="${b.id}" data-status="cancelled" class="status-action px-3 py-1.5 rounded-lg bg-red-500/15 hover:bg-red-500/25 border border-red-400/40 text-red-300 font-medium">Cancel</button>
-            <span class="ml-auto text-[11px] text-gray-500">Email: ${esc(b.email_dispatch_status)} · SMS: ${esc(b.sms_dispatch_status)}</span>
+          <!-- Inline Notes + Actions -->
+          <div class="pt-3.5 border-t border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-2 text-xs">
+              <button data-id="${b.id}" data-status="confirmed" class="status-action px-3.5 py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-300 font-semibold transition">Confirm Ride</button>
+              <button data-id="${b.id}" data-status="completed" class="status-action px-3.5 py-2 rounded-xl bg-blue-500/20 hover:bg-blue-500/30 border border-blue-400/40 text-blue-300 font-semibold transition">Complete</button>
+              <button data-id="${b.id}" data-status="cancelled" class="status-action px-3.5 py-2 rounded-xl bg-red-500/15 hover:bg-red-500/25 border border-red-400/40 text-red-300 font-medium transition">Cancel</button>
+            </div>
+            <div class="flex items-center gap-2 flex-1 sm:max-w-sm">
+              <input type="text" data-note-input="${b.id}" value="${esc(b.admin_notes || '')}" placeholder="Internal chauffeur note..." class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-obsidian border border-white/15 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-gold" />
+              <button data-save-note="${b.id}" class="px-3 py-2 rounded-xl bg-obsidian border border-white/15 hover:border-gold/50 text-xs text-gold-light font-medium transition shrink-0">Save Note</button>
+            </div>
           </div>
         </div>`;
       })
@@ -252,8 +327,21 @@
             notify_client_sms: $('notifySmsOnStatus').checked,
           }),
         });
-        toast(`Booking marked ${btn.dataset.status}`);
+        toast(`Reservation marked ${btn.dataset.status}`);
         loadBookings();
+        loadOverview();
+      });
+    });
+
+    container.querySelectorAll('[data-save-note]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const id = btn.dataset.saveNote;
+        const note = document.querySelector(`[data-note-input="${id}"]`).value;
+        await api(`/api/admin/bookings/${id}`, {
+          method: 'PATCH',
+          body: JSON.stringify({ admin_notes: note }),
+        });
+        toast('Chauffeur note saved');
       });
     });
   }
@@ -264,25 +352,51 @@
     $('fleetAdminList').innerHTML = fleet
       .map(
         (v) => `
-      <form data-fleet-id="${v.id}" class="fleet-edit-form p-5 rounded-2xl bg-charcoal border border-white/10 space-y-3 text-xs">
-        <div class="flex items-center justify-between gap-2">
-          <p class="font-semibold text-white text-sm">${esc(v.name)}</p>
-          <span class="px-2 py-0.5 rounded-full ${v.active ? 'bg-emerald-500/15 text-emerald-300' : 'bg-gray-700 text-gray-400'}">${v.active ? 'Active' : 'Hidden'}</span>
+      <form data-fleet-id="${v.id}" class="fleet-edit-form p-6 rounded-2xl bg-graphite border border-white/10 grid grid-cols-1 lg:grid-cols-12 gap-6 text-xs">
+        <div class="lg:col-span-4 space-y-2">
+          <img src="${esc(v.image_url)}" alt="${esc(v.name)}" class="w-full h-44 object-cover rounded-xl border border-white/10" />
+          <div class="flex items-center justify-between">
+            <span class="px-2.5 py-0.5 rounded-full text-[11px] ${v.active ? 'bg-emerald-500/15 text-emerald-300' : 'bg-slate-700 text-slate-400'}">${v.active ? 'Visible on site' : 'Hidden'}</span>
+            <span class="text-slate-400">${v.max_passengers} pax · ${v.max_luggage} bags</span>
+          </div>
         </div>
-        <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
-          <input name="name" value="${esc(v.name)}" class="sm:col-span-2 px-3 py-2 rounded-xl bg-obsidian border border-white/15 text-white" />
-          <input name="max_passengers" type="number" value="${v.max_passengers}" placeholder="Max Pax" class="px-3 py-2 rounded-xl bg-obsidian border border-white/15 text-white" />
-          <input name="max_luggage" type="number" value="${v.max_luggage}" placeholder="Max Luggage" class="px-3 py-2 rounded-xl bg-obsidian border border-white/15 text-white" />
-          <input name="image_url" value="${esc(v.image_url)}" class="sm:col-span-2 px-3 py-2 rounded-xl bg-obsidian border border-white/15 text-white" />
-          <input name="color" value="${esc(v.color)}" class="px-3 py-2 rounded-xl bg-obsidian border border-white/15 text-white" />
-          <input name="year" type="number" value="${v.year}" class="px-3 py-2 rounded-xl bg-obsidian border border-white/15 text-white" />
-          <textarea name="description" rows="2" class="sm:col-span-4 px-3 py-2 rounded-xl bg-obsidian border border-white/15 text-white">${esc(v.description)}</textarea>
-        </div>
-        <div class="flex items-center justify-between">
-          <label class="inline-flex items-center gap-2 text-gray-300">
-            <input name="active" type="checkbox" ${v.active ? 'checked' : ''} class="accent-[#C8A96A]" /> Visible on website
-          </label>
-          <button type="submit" class="px-4 py-2 rounded-xl bg-gold text-obsidian font-semibold">Save Vehicle</button>
+        <div class="lg:col-span-8 space-y-3">
+          <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+            <label class="sm:col-span-2 space-y-1">
+              <span class="text-slate-400">Vehicle Name</span>
+              <input name="name" value="${esc(v.name)}" class="w-full px-3 py-2 rounded-xl bg-obsidian border border-white/15 text-white" />
+            </label>
+            <label class="space-y-1">
+              <span class="text-slate-400">Max Pax</span>
+              <input name="max_passengers" type="number" value="${v.max_passengers}" class="w-full px-3 py-2 rounded-xl bg-obsidian border border-white/15 text-white" />
+            </label>
+            <label class="space-y-1">
+              <span class="text-slate-400">Max Luggage</span>
+              <input name="max_luggage" type="number" value="${v.max_luggage}" class="w-full px-3 py-2 rounded-xl bg-obsidian border border-white/15 text-white" />
+            </label>
+            <label class="sm:col-span-2 space-y-1">
+              <span class="text-slate-400">Photo URL</span>
+              <input name="image_url" value="${esc(v.image_url)}" class="w-full px-3 py-2 rounded-xl bg-obsidian border border-white/15 text-white" />
+            </label>
+            <label class="space-y-1">
+              <span class="text-slate-400">Color</span>
+              <input name="color" value="${esc(v.color)}" class="w-full px-3 py-2 rounded-xl bg-obsidian border border-white/15 text-white" />
+            </label>
+            <label class="space-y-1">
+              <span class="text-slate-400">Year</span>
+              <input name="year" type="number" value="${v.year}" class="w-full px-3 py-2 rounded-xl bg-obsidian border border-white/15 text-white" />
+            </label>
+            <label class="sm:col-span-4 space-y-1">
+              <span class="text-slate-400">Description</span>
+              <textarea name="description" rows="2" class="w-full px-3 py-2 rounded-xl bg-obsidian border border-white/15 text-white">${esc(v.description)}</textarea>
+            </label>
+          </div>
+          <div class="flex items-center justify-between pt-1">
+            <label class="inline-flex items-center gap-2 text-slate-300 cursor-pointer">
+              <input name="active" type="checkbox" ${v.active ? 'checked' : ''} class="accent-[#C8A96A]" /> Active on public website
+            </label>
+            <button type="submit" class="px-5 py-2.5 rounded-xl bg-gold hover:bg-gold-light text-obsidian font-semibold">Save Vehicle</button>
+          </div>
         </div>
       </form>`
       )
@@ -308,7 +422,7 @@
             active: form.querySelector('input[name="active"]').checked,
           }),
         });
-        toast('Vehicle updated');
+        toast('Vehicle saved');
         loadFleet();
       });
     });
@@ -331,11 +445,12 @@
       <div class="p-3.5 rounded-xl bg-obsidian border border-white/10 flex flex-wrap items-center justify-between gap-2 text-xs">
         <div>
           <p class="font-semibold text-white">${esc(z.name)}</p>
-          <p class="text-gray-400">${esc(z.origin_label)} · ${esc(z.direction)}</p>
+          <p class="text-slate-400">${esc(z.origin_label)} · ${esc(z.direction)}</p>
         </div>
         <div class="flex items-center gap-2">
-          <input type="number" step="1" value="${z.flat_rate}" data-zone-rate="${z.id}" class="w-24 px-2.5 py-1.5 rounded-lg bg-charcoal border border-white/15 text-white text-right font-semibold" />
-          <button data-save-zone="${z.id}" class="px-3 py-1.5 rounded-lg bg-gold text-obsidian font-semibold">Save</button>
+          <span class="text-slate-500">$</span>
+          <input type="number" step="1" value="${z.flat_rate}" data-zone-rate="${z.id}" class="w-24 px-2.5 py-1.5 rounded-lg bg-graphite border border-white/15 text-white text-right font-semibold tabular-nums" />
+          <button data-save-zone="${z.id}" class="px-3.5 py-1.5 rounded-lg bg-gold text-obsidian font-semibold">Save</button>
           <button data-del-zone="${z.id}" class="px-2.5 py-1.5 rounded-lg bg-red-500/15 text-red-300 border border-red-400/30">Delete</button>
         </div>
       </div>`
@@ -351,7 +466,7 @@
           method: 'PUT',
           body: JSON.stringify({ ...z, flat_rate: rate }),
         });
-        toast('Zone rate updated');
+        toast('Flat zone rate updated');
         loadRatesAndZones();
       });
     });
@@ -373,23 +488,23 @@
       ? list
           .map(
             (v) => `
-        <div class="p-3.5 rounded-xl bg-obsidian border border-white/10 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div class="p-4 rounded-xl bg-obsidian border border-white/10 flex flex-wrap items-center justify-between gap-2 text-xs">
           <div>
-            <p class="font-mono font-bold text-gold">${esc(v.code)} <span class="font-sans font-normal text-gray-300">(${
+            <p class="font-mono font-bold text-gold-light">${esc(v.code)} <span class="font-sans font-normal text-slate-300">(${
               v.discount_type === 'percent' ? v.discount_value + '% off' : money(v.discount_value) + ' off'
             })</span></p>
-            <p class="text-gray-400">${esc(v.description || 'Promo code')} · Min ${money(v.min_fare)} · Used ${v.uses_count}${v.max_uses ? '/' + v.max_uses : ''}</p>
+            <p class="text-slate-400 mt-0.5">${esc(v.description || 'Promo code')} · Min ${money(v.min_fare)} · Used ${v.uses_count}${v.max_uses ? '/' + v.max_uses : ''}</p>
           </div>
           <div class="flex items-center gap-2">
             <button data-toggle-v="${v.id}" data-active="${v.active}" class="px-3 py-1.5 rounded-lg border ${
-              v.active ? 'border-emerald-400/40 text-emerald-300 bg-emerald-500/10' : 'border-white/15 text-gray-400'
+              v.active ? 'border-emerald-400/40 text-emerald-300 bg-emerald-500/10' : 'border-white/15 text-slate-400'
             }">${v.active ? 'Active' : 'Paused'}</button>
             <button data-del-v="${v.id}" class="px-2.5 py-1.5 rounded-lg bg-red-500/15 text-red-300 border border-red-400/30">Delete</button>
           </div>
         </div>`
           )
           .join('')
-      : '<p class="text-xs text-gray-500">No vouchers created yet.</p>';
+      : '<p class="text-xs text-slate-500">No vouchers created yet.</p>';
 
     document.querySelectorAll('[data-toggle-v]').forEach((btn) => {
       btn.addEventListener('click', async () => {
@@ -426,7 +541,7 @@
     $('setWait').value = s.wait_time_policy;
   }
 
-  // Wire up forms & controls
+  // Wire up controls
   $('loginForm').addEventListener('submit', async (e) => {
     e.preventDefault();
     $('loginError').classList.add('hidden');
@@ -437,7 +552,7 @@
     });
     const data = await res.json();
     if (!data.ok) {
-      $('loginError').textContent = data.error || 'Login failed';
+      $('loginError').textContent = data.error || 'Invalid password';
       $('loginError').classList.remove('hidden');
       return;
     }
@@ -445,17 +560,40 @@
     switchTab('overview');
   });
 
-  $('logoutBtn').addEventListener('click', async () => {
+  const handleLogout = async () => {
     await fetch('/api/admin/logout', { method: 'POST' });
     showLogin();
+  };
+  $('logoutBtn')?.addEventListener('click', handleLogout);
+  $('mobileLogoutBtn')?.addEventListener('click', handleLogout);
+
+  $('globalRefreshBtn')?.addEventListener('click', () => {
+    switchTab(activeTab);
+    toast('Refreshed');
+  });
+
+  $('jumpPendingBtn')?.addEventListener('click', () => {
+    activeStatusFilter = 'pending';
+    updateStatusPills();
+    switchTab('bookings');
   });
 
   document.querySelectorAll('.tab-btn').forEach((btn) => {
     btn.addEventListener('click', () => switchTab(btn.dataset.tab));
   });
 
-  $('refreshBookingsBtn').addEventListener('click', loadBookings);
-  $('bookingStatusFilter').addEventListener('change', loadBookings);
+  document.querySelectorAll('.status-pill').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      activeStatusFilter = btn.dataset.status;
+      updateStatusPills();
+      loadBookings();
+    });
+  });
+
+  $('bookingSearch')?.addEventListener('input', () => {
+    clearTimeout($('bookingSearch')._t);
+    $('bookingSearch')._t = setTimeout(loadBookings, 220);
+  });
 
   $('addFleetForm').addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -489,7 +627,7 @@
         min_advance_notice_hours: Number($('cfgNotice').value),
       }),
     });
-    toast('Pricing saved');
+    toast('Fare rules saved');
   });
 
   $('addZoneForm').addEventListener('submit', async (e) => {
