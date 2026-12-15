@@ -773,12 +773,47 @@
     $('reserve').scrollIntoView({ behavior: 'smooth', block: 'start' });
   });
 
+  async function autoSyncP2PDistanceOnTabSwitch() {
+    if (state.pricingMode !== 'distance') return;
+    const pText = $('pickupAddress').value.trim();
+    const dText = $('dropoffAddress').value.trim();
+    if (!pText || !dText) return;
+
+    const pGeo = state.pins.pickup || (await geocodePlace(pText));
+    const dGeo = state.pins.dropoff || (await geocodePlace(dText));
+    if (!pGeo || !dGeo) return;
+
+    if (checkPinServiceArea(pGeo, 'Pickup') || checkPinServiceArea(dGeo, 'Drop-off')) return;
+    state.pins.pickup = { lat: pGeo.lat, lng: pGeo.lng };
+    state.pins.dropoff = { lat: dGeo.lat, lng: dGeo.lng };
+    updatePinBadges();
+
+    let roadMiles = haversineMiles(pGeo, dGeo);
+    try {
+      const r = await fetch(
+        `https://router.project-osrm.org/route/v1/driving/${pGeo.lng},${pGeo.lat};${dGeo.lng},${dGeo.lat}?overview=false`
+      );
+      if (r.ok) {
+        const rData = await r.json();
+        if (rData.routes?.[0]) {
+          roadMiles = Math.round((rData.routes[0].distance / 1609.344) * 10) / 10;
+        }
+      }
+    } catch {}
+    $('distanceMiles').value = Math.max(1, roadMiles);
+    await refreshEstimate();
+  }
+
   document.querySelectorAll('.mode-btn').forEach((btn) => {
-    btn.addEventListener('click', () => {
+    btn.addEventListener('click', async () => {
       state.pricingMode = btn.dataset.mode;
       syncModeVisibility();
       syncBnaAddressLocks();
-      refreshEstimate();
+      if (state.pricingMode === 'distance') {
+        await autoSyncP2PDistanceOnTabSwitch();
+      } else {
+        await refreshEstimate();
+      }
     });
   });
 
@@ -928,14 +963,14 @@
       }
     }
 
-    // Geocode any typed address lacking a GPS pin to enforce 6-hr Nashville radius even on typed text
+    // Geocode any typed address lacking a GPS pin to enforce 6-hr Nashville radius & hourly drive-time guardrail
     const needsP = pText && !state.pins.pickup;
-    const needsD = dText && !state.pins.dropoff && state.pricingMode !== 'hourly';
+    const needsD = dText && !state.pins.dropoff;
     if (needsP || needsD) {
       const btn = $('nextStepBtn');
       const prevHtml = btn.innerHTML;
       btn.disabled = true;
-      btn.innerHTML = '<span class="bs-compass-loader bs-compass-loader--sm"><span class="bs-compass-ring"></span></span><span>Verifying Service Area...</span>';
+      btn.innerHTML = '<span class="bs-compass-loader bs-compass-loader--sm"><span class="bs-compass-ring"></span></span><span>Verifying Route...</span>';
       try {
         const [pGeo, dGeo] = await Promise.all([
           needsP ? geocodePlaceStrict(pText) : Promise.resolve(null),
@@ -960,34 +995,55 @@
           state.pins.dropoff = { lat: dGeo.lat, lng: dGeo.lng };
         }
         updatePinBadges();
-
-        // On Point-to-Point, auto-sync real OSRM driving miles from newly geocoded typed addresses
-        if (state.pricingMode === 'distance' && state.pins.pickup && state.pins.dropoff) {
-          const p = state.pins.pickup;
-          const d = state.pins.dropoff;
-          let roadMiles = haversineMiles(p, d);
-          try {
-            const r = await fetch(
-              `https://router.project-osrm.org/route/v1/driving/${p.lng},${p.lat};${d.lng},${d.lat}?overview=false`
-            );
-            if (r.ok) {
-              const rData = await r.json();
-              if (rData.routes?.[0]) {
-                roadMiles = Math.round((rData.routes[0].distance / 1609.344) * 10) / 10;
-              }
-            }
-          } catch {}
-          if (roadMiles > 480) {
-            err.textContent = `That route is ${roadMiles} road miles (beyond our 480-mile / 6-hour online limit). Please call (615) 440-6254 for a custom charter.`;
-            err.classList.remove('hidden');
-            return false;
-          }
-          $('distanceMiles').value = Math.max(1, roadMiles);
-          await refreshEstimate();
-        }
       } finally {
         btn.disabled = false;
         btn.innerHTML = prevHtml;
+      }
+    }
+
+    // Route-aware distance & Hourly Drive-Time Minimum Guardrail (runs whenever both pins exist)
+    if (state.pins.pickup && state.pins.dropoff && (state.pricingMode === 'distance' || state.pricingMode === 'hourly')) {
+      const p = state.pins.pickup;
+      const d = state.pins.dropoff;
+      let roadMiles = haversineMiles(p, d);
+      let driveHours = roadMiles / 50;
+      try {
+        const r = await fetch(
+          `https://router.project-osrm.org/route/v1/driving/${p.lng},${p.lat};${d.lng},${d.lat}?overview=false`
+        );
+        if (r.ok) {
+          const rData = await r.json();
+          if (rData.routes?.[0]) {
+            roadMiles = Math.round((rData.routes[0].distance / 1609.344) * 10) / 10;
+            driveHours = rData.routes[0].duration / 3600;
+          }
+        }
+      } catch {}
+
+      if (state.pricingMode === 'distance') {
+        if (roadMiles > 480) {
+          err.textContent = `That route is ${roadMiles} road miles (beyond our 480-mile / 6-hour online limit). Please call (615) 440-6254 for a custom charter.`;
+          err.classList.remove('hidden');
+          return false;
+        }
+        $('distanceMiles').value = Math.max(1, roadMiles);
+        await refreshEstimate();
+      } else if (state.pricingMode === 'hourly') {
+        const selectedHours = Number($('durationHours').value || 2);
+        const minNeeded = Math.ceil(driveHours);
+        if (selectedHours < minNeeded) {
+          const validOptions = [2, 3, 4, 5, 6, 8, 10, 12];
+          const upgraded = validOptions.find((h) => h >= minNeeded);
+          if (upgraded) {
+            $('durationHours').value = String(upgraded);
+            await refreshEstimate();
+            err.textContent = `This route requires ~${driveHours.toFixed(1)} hrs of driving time (${roadMiles} mi). We've updated your Charter Duration to ${upgraded} Hours — click Continue again to confirm, or switch to Point-to-Point.`;
+          } else {
+            err.textContent = `This route requires ~${driveHours.toFixed(1)} hrs of driving time, exceeding our 12-hour online charter limit. Please switch to Point-to-Point or call (615) 440-6254.`;
+          }
+          err.classList.remove('hidden');
+          return false;
+        }
       }
     }
     return true;
