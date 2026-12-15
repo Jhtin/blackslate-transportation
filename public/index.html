@@ -186,11 +186,23 @@
             <input type="text" id="quickDropoff" placeholder="Downtown, Franklin, Gaylord..." class="w-full min-h-[46px] px-3.5 py-2.5 rounded-xl bg-white border border-stone-200 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-gold-dark transition" />
           </div>
           <div class="lg:col-span-3 flex gap-2 items-end min-w-0">
-            <button type="submit" class="w-full min-h-[46px] py-2.5 px-5 rounded-xl bg-obsidian hover:bg-graphite text-gold-light font-semibold text-xs tracking-[0.16em] uppercase transition shadow-lg flex items-center justify-center gap-2">
+            <button type="submit" id="quickEstimateBtn" class="w-full min-h-[46px] py-2.5 px-5 rounded-xl bg-obsidian hover:bg-graphite text-gold-light font-semibold text-xs tracking-[0.16em] uppercase transition shadow-lg flex items-center justify-center gap-2">
               <span>Get Estimate</span>
               <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
             </button>
           </div>
+        </div>
+
+        <!-- Instant Hero Fare Estimate Strip (revealed when Get Estimate is clicked) -->
+        <div id="heroEstimateResult" class="hidden mt-3.5 pt-3.5 border-t border-stone-200/90 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+            <span class="text-[10px] font-semibold uppercase tracking-[0.18em] text-gold-dark">Instant Estimate</span>
+            <span id="heroEstPrice" class="font-serif text-2xl font-bold text-obsidian tabular-nums">$60.00</span>
+            <span id="heroEstDetail" class="text-xs text-slate-600"></span>
+          </div>
+          <button type="button" id="heroProceedReserveBtn" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-gold-light via-gold to-gold-dark hover:brightness-105 text-obsidian font-semibold text-xs uppercase tracking-[0.14em] transition shadow-md">
+            Reserve This Trip →
+          </button>
         </div>
       </form>
     </div>

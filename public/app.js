@@ -544,18 +544,115 @@
     });
   });
 
-  // Hero Quick-Booking Bar -> syncs into Step 1
-  $('heroQuickForm').addEventListener('submit', (e) => {
+  async function geocodePlace(query) {
+    const q = query.trim();
+    if (!q) return null;
+    const biased = /,\s*[A-Za-z]{2}\b|tennessee|kentucky|alabama|georgia/i.test(q) ? q : `${q}, Nashville, TN`;
+    try {
+      const res = await fetch(
+        `https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=us&q=${encodeURIComponent(biased)}`,
+        { headers: { Accept: 'application/json' } }
+      );
+      if (!res.ok) return null;
+      const arr = await res.json();
+      if (arr?.[0]) {
+        return { lat: Number(arr[0].lat), lng: Number(arr[0].lon), label: arr[0].display_name };
+      }
+    } catch {}
+    return null;
+  }
+
+  function matchFlatZoneFromText(text) {
+    const zones = state.config?.flat_zones || [];
+    if (!zones.length) return null;
+    const t = text.toLowerCase();
+    const match =
+      (t.includes('gaylord') || t.includes('opryland'))
+        ? zones.find((z) => /gaylord|opryland/i.test(z.name + ' ' + z.origin_label))
+        : (t.includes('franklin') || t.includes('brentwood') || t.includes('williamson'))
+        ? zones.find((z) => /williamson|franklin|brentwood/i.test(z.name + ' ' + z.origin_label))
+        : (t.includes('hendersonville') || t.includes('gallatin') || t.includes('sumner'))
+        ? zones.find((z) => /sumner|hendersonville|gallatin/i.test(z.name + ' ' + z.origin_label))
+        : (t.includes('downtown') || t.includes('davidson') || t.includes('nashville'))
+        ? zones.find((z) => /davidson|downtown/i.test(z.name + ' ' + z.origin_label))
+        : null;
+    return match || zones[0];
+  }
+
+  // Hero Quick-Booking Bar -> calculates LIVE road/zone estimate right in the hero bar
+  $('heroQuickForm').addEventListener('submit', async (e) => {
     e.preventDefault();
-    state.pricingMode = $('quickMode').value;
+    const btn = $('quickEstimateBtn');
+    const mode = $('quickMode').value;
     const pickup = $('quickPickup').value.trim();
     const dropoff = $('quickDropoff').value.trim();
+
+    state.pricingMode = mode;
     if (pickup) $('pickupAddress').value = pickup;
     if (dropoff) $('dropoffAddress').value = dropoff;
 
-    setStep(1);
-    syncModeVisibility();
-    refreshEstimate();
+    btn.disabled = true;
+    btn.querySelector('span').textContent = 'Calculating...';
+
+    try {
+      let detailText = '';
+      if (mode === 'flat_zone') {
+        const matched = matchFlatZoneFromText(`${pickup} ${dropoff}`);
+        if (matched) {
+          state.flatZoneId = matched.id;
+          $('flatZoneSelect').value = String(matched.id);
+          detailText = `${matched.name} · Flat BNA Rate`;
+        }
+      } else if (mode === 'distance') {
+        if (pickup && dropoff) {
+          const [pGeo, dGeo] = await Promise.all([geocodePlace(pickup), geocodePlace(dropoff)]);
+          if (pGeo && dGeo) {
+            state.pins.pickup = { lat: pGeo.lat, lng: pGeo.lng };
+            state.pins.dropoff = { lat: dGeo.lat, lng: dGeo.lng };
+            updatePinBadges();
+            let miles = haversineMiles(pGeo, dGeo);
+            let minsStr = '';
+            try {
+              const r = await fetch(
+                `https://router.project-osrm.org/route/v1/driving/${pGeo.lng},${pGeo.lat};${dGeo.lng},${dGeo.lat}?overview=false`
+              );
+              if (r.ok) {
+                const rData = await r.json();
+                const rt = rData.routes?.[0];
+                if (rt) {
+                  miles = Math.round((rt.distance / 1609.344) * 10) / 10;
+                  minsStr = ` · ~${Math.round(rt.duration / 60)} min drive`;
+                }
+              }
+            } catch {}
+            $('distanceMiles').value = Math.max(1, miles);
+            detailText = `${miles} road miles${minsStr} · 2025 Black Suburban`;
+          } else {
+            detailText = `Based on ${$('distanceMiles').value} mi (pin exact spots below for road miles)`;
+          }
+        } else {
+          detailText = `Enter both Pickup & Destination for live road miles`;
+        }
+      } else if (mode === 'hourly') {
+        detailText = `${$('durationHours').value}-hour charter · Dedicated 2025 Black Suburban`;
+      }
+
+      setStep(1);
+      syncModeVisibility();
+      await refreshEstimate();
+
+      if (state.lastEstimate) {
+        $('heroEstPrice').textContent = fmtMoney(state.lastEstimate.estimated_total);
+        $('heroEstDetail').textContent = detailText;
+        $('heroEstimateResult').classList.remove('hidden');
+      }
+    } finally {
+      btn.disabled = false;
+      btn.querySelector('span').textContent = 'Get Estimate';
+    }
+  });
+
+  $('heroProceedReserveBtn')?.addEventListener('click', () => {
     $('reserve').scrollIntoView({ behavior: 'smooth', block: 'start' });
   });
 
