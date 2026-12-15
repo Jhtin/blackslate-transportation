@@ -112,6 +112,7 @@
     const panel = $('availabilityPanel');
     const badge = $('availabilityBadge');
     const fleetNote = $('availabilityFleetNote');
+    const detailEl = $('availabilityDetail');
     const daySlotsEl = $('availabilityDaySlots');
     if (!panel || !badge) return;
 
@@ -127,24 +128,62 @@
       return;
     }
 
+    const minHours = state.config?.pricing?.min_advance_notice_hours ?? 2;
+    const minAllowed = Date.now() + minHours * 60 * 60 * 1000 - 2 * 60 * 1000;
+    const tooSoon = chosenMs < minAllowed;
     const durMs = getEstimatedTripDurationMs();
-    const conflict = findBusyConflict(chosenMs, durMs);
+    const conflict = tooSoon ? null : findBusyConflict(chosenMs, durMs);
+    const isBlocked = tooSoon || Boolean(conflict);
+
     const fleetCount = state.config?.active_fleet_count || 1;
     const vehicleLabel = fleetCount === 1 ? '2025 Suburban' : `${fleetCount}-Vehicle Fleet`;
+    const phone = state.config?.settings?.public_phone || '(615) 440-6254';
+    const phoneHref = 'tel:' + phone.replace(/\D/g, '');
 
     panel.classList.remove('hidden');
-    if (conflict) {
-      panel.className = 'rounded-xl border border-rose-200 bg-rose-50/90 px-3.5 py-2.5 text-xs text-rose-900 transition';
-      const label = conflict.kind === 'blackout' ? 'Unavailable' : 'Already Reserved';
-      badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-rose-500 shrink-0"></span><span>${label}: ${escapeHtml(formatTimeWindow(conflict.start_datetime, conflict.end_datetime))}</span>`;
-      if (fleetNote) fleetNote.textContent = 'Select an open time slot';
+    if (isBlocked) {
+      // Executive Obsidian + Brushed Gold concierge notice
+      panel.className =
+        'relative overflow-hidden rounded-2xl bg-obsidian text-white border border-gold/40 border-l-4 border-l-gold px-4 py-3.5 text-xs shadow-[0_12px_32px_rgba(9,11,16,0.18)] transition-all duration-300';
+      if (tooSoon) {
+        badge.innerHTML = `<svg class="w-4 h-4 text-gold-light shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg><span class="text-white tracking-wide">${minHours}-Hour Advance Notice Required</span>`;
+        if (fleetNote) {
+          fleetNote.textContent = 'Concierge Dispatch';
+          fleetNote.className = 'text-[10px] uppercase tracking-[0.16em] font-semibold text-gold-light';
+        }
+        if (detailEl) {
+          detailEl.innerHTML = `Online reservations require at least ${minHours} hours notice. For immediate dispatch, call <a href="${phoneHref}" class="text-gold-light font-semibold underline decoration-gold/50 underline-offset-2 hover:text-white">${escapeHtml(phone)}</a>.`;
+          detailEl.className = 'mt-1.5 text-[11px] leading-relaxed text-slate-300';
+        }
+      } else {
+        const rangeStr = formatTimeWindow(conflict.start_datetime, conflict.end_datetime);
+        const heading = conflict.kind === 'blackout' ? 'Selected Window Unavailable' : 'Selected Window Reserved';
+        badge.innerHTML = `<svg class="w-4 h-4 text-gold-light shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="9" y1="14" x2="15" y2="20"/><line x1="15" y1="14" x2="9" y2="20"/></svg><span class="text-white tracking-wide">${heading}</span>`;
+        if (fleetNote) {
+          fleetNote.textContent = 'Select an Open Time';
+          fleetNote.className = 'text-[10px] uppercase tracking-[0.16em] font-semibold text-gold-light';
+        }
+        if (detailEl) {
+          detailEl.innerHTML = `Our chauffeur is committed during <span class="text-gold-light font-semibold tabular-nums">${escapeHtml(rangeStr)}</span>. Please choose an open pickup time or call <a href="${phoneHref}" class="text-gold-light font-semibold underline decoration-gold/50 underline-offset-2 hover:text-white">${escapeHtml(phone)}</a>.`;
+          detailEl.className = 'mt-1.5 text-[11px] leading-relaxed text-slate-300';
+        }
+      }
     } else {
-      panel.className = 'rounded-xl border border-emerald-200/80 bg-emerald-50/70 px-3.5 py-2.5 text-xs text-emerald-900 transition';
-      badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span><span>${escapeHtml(vehicleLabel)} available for this time</span>`;
-      if (fleetNote) fleetNote.textContent = 'Live dispatch schedule';
+      // Calm Warm Alabaster + Brushed Gold available strip
+      panel.className =
+        'relative overflow-hidden rounded-2xl bg-alabaster border border-stone-200/90 px-4 py-3 text-xs text-obsidian transition-all duration-300';
+      badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-600 ring-4 ring-emerald-600/15 shrink-0"></span><span class="text-obsidian">${escapeHtml(vehicleLabel)} Available</span>`;
+      if (fleetNote) {
+        fleetNote.textContent = 'Live Schedule';
+        fleetNote.className = 'text-[10px] uppercase tracking-[0.16em] font-semibold text-gold-dark';
+      }
+      if (detailEl) {
+        detailEl.className = 'hidden';
+        detailEl.textContent = '';
+      }
     }
 
-    // Show any anonymous busy windows on the same calendar day so customers can pick around them
+    // Show anonymous busy windows on the same calendar day
     const dayStart = new Date(chosenDate.getFullYear(), chosenDate.getMonth(), chosenDate.getDate(), 0, 0, 0, 0).getTime();
     const dayEnd = dayStart + 24 * 60 * 60 * 1000;
     const dayBusy = (state.config?.busy_slots || []).filter((slot) => {
@@ -156,23 +195,23 @@
     if (daySlotsEl) {
       if (dayBusy.length > 0) {
         const dayStr = chosenDate.toLocaleDateString([], { month: 'short', day: 'numeric' });
+        const pillCls = isBlocked
+          ? 'inline-flex items-center px-2.5 py-0.5 rounded-full bg-white/10 border border-gold/30 text-gold-light font-medium tabular-nums'
+          : 'inline-flex items-center px-2.5 py-0.5 rounded-full bg-white border border-stone-200 text-obsidian font-medium tabular-nums';
+        const labelCls = isBlocked ? 'text-slate-400 font-medium' : 'text-slate-500 font-medium';
+        const borderCls = isBlocked ? 'border-t border-white/10' : 'border-t border-stone-200/80';
         const pills = dayBusy
-          .map(
-            (slot) =>
-              `<span class="inline-flex items-center px-2 py-0.5 rounded-md bg-white/80 border border-stone-200 text-slate-700 font-medium tabular-nums">${escapeHtml(
-                formatTimeWindow(slot.start_datetime, slot.end_datetime)
-              )}</span>`
-          )
+          .map((slot) => `<span class="${pillCls}">${escapeHtml(formatTimeWindow(slot.start_datetime, slot.end_datetime))}</span>`)
           .join('');
-        daySlotsEl.innerHTML = `<span class="text-slate-600 font-medium">Booked on ${escapeHtml(dayStr)}:</span>${pills}`;
-        daySlotsEl.classList.remove('hidden');
+        daySlotsEl.className = `mt-2.5 pt-2.5 ${borderCls} flex flex-wrap items-center gap-1.5 text-[11px]`;
+        daySlotsEl.innerHTML = `<span class="${labelCls}">Reserved on ${escapeHtml(dayStr)}:</span>${pills}`;
       } else {
-        daySlotsEl.classList.add('hidden');
+        daySlotsEl.className = 'hidden';
         daySlotsEl.innerHTML = '';
       }
     }
 
-    // Also evaluate return leg if Round-Trip is checked
+    // Return leg live availability hint
     const retHint = $('returnAvailabilityHint');
     if (retHint && $('roundTripCheck')?.checked && state.pricingMode !== 'hourly') {
       const retVal = $('returnDatetime')?.value || '';
@@ -180,11 +219,11 @@
       if (Number.isFinite(retMs)) {
         const retConflict = findBusyConflict(retMs, durMs);
         if (retConflict) {
-          retHint.textContent = `Return time unavailable (${formatTimeWindow(retConflict.start_datetime, retConflict.end_datetime)}).`;
-          retHint.className = 'text-[11px] font-medium text-rose-700';
+          retHint.textContent = `Return window reserved (${formatTimeWindow(retConflict.start_datetime, retConflict.end_datetime)}).`;
+          retHint.className = 'text-[11px] font-semibold text-gold-dark';
           retHint.classList.remove('hidden');
         } else {
-          retHint.textContent = '✓ Return time available';
+          retHint.textContent = '✓ Return window available';
           retHint.className = 'text-[11px] font-medium text-emerald-700';
           retHint.classList.remove('hidden');
         }
@@ -199,34 +238,16 @@
   function checkNoticeGuardrail() {
     const minHours = state.config?.pricing?.min_advance_notice_hours ?? 2;
     const val = $('pickupDatetime').value;
-    const warn = $('noticeWarning');
     renderAvailabilityIndicator();
 
-    if (!val) {
-      warn.classList.add('hidden');
-      return true;
-    }
+    if (!val) return true;
     const chosen = new Date(val).getTime();
     const minAllowed = Date.now() + minHours * 60 * 60 * 1000 - 2 * 60 * 1000;
-    if (chosen < minAllowed) {
-      warn.textContent = `Requires at least ${minHours}h notice. For urgent rides, call ${state.config?.settings?.public_phone || '(615) 440-6254'}.`;
-      warn.classList.remove('hidden');
-      return false;
-    }
+    if (chosen < minAllowed) return false;
 
-    // Check against fleet-aware confirmed bookings + manual blackout windows
     const conflict = findBusyConflict(chosen, getEstimatedTripDurationMs());
-    if (conflict) {
-      const rangeStr = formatTimeWindow(conflict.start_datetime, conflict.end_datetime);
-      warn.textContent =
-        conflict.kind === 'blackout'
-          ? `Selected time is unavailable (${rangeStr}). Please choose another time or call ${state.config?.settings?.public_phone || '(615) 440-6254'}.`
-          : `Our chauffeur is already reserved during ${rangeStr}. Please choose an open time or call ${state.config?.settings?.public_phone || '(615) 440-6254'}.`;
-      warn.classList.remove('hidden');
-      return false;
-    }
+    if (conflict) return false;
 
-    warn.classList.add('hidden');
     return true;
   }
 
@@ -297,8 +318,13 @@
       return false;
     }
     if (!checkNoticeGuardrail()) {
-      err.textContent = $('noticeWarning').textContent;
-      err.classList.remove('hidden');
+      const panel = $('availabilityPanel');
+      if (panel) {
+        panel.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        panel.classList.add('ring-2', 'ring-gold');
+        setTimeout(() => panel.classList.remove('ring-2', 'ring-gold'), 1200);
+      }
+      $('pickupDatetime')?.focus();
       return false;
     }
     if ($('roundTripCheck')?.checked && state.pricingMode !== 'hourly') {

@@ -834,7 +834,6 @@
               <div class="space-y-1.5">
                 <label for="pickupDatetime" class="block text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-600">Pickup Date &amp; Time <span class="text-gold-dark">*</span></label>
                 <input type="datetime-local" id="pickupDatetime" required class="w-full min-h-[48px] px-3.5 py-3 rounded-xl bg-alabaster border border-stone-200 text-sm text-obsidian focus:outline-none focus:bg-white focus:border-gold-dark transition" />
-                <p id="noticeWarning" class="hidden text-[11px] text-amber-800 font-medium"></p>
               </div>
               <div class="space-y-1.5">
                 <label for="passengers" class="block text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-600">Passengers</label>
@@ -862,13 +861,14 @@
               </div>
             </div>
 
-            <!-- Live Fleet Availability Status Bar (Zero-PII anonymous busy windows) -->
-            <div id="availabilityPanel" class="hidden rounded-xl border px-3.5 py-2.5 text-xs transition">
+            <!-- Live Fleet Availability Concierge Bar (Zero-PII anonymous busy windows) -->
+            <div id="availabilityPanel" class="hidden relative overflow-hidden rounded-2xl border px-4 py-3 text-xs transition-all duration-300">
               <div class="flex flex-wrap items-center justify-between gap-2">
-                <div id="availabilityBadge" class="inline-flex items-center gap-2 font-semibold"></div>
-                <span id="availabilityFleetNote" class="text-[11px] text-slate-500"></span>
+                <div id="availabilityBadge" class="inline-flex items-center gap-2.5 font-semibold"></div>
+                <span id="availabilityFleetNote" class="text-[10px] uppercase tracking-[0.16em] font-semibold"></span>
               </div>
-              <div id="availabilityDaySlots" class="hidden mt-2 pt-2 border-t border-black/5 flex flex-wrap items-center gap-1.5 text-[11px]"></div>
+              <p id="availabilityDetail" class="hidden mt-1.5 text-[11px] leading-relaxed"></p>
+              <div id="availabilityDaySlots" class="hidden mt-2.5 pt-2.5 flex flex-wrap items-center gap-1.5 text-[11px]"></div>
             </div>
 
             <!-- Optional Round-Trip Toggle (BNA Airport & Point-to-Point) -->
@@ -914,7 +914,7 @@
               </select>
             </div>
 
-            <p id="step1Error" class="hidden text-xs text-red-700 bg-red-50 border border-red-200 rounded-xl px-4 py-3"></p>
+            <p id="step1Error" class="hidden text-xs text-alabaster bg-obsidian border border-gold/40 border-l-4 border-l-gold rounded-xl px-4 py-3 leading-relaxed shadow-md"></p>
 
             <div class="pt-2 flex justify-end">
               <button type="button" id="nextStepBtn" class="w-full sm:w-auto min-h-[48px] px-8 py-3.5 rounded-xl bg-obsidian hover:bg-graphite text-gold-light font-semibold text-xs tracking-[0.16em] uppercase transition shadow-lg inline-flex items-center justify-center gap-2">
@@ -969,7 +969,7 @@
               <textarea id="specialRequests" rows="2" placeholder="Child seat, extra stop, quiet cabin preference..." class="w-full px-4 py-3 rounded-xl bg-alabaster border border-stone-200 text-sm text-obsidian placeholder-slate-400 focus:outline-none focus:bg-white focus:border-gold-dark transition resize-y"></textarea>
             </div>
 
-            <p id="bookingError" class="hidden text-xs text-red-700 bg-red-50 border border-red-200 rounded-xl px-4 py-3"></p>
+            <p id="bookingError" class="hidden text-xs text-alabaster bg-obsidian border border-gold/40 border-l-4 border-l-gold rounded-xl px-4 py-3 leading-relaxed shadow-md"></p>
 
             <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
               <button type="button" id="backStepBtn2" class="min-h-[48px] px-5 py-3 rounded-xl border border-stone-200 hover:border-obsidian text-slate-700 font-semibold text-xs tracking-wider uppercase transition">
