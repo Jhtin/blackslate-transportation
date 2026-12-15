@@ -328,7 +328,7 @@
 
     document.querySelectorAll('.mode-btn').forEach((btn) => {
       const active = btn.dataset.mode === mode;
-      btn.className = `mode-btn py-2.5 px-3 rounded-xl text-xs sm:text-sm font-semibold text-center transition ${
+      btn.className = `mode-btn min-h-[42px] py-2 px-1.5 sm:px-3 rounded-xl text-[11px] sm:text-sm font-semibold text-center leading-tight transition ${
         active
           ? 'bg-obsidian text-gold-light shadow-sm'
           : 'text-slate-600 hover:text-obsidian'
@@ -435,6 +435,19 @@
     syncModeVisibility();
     await refreshEstimate();
   }
+
+  // Mobile Menu Drawer Toggle
+  $('mobileMenuBtn')?.addEventListener('click', () => {
+    const menu = $('mobileMenu');
+    const isHidden = menu.classList.toggle('hidden');
+    $('mobileMenuBtn').setAttribute('aria-expanded', String(!isHidden));
+  });
+  document.querySelectorAll('.mobile-nav-link').forEach((link) => {
+    link.addEventListener('click', () => {
+      $('mobileMenu')?.classList.add('hidden');
+      $('mobileMenuBtn')?.setAttribute('aria-expanded', 'false');
+    });
+  });
 
   // Hero Quick-Booking Bar -> syncs into Step 1
   $('heroQuickForm').addEventListener('submit', (e) => {
