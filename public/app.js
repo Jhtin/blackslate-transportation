@@ -1,11 +1,11 @@
 (() => {
   const state = {
     config: null,
-    serviceType: 'airport_transfer',
     pricingMode: 'flat_zone',
     flatZoneId: null,
     voucherCode: '',
     lastEstimate: null,
+    step: 1,
   };
 
   const REGIONAL_DESTINATIONS = [
@@ -13,14 +13,14 @@
     { label: 'Nashville ↔ Hendersonville', pickup: 'Downtown Nashville, TN', dropoff: 'Hendersonville, TN', miles: 18 },
     { label: 'Nashville ↔ Murfreesboro', pickup: 'Downtown Nashville, TN', dropoff: 'Murfreesboro, TN', miles: 34 },
     { label: 'Nashville ↔ Clarksville', pickup: 'Downtown Nashville, TN', dropoff: 'Clarksville, TN', miles: 48 },
+    { label: 'Nashville ↔ Bowling Green, KY', pickup: 'Nashville, TN', dropoff: 'Bowling Green, KY', miles: 65 },
     { label: 'Nashville ↔ Huntsville, AL', pickup: 'Nashville, TN', dropoff: 'Huntsville, AL', miles: 110 },
     { label: 'Nashville ↔ Chattanooga, TN', pickup: 'Nashville, TN', dropoff: 'Chattanooga, TN', miles: 135 },
     { label: 'Nashville ↔ Louisville, KY', pickup: 'Nashville, TN', dropoff: 'Louisville, KY', miles: 175 },
     { label: 'Nashville ↔ Knoxville, TN', pickup: 'Nashville, TN', dropoff: 'Knoxville, TN', miles: 180 },
     { label: 'Nashville ↔ Memphis, TN', pickup: 'Nashville, TN', dropoff: 'Memphis, TN', miles: 212 },
-    { label: 'Nashville ↔ Atlanta, GA', pickup: 'Nashville, TN', dropoff: 'Atlanta, GA', miles: 250 },
-    { label: 'Nashville ↔ Bowling Green, KY', pickup: 'Nashville, TN', dropoff: 'Bowling Green, KY', miles: 65 },
     { label: 'Nashville ↔ Gatlinburg / Pigeon Forge', pickup: 'Nashville, TN', dropoff: 'Gatlinburg, TN', miles: 220 },
+    { label: 'Nashville ↔ Atlanta, GA', pickup: 'Nashville, TN', dropoff: 'Atlanta, GA', miles: 250 },
   ];
 
   const $ = (id) => document.getElementById(id);
@@ -35,6 +35,13 @@
       .replace(/</g, '&lt;')
       .replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;');
+  }
+
+  function getEffectiveServiceType() {
+    if (state.pricingMode === 'flat_zone') return 'airport_transfer';
+    const occ = $('occasionSelect')?.value || 'default';
+    if (occ === 'corporate' || occ === 'event') return occ;
+    return state.pricingMode === 'hourly' ? 'hourly_charter' : 'point_to_point';
   }
 
   function toLocalDatetimeInputValue(date) {
@@ -82,42 +89,75 @@
     return true;
   }
 
+  function setStep(step) {
+    state.step = step;
+    $('formStep1').classList.toggle('hidden', step !== 1);
+    $('formStep2').classList.toggle('hidden', step !== 2);
+
+    const p1 = $('stepPill1');
+    const p2 = $('stepPill2');
+    if (step === 1) {
+      p1.className = 'flex items-center gap-2 text-xs font-bold text-obsidian';
+      p1.querySelector('span').className = 'w-6 h-6 rounded-full bg-obsidian text-gold-light flex items-center justify-center text-[11px]';
+      p2.className = 'flex items-center gap-2 text-xs font-medium text-slate-400';
+      p2.querySelector('span').className = 'w-6 h-6 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center text-[11px]';
+    } else {
+      p1.className = 'flex items-center gap-2 text-xs font-medium text-emerald-700';
+      p1.querySelector('span').className = 'w-6 h-6 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center text-[11px]';
+      p2.className = 'flex items-center gap-2 text-xs font-bold text-obsidian';
+      p2.querySelector('span').className = 'w-6 h-6 rounded-full bg-obsidian text-gold-light flex items-center justify-center text-[11px]';
+
+      const dt = $('pickupDatetime').value ? new Date($('pickupDatetime').value).toLocaleString() : '';
+      const modeLabel =
+        state.pricingMode === 'flat_zone'
+          ? 'BNA Airport'
+          : state.pricingMode === 'hourly'
+          ? `Hourly (${$('durationHours').value} hrs)`
+          : `Point-to-Point (${$('distanceMiles').value} mi)`;
+      $('step2TripRecap').textContent = `${modeLabel} · ${$('pickupAddress').value.trim()} · ${dt}`;
+    }
+  }
+
+  function validateStep1() {
+    const err = $('step1Error');
+    err.classList.add('hidden');
+
+    if (!$('pickupAddress').value.trim()) {
+      err.textContent = 'Please enter a pickup address or terminal.';
+      err.classList.remove('hidden');
+      $('pickupAddress').focus();
+      return false;
+    }
+    if (state.pricingMode === 'distance' && !$('dropoffAddress').value.trim()) {
+      err.textContent = 'Please enter a drop-off address for your point-to-point ride.';
+      err.classList.remove('hidden');
+      $('dropoffAddress').focus();
+      return false;
+    }
+    if (!checkNoticeGuardrail()) {
+      err.textContent = $('noticeWarning').textContent;
+      err.classList.remove('hidden');
+      return false;
+    }
+    return true;
+  }
+
   function renderFlatZones() {
     const zones = state.config?.flat_zones || [];
     if (!state.flatZoneId && zones.length > 0) {
       state.flatZoneId = zones[0].id;
     }
 
-    // Booking form grid
-    const grid = $('flatZoneGrid');
-    grid.innerHTML = zones
-      .map((z) => {
-        const selected = Number(state.flatZoneId) === Number(z.id);
-        return `
-          <button type="button" data-zone-id="${z.id}"
-            class="zone-btn p-3.5 rounded-xl border text-left transition ${
-              selected
-                ? 'border-obsidian bg-obsidian text-white shadow-md'
-                : 'border-slate-200 bg-white text-slate-900 hover:border-gold-dark'
-            }">
-            <div class="flex items-center justify-between gap-2">
-              <span class="text-xs font-bold">${escapeHtml(z.name)}</span>
-              <span class="text-sm font-bold ${selected ? 'text-gold-light' : 'text-gold-dark'}">${fmtMoney(z.flat_rate)}</span>
-            </div>
-            <p class="text-[11px] ${selected ? 'text-slate-300' : 'text-slate-500'} mt-1">${escapeHtml(z.origin_label)} · ${escapeHtml(z.direction)}</p>
-          </button>`;
-      })
+    // Clean single dropdown inside Step 1
+    const sel = $('flatZoneSelect');
+    sel.innerHTML = zones
+      .map(
+        (z) =>
+          `<option value="${z.id}" ${Number(state.flatZoneId) === Number(z.id) ? 'selected' : ''}>${escapeHtml(z.name)} — ${fmtMoney(z.flat_rate)} (${escapeHtml(z.direction)})</option>`
+      )
       .join('');
 
-    grid.querySelectorAll('.zone-btn').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        state.flatZoneId = Number(btn.dataset.zoneId);
-        renderFlatZones();
-        refreshEstimate();
-      });
-    });
-
-    // Reference-style clickable route pills in #bna-routes
+    // Clickable route pills in #bna-routes
     $('ratesZonesTable').innerHTML = zones
       .map(
         (z) => `
@@ -140,14 +180,14 @@
       btn.addEventListener('click', () => {
         const zId = Number(btn.dataset.pickZone);
         const z = zones.find((x) => Number(x.id) === zId);
-        state.serviceType = 'airport_transfer';
         state.pricingMode = 'flat_zone';
         state.flatZoneId = zId;
+        sel.value = String(zId);
         if (z) {
           $('pickupAddress').value = z.origin_label;
           $('dropoffAddress').value = z.destination_label;
         }
-        renderFlatZones();
+        setStep(1);
         syncModeVisibility();
         refreshEstimate();
         $('reserve').scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -237,25 +277,11 @@
     grid.querySelectorAll('.dest-pill').forEach((btn) => {
       btn.addEventListener('click', () => {
         const d = REGIONAL_DESTINATIONS[Number(btn.dataset.destIdx)];
-        if (d.flatZoneIndex !== undefined && state.config?.flat_zones?.[d.flatZoneIndex]) {
-          const z = state.config.flat_zones[d.flatZoneIndex];
-          state.serviceType = 'airport_transfer';
-          state.pricingMode = 'flat_zone';
-          state.flatZoneId = z.id;
-          $('pickupAddress').value = z.origin_label;
-          $('dropoffAddress').value = z.destination_label;
-          renderFlatZones();
-        } else if (d.hourly) {
-          state.serviceType = 'hourly_charter';
-          state.pricingMode = 'hourly';
-          $('durationHours').value = d.hourly;
-        } else {
-          state.serviceType = 'point_to_point';
-          state.pricingMode = 'distance';
-          $('pickupAddress').value = d.pickup;
-          $('dropoffAddress').value = d.dropoff;
-          $('distanceMiles').value = d.miles;
-        }
+        state.pricingMode = 'distance';
+        $('pickupAddress').value = d.pickup;
+        $('dropoffAddress').value = d.dropoff;
+        $('distanceMiles').value = d.miles;
+        setStep(1);
         syncModeVisibility();
         refreshEstimate();
         $('reserve').scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -296,32 +322,23 @@
     $('distanceSection').classList.toggle('hidden', mode !== 'distance');
     $('hourlySection').classList.toggle('hidden', mode !== 'hourly');
 
-    const isAirport = state.serviceType === 'airport_transfer' || mode === 'flat_zone';
-    $('airportFields').classList.toggle('hidden', !isAirport);
+    $('airportFields').classList.toggle('hidden', mode !== 'flat_zone');
+    $('occasionField').classList.toggle('hidden', mode === 'flat_zone');
     $('dropoffReqStar').classList.toggle('hidden', mode === 'hourly');
-
-    document.querySelectorAll('.svc-btn').forEach((btn) => {
-      const active = btn.dataset.service === state.serviceType;
-      btn.className = `svc-btn px-3 py-2.5 rounded-xl border text-xs text-center transition ${
-        active
-          ? 'border-obsidian bg-obsidian text-gold-light font-semibold shadow-sm'
-          : 'border-slate-200 bg-white text-slate-700 hover:border-gold-dark font-medium'
-      }`;
-    });
 
     document.querySelectorAll('.mode-btn').forEach((btn) => {
       const active = btn.dataset.mode === mode;
-      btn.className = `mode-btn p-3 rounded-xl border text-left transition ${
+      btn.className = `mode-btn py-2.5 px-3 rounded-xl text-xs sm:text-sm font-semibold text-center transition ${
         active
-          ? 'border-obsidian bg-obsidian text-white shadow-sm'
-          : 'border-slate-200 bg-white text-slate-800 hover:border-gold-dark'
+          ? 'bg-obsidian text-gold-light shadow-sm'
+          : 'text-slate-600 hover:text-obsidian'
       }`;
     });
   }
 
   async function refreshEstimate() {
     const payload = {
-      service_type: state.serviceType,
+      service_type: getEffectiveServiceType(),
       pricing_mode: state.pricingMode,
       flat_zone_id: state.pricingMode === 'flat_zone' ? state.flatZoneId : null,
       distance_miles: state.pricingMode === 'distance' ? Number($('distanceMiles').value) : null,
@@ -396,9 +413,7 @@
 
     $('advanceNoticeText').textContent = `${p.min_advance_notice_hours} hours`;
     $('modeP2PSub').textContent = `${fmtMoney(p.p2p_base_fare)} base + ${fmtMoney(p.p2p_per_mile)}/mi (${fmtMoney(p.p2p_min_fare)} min)`;
-    $('modeHourlySub').textContent = `${fmtMoney(p.hourly_rate)}/hr (${p.hourly_min_hours}-hour min)`;
-    $('hourlyMinLabel').textContent = String(p.hourly_min_hours);
-    $('durationHours').min = String(p.hourly_min_hours);
+    $('modeHourlySub').textContent = `${fmtMoney(p.hourly_rate)}/hr (${p.hourly_min_hours}-hr min)`;
 
     $('rateBaseVal').textContent = fmtMoney(p.p2p_base_fare);
     $('rateMileVal').textContent = `${fmtMoney(p.p2p_per_mile)}/mi`;
@@ -408,49 +423,32 @@
     $('policyCancelText').textContent = s.cancellation_policy;
     $('policyWaitText').textContent = s.wait_time_policy;
     $('policyPayText').textContent = s.payment_policy;
-    $('summaryCancelPolicy').textContent = '• ' + s.cancellation_policy;
-    $('summaryWaitPolicy').textContent = '• ' + s.wait_time_policy;
-    $('summaryPaymentPolicy').textContent = '• ' + s.payment_policy;
 
     if (data.features?.google_maps_enabled) {
-      $('googleMapsLookupWrap').classList.remove('hidden');
+      $('calcDistanceBtn').classList.remove('hidden');
     }
 
     setDefaultPickupTime(p.min_advance_notice_hours);
     renderFlatZones();
     renderFleet();
+    setStep(1);
     syncModeVisibility();
     await refreshEstimate();
   }
 
-  // Hero Floating Quick-Booking Bar -> syncs into #reserve
+  // Hero Quick-Booking Bar -> syncs into Step 1
   $('heroQuickForm').addEventListener('submit', (e) => {
     e.preventDefault();
-    const mode = $('quickMode').value;
-    state.pricingMode = mode;
-    if (mode === 'flat_zone') state.serviceType = 'airport_transfer';
-    else if (mode === 'distance') state.serviceType = 'point_to_point';
-    else if (mode === 'hourly') state.serviceType = 'hourly_charter';
-
+    state.pricingMode = $('quickMode').value;
     const pickup = $('quickPickup').value.trim();
     const dropoff = $('quickDropoff').value.trim();
     if (pickup) $('pickupAddress').value = pickup;
     if (dropoff) $('dropoffAddress').value = dropoff;
 
+    setStep(1);
     syncModeVisibility();
     refreshEstimate();
     $('reserve').scrollIntoView({ behavior: 'smooth', block: 'start' });
-  });
-
-  document.querySelectorAll('.svc-btn').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      state.serviceType = btn.dataset.service;
-      if (state.serviceType === 'airport_transfer') state.pricingMode = 'flat_zone';
-      else if (state.serviceType === 'point_to_point') state.pricingMode = 'distance';
-      else if (state.serviceType === 'hourly_charter') state.pricingMode = 'hourly';
-      syncModeVisibility();
-      refreshEstimate();
-    });
   });
 
   document.querySelectorAll('.mode-btn').forEach((btn) => {
@@ -461,23 +459,28 @@
     });
   });
 
-  document.querySelectorAll('.preset-miles').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      $('distanceMiles').value = btn.dataset.miles;
-      refreshEstimate();
-    });
-  });
-
-  document.querySelectorAll('.preset-hours').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      $('durationHours').value = btn.dataset.hours;
-      refreshEstimate();
-    });
+  $('flatZoneSelect').addEventListener('change', (e) => {
+    state.flatZoneId = Number(e.target.value);
+    refreshEstimate();
   });
 
   $('distanceMiles').addEventListener('input', refreshEstimate);
-  $('durationHours').addEventListener('input', refreshEstimate);
+  $('durationHours').addEventListener('change', refreshEstimate);
   $('pickupDatetime').addEventListener('change', checkNoticeGuardrail);
+
+  $('nextStepBtn').addEventListener('click', () => {
+    if (validateStep1()) setStep(2);
+  });
+  $('backStepBtn').addEventListener('click', () => setStep(1));
+  $('backStepBtn2').addEventListener('click', () => setStep(1));
+  $('stepPill1').addEventListener('click', () => setStep(1));
+  $('stepPill2').addEventListener('click', () => {
+    if (validateStep1()) setStep(2);
+  });
+
+  $('togglePromoBtn').addEventListener('click', () => {
+    $('promoWrap').classList.toggle('hidden');
+  });
 
   $('applyVoucherBtn').addEventListener('click', () => {
     state.voucherCode = $('voucherCode').value.trim().toUpperCase();
@@ -493,7 +496,7 @@
     }
     const btn = $('calcDistanceBtn');
     btn.disabled = true;
-    btn.textContent = 'Calculating...';
+    btn.textContent = '...';
     try {
       const res = await fetch('/api/distance', {
         method: 'POST',
@@ -509,7 +512,7 @@
       }
     } finally {
       btn.disabled = false;
-      btn.textContent = 'Auto-Calculate Miles from Addresses';
+      btn.textContent = 'Auto-Calc';
     }
   });
 
@@ -518,9 +521,8 @@
     const errEl = $('bookingError');
     errEl.classList.add('hidden');
 
-    if (!checkNoticeGuardrail()) {
-      errEl.textContent = $('noticeWarning').textContent;
-      errEl.classList.remove('hidden');
+    if (!validateStep1()) {
+      setStep(1);
       return;
     }
 
@@ -528,7 +530,7 @@
     const pickupIso = pickupVal ? new Date(pickupVal).toISOString() : '';
 
     const payload = {
-      service_type: state.serviceType,
+      service_type: getEffectiveServiceType(),
       pricing_mode: state.pricingMode,
       flat_zone_id: state.pricingMode === 'flat_zone' ? state.flatZoneId : null,
       pickup_address: $('pickupAddress').value.trim(),
@@ -537,10 +539,7 @@
       duration_hours: state.pricingMode === 'hourly' ? Number($('durationHours').value) : null,
       pickup_datetime: pickupIso,
       flight_number: $('flightNumber').value.trim() || null,
-      airport_pickup_style:
-        state.serviceType === 'airport_transfer' || state.pricingMode === 'flat_zone'
-          ? $('airportPickupStyle').value
-          : null,
+      airport_pickup_style: state.pricingMode === 'flat_zone' ? $('airportPickupStyle').value : null,
       vehicle_id: state.config?.fleet?.[0]?.id || null,
       passengers: Number($('passengers').value),
       luggage: Number($('luggage').value),
@@ -604,6 +603,7 @@
   $('bookAnotherBtn').addEventListener('click', () => {
     $('bookingForm').reset();
     state.voucherCode = '';
+    setStep(1);
     setDefaultPickupTime(state.config?.pricing?.min_advance_notice_hours ?? 2);
     $('bookingConfirmation').classList.add('hidden');
     $('bookingForm').classList.remove('hidden');

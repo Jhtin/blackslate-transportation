@@ -400,115 +400,111 @@
         </div>
       </div>
 
-      <!-- Booking Form + Sticky Dark Summary Card -->
+      <!-- Booking Form (Calm 2-Step Guided Card) + Sticky Dark Summary Card -->
       <form id="bookingForm" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start" novalidate>
-        <div class="lg:col-span-8 space-y-5">
+        <div class="lg:col-span-8 bg-white border border-slate-200 rounded-3xl shadow-sm p-5 sm:p-7 space-y-6">
 
-          <!-- Step 1: Service & Pricing -->
-          <div class="bg-ice border border-slate-200/90 rounded-2xl p-5 sm:p-6 space-y-5">
-            <div class="flex items-center justify-between gap-2">
-              <h3 class="text-xs font-bold uppercase tracking-wider text-gold-dark">1. Service &amp; Pricing</h3>
-              <span class="text-[11px] text-slate-500">Live estimate updates automatically</span>
-            </div>
-
-            <div class="grid grid-cols-2 sm:grid-cols-5 gap-2" id="serviceTypeButtons">
-              <button type="button" data-service="airport_transfer" class="svc-btn px-3 py-2.5 rounded-xl border text-xs text-center transition">Airport (BNA)</button>
-              <button type="button" data-service="point_to_point" class="svc-btn px-3 py-2.5 rounded-xl border text-xs text-center transition">Point-to-Point</button>
-              <button type="button" data-service="hourly_charter" class="svc-btn px-3 py-2.5 rounded-xl border text-xs text-center transition">Hourly Charter</button>
-              <button type="button" data-service="corporate" class="svc-btn px-3 py-2.5 rounded-xl border text-xs text-center transition">Corporate</button>
-              <button type="button" data-service="event" class="svc-btn px-3 py-2.5 rounded-xl border text-xs text-center transition">Events / Night Out</button>
-            </div>
-
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5" id="pricingModeButtons">
-              <button type="button" data-mode="flat_zone" class="mode-btn p-3 rounded-xl border text-left transition">
-                <p class="text-xs font-bold">Flat BNA Zone</p>
-                <p class="text-[11px] opacity-80 mt-0.5">$40 – $85 flat airport rate</p>
+          <!-- Clean Step Indicator -->
+          <div class="flex items-center justify-between border-b border-slate-100 pb-4">
+            <div class="flex items-center gap-3">
+              <button type="button" id="stepPill1" class="flex items-center gap-2 text-xs font-bold text-obsidian">
+                <span class="w-6 h-6 rounded-full bg-obsidian text-gold-light flex items-center justify-center text-[11px]">1</span>
+                <span>Trip Details</span>
               </button>
-              <button type="button" data-mode="distance" class="mode-btn p-3 rounded-xl border text-left transition">
-                <p class="text-xs font-bold">Distance-Based</p>
-                <p id="modeP2PSub" class="text-[11px] opacity-80 mt-0.5">$25 base + $3/mi ($50 min)</p>
-              </button>
-              <button type="button" data-mode="hourly" class="mode-btn p-3 rounded-xl border text-left transition">
-                <p class="text-xs font-bold">Hourly Charter</p>
-                <p id="modeHourlySub" class="text-[11px] opacity-80 mt-0.5">$65/hr (2-hour min)</p>
+              <span class="w-8 h-px bg-slate-200"></span>
+              <button type="button" id="stepPill2" class="flex items-center gap-2 text-xs font-medium text-slate-400">
+                <span class="w-6 h-6 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center text-[11px]">2</span>
+                <span>Passenger Info</span>
               </button>
             </div>
-
-            <div id="flatZoneSection" class="space-y-2.5">
-              <label class="block text-xs font-semibold text-slate-700">Select Flat Airport Route (BNA)</label>
-              <div id="flatZoneGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
-            </div>
-
-            <div id="distanceSection" class="hidden space-y-3">
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
-                <div class="space-y-1.5">
-                  <label for="distanceMiles" class="block text-xs font-semibold text-slate-700">Estimated Distance (Miles) <span class="text-gold-dark">*</span></label>
-                  <input type="number" id="distanceMiles" min="1" max="500" step="0.5" value="15" class="w-full px-4 py-2.5 rounded-xl bg-white border border-slate-300 text-slate-900 focus:outline-none focus:border-gold-dark" />
-                </div>
-                <div id="googleMapsLookupWrap" class="hidden">
-                  <button type="button" id="calcDistanceBtn" class="w-full px-4 py-2.5 rounded-xl bg-obsidian text-gold-light text-xs font-semibold transition">
-                    Auto-Calculate Miles from Addresses
-                  </button>
-                </div>
-              </div>
-              <div class="flex flex-wrap gap-2 text-[11px]">
-                <span class="text-slate-500 py-1">Quick presets:</span>
-                <button type="button" data-miles="10" class="preset-miles px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:border-gold-dark text-slate-700">Downtown (~10 mi)</button>
-                <button type="button" data-miles="21" class="preset-miles px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:border-gold-dark text-slate-700">Franklin (~21 mi)</button>
-                <button type="button" data-miles="34" class="preset-miles px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:border-gold-dark text-slate-700">Murfreesboro (~34 mi)</button>
-                <button type="button" data-miles="48" class="preset-miles px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:border-gold-dark text-slate-700">Clarksville (~48 mi)</button>
-              </div>
-            </div>
-
-            <div id="hourlySection" class="hidden space-y-2">
-              <label for="durationHours" class="block text-xs font-semibold text-slate-700">Charter Duration (Hours · <span id="hourlyMinLabel">2</span>-hour min)</label>
-              <div class="flex flex-wrap items-center gap-3">
-                <input type="number" id="durationHours" min="2" max="24" step="0.5" value="3" class="w-32 px-4 py-2.5 rounded-xl bg-white border border-slate-300 text-slate-900 focus:outline-none focus:border-gold-dark" />
-                <div class="flex flex-wrap gap-1.5 text-xs">
-                  <button type="button" data-hours="2" class="preset-hours px-3 py-2 rounded-lg bg-white border border-slate-200 hover:border-gold-dark text-slate-700">2 hrs</button>
-                  <button type="button" data-hours="4" class="preset-hours px-3 py-2 rounded-lg bg-white border border-slate-200 hover:border-gold-dark text-slate-700">4 hrs</button>
-                  <button type="button" data-hours="6" class="preset-hours px-3 py-2 rounded-lg bg-white border border-slate-200 hover:border-gold-dark text-slate-700">6 hrs</button>
-                  <button type="button" data-hours="8" class="preset-hours px-3 py-2 rounded-lg bg-white border border-slate-200 hover:border-gold-dark text-slate-700">8 hrs</button>
-                </div>
-              </div>
-            </div>
+            <span class="text-[11px] text-slate-400 hidden sm:inline">2-hour min notice · Pay in-person</span>
           </div>
 
-          <!-- Step 2: Trip Details -->
-          <div class="bg-ice border border-slate-200/90 rounded-2xl p-5 sm:p-6 space-y-4">
-            <h3 class="text-xs font-bold uppercase tracking-wider text-gold-dark">2. Trip Details</h3>
+          <!-- STEP 1: TRIP DETAILS -->
+          <div id="formStep1" class="space-y-5">
+            <!-- Single 3-Way Segmented Switch (Zero button clutter) -->
+            <div class="p-1.5 rounded-2xl bg-ice border border-slate-200/80 grid grid-cols-3 gap-1.5" id="pricingModeButtons">
+              <button type="button" data-mode="flat_zone" class="mode-btn py-2.5 px-3 rounded-xl text-xs sm:text-sm font-semibold text-center transition">
+                BNA Airport
+              </button>
+              <button type="button" data-mode="distance" class="mode-btn py-2.5 px-3 rounded-xl text-xs sm:text-sm font-semibold text-center transition">
+                Point-to-Point
+              </button>
+              <button type="button" data-mode="hourly" class="mode-btn py-2.5 px-3 rounded-xl text-xs sm:text-sm font-semibold text-center transition">
+                Hourly Charter
+              </button>
+            </div>
+
+            <!-- Mode-specific single clean control -->
+            <div id="flatZoneSection" class="space-y-1.5">
+              <label for="flatZoneSelect" class="block text-xs font-semibold text-slate-700">Flat BNA Airport Route <span class="text-gold-dark">*</span></label>
+              <select id="flatZoneSelect" class="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 text-sm font-medium text-slate-900 focus:outline-none focus:bg-white focus:border-obsidian"></select>
+            </div>
+
+            <div id="distanceSection" class="hidden space-y-1.5">
+              <div class="flex items-center justify-between">
+                <label for="distanceMiles" class="block text-xs font-semibold text-slate-700">Estimated Distance (Miles) <span class="text-gold-dark">*</span></label>
+                <span id="modeP2PSub" class="text-[11px] text-slate-500">$25 base + $3/mi ($50 min)</span>
+              </div>
+              <div class="flex gap-2">
+                <input type="number" id="distanceMiles" min="1" max="500" step="0.5" value="15" class="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-900 focus:outline-none focus:bg-white focus:border-obsidian" />
+                <button type="button" id="calcDistanceBtn" class="hidden shrink-0 px-4 py-3 rounded-xl bg-obsidian text-gold-light text-xs font-semibold transition">
+                  Auto-Calc
+                </button>
+              </div>
+            </div>
+
+            <div id="hourlySection" class="hidden space-y-1.5">
+              <div class="flex items-center justify-between">
+                <label for="durationHours" class="block text-xs font-semibold text-slate-700">Charter Duration (Hours) <span class="text-gold-dark">*</span></label>
+                <span id="modeHourlySub" class="text-[11px] text-slate-500">$65/hr (2-hour min)</span>
+              </div>
+              <select id="durationHours" class="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 text-sm font-medium text-slate-900 focus:outline-none focus:bg-white focus:border-obsidian">
+                <option value="2">2 Hours (Minimum)</option>
+                <option value="3" selected>3 Hours</option>
+                <option value="4">4 Hours</option>
+                <option value="5">5 Hours</option>
+                <option value="6">6 Hours</option>
+                <option value="8">8 Hours (Full Day)</option>
+                <option value="10">10 Hours</option>
+                <option value="12">12 Hours</option>
+              </select>
+            </div>
+
+            <!-- Addresses -->
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div class="space-y-1.5">
                 <label for="pickupAddress" class="block text-xs font-semibold text-slate-700">Pickup Address / Terminal <span class="text-gold-dark">*</span></label>
-                <input type="text" id="pickupAddress" required placeholder="e.g., BNA Airport or 2800 Opryland Dr" class="w-full px-4 py-2.5 rounded-xl bg-white border border-slate-300 text-slate-900 placeholder-slate-400 focus:outline-none focus:border-gold-dark" />
+                <input type="text" id="pickupAddress" required placeholder="e.g., BNA Airport or 2800 Opryland Dr" class="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:bg-white focus:border-obsidian" />
               </div>
               <div class="space-y-1.5">
                 <label for="dropoffAddress" class="block text-xs font-semibold text-slate-700">Drop-off Address <span id="dropoffReqStar" class="text-gold-dark">*</span></label>
-                <input type="text" id="dropoffAddress" placeholder="e.g., Downtown Nashville or Franklin, TN" class="w-full px-4 py-2.5 rounded-xl bg-white border border-slate-300 text-slate-900 placeholder-slate-400 focus:outline-none focus:border-gold-dark" />
+                <input type="text" id="dropoffAddress" placeholder="e.g., Downtown Nashville or Franklin, TN" class="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:bg-white focus:border-obsidian" />
               </div>
             </div>
 
+            <!-- Date/Time + Passengers + Luggage -->
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div class="space-y-1.5">
                 <label for="pickupDatetime" class="block text-xs font-semibold text-slate-700">Pickup Date &amp; Time <span class="text-gold-dark">*</span></label>
-                <input type="datetime-local" id="pickupDatetime" required class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-300 text-slate-900 focus:outline-none focus:border-gold-dark" />
+                <input type="datetime-local" id="pickupDatetime" required class="w-full px-3.5 py-3 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-900 focus:outline-none focus:bg-white focus:border-obsidian" />
                 <p id="noticeWarning" class="hidden text-[11px] text-amber-700 font-medium"></p>
               </div>
               <div class="space-y-1.5">
-                <label for="passengers" class="block text-xs font-semibold text-slate-700">Passengers (Max 7)</label>
-                <select id="passengers" class="w-full px-4 py-2.5 rounded-xl bg-white border border-slate-300 text-slate-900 focus:outline-none focus:border-gold-dark">
+                <label for="passengers" class="block text-xs font-semibold text-slate-700">Passengers</label>
+                <select id="passengers" class="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-900 focus:outline-none focus:bg-white focus:border-obsidian">
                   <option value="1">1 Passenger</option>
                   <option value="2" selected>2 Passengers</option>
                   <option value="3">3 Passengers</option>
                   <option value="4">4 Passengers</option>
                   <option value="5">5 Passengers</option>
                   <option value="6">6 Passengers</option>
-                  <option value="7">7 Passengers</option>
+                  <option value="7">7 Passengers (Max)</option>
                 </select>
               </div>
               <div class="space-y-1.5">
-                <label for="luggage" class="block text-xs font-semibold text-slate-700">Luggage Pieces</label>
-                <select id="luggage" class="w-full px-4 py-2.5 rounded-xl bg-white border border-slate-300 text-slate-900 focus:outline-none focus:border-gold-dark">
+                <label for="luggage" class="block text-xs font-semibold text-slate-700">Luggage</label>
+                <select id="luggage" class="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-900 focus:outline-none focus:bg-white focus:border-obsidian">
                   <option value="0">0 Bags</option>
                   <option value="1">1 Bag</option>
                   <option value="2" selected>2 Bags</option>
@@ -520,41 +516,77 @@
               </div>
             </div>
 
-            <div id="airportFields" class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-3 border-t border-slate-200">
+            <!-- Airport Fields (Only shown on BNA Airport tab) -->
+            <div id="airportFields" class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-3 border-t border-slate-100">
               <div class="space-y-1.5">
-                <label for="flightNumber" class="block text-xs font-semibold text-slate-700">Airline &amp; Flight Number (Optional)</label>
-                <input type="text" id="flightNumber" placeholder="e.g., DL 1428 or AA 2045" class="w-full px-4 py-2.5 rounded-xl bg-white border border-slate-300 text-slate-900 placeholder-slate-400 focus:outline-none focus:border-gold-dark" />
+                <label for="flightNumber" class="block text-xs font-semibold text-slate-700">Flight Number (Optional)</label>
+                <input type="text" id="flightNumber" placeholder="e.g., DL 1428" class="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:bg-white focus:border-obsidian" />
               </div>
               <div class="space-y-1.5">
-                <label for="airportPickupStyle" class="block text-xs font-semibold text-slate-700">BNA Airport Pickup Style</label>
-                <select id="airportPickupStyle" class="w-full px-4 py-2.5 rounded-xl bg-white border border-slate-300 text-slate-900 focus:outline-none focus:border-gold-dark">
-                  <option value="curbside">Curbside Pickup (Fastest Exit)</option>
+                <label for="airportPickupStyle" class="block text-xs font-semibold text-slate-700">BNA Pickup Style</label>
+                <select id="airportPickupStyle" class="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-900 focus:outline-none focus:bg-white focus:border-obsidian">
+                  <option value="curbside">Curbside Pickup (Fastest)</option>
                   <option value="meet_and_greet">Meet &amp; Greet (Inside Terminal)</option>
                 </select>
               </div>
             </div>
+
+            <!-- Occasion Dropdown (Only shown on Point-to-Point / Hourly tabs) -->
+            <div id="occasionField" class="hidden space-y-1.5 pt-2 border-t border-slate-100">
+              <label for="occasionSelect" class="block text-xs font-semibold text-slate-700">Occasion (Optional)</label>
+              <select id="occasionSelect" class="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-900 focus:outline-none focus:bg-white focus:border-obsidian">
+                <option value="default">Standard Private Transfer</option>
+                <option value="corporate">Corporate / Executive Travel</option>
+                <option value="event">Events, Concerts &amp; Nights Out</option>
+              </select>
+            </div>
+
+            <p id="step1Error" class="hidden text-xs text-red-600 bg-red-50 border border-red-200 rounded-xl px-3.5 py-2.5"></p>
+
+            <div class="pt-1 flex justify-end">
+              <button type="button" id="nextStepBtn" class="w-full sm:w-auto px-7 py-3.5 rounded-xl bg-obsidian hover:bg-charcoal text-gold-light font-semibold text-sm transition shadow-md inline-flex items-center justify-center gap-2">
+                <span>Continue to Passenger Info</span>
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+              </button>
+            </div>
           </div>
 
-          <!-- Step 3: Passenger Contact -->
-          <div class="bg-ice border border-slate-200/90 rounded-2xl p-5 sm:p-6 space-y-4">
-            <h3 class="text-xs font-bold uppercase tracking-wider text-gold-dark">3. Passenger Contact</h3>
+          <!-- STEP 2: PASSENGER CONTACT -->
+          <div id="formStep2" class="hidden space-y-5">
+            <div class="p-3.5 rounded-2xl bg-ice border border-slate-200/80 flex items-center justify-between gap-3 text-xs">
+              <div id="step2TripRecap" class="text-slate-700 font-medium truncate"></div>
+              <button type="button" id="backStepBtn" class="text-gold-dark font-semibold hover:underline shrink-0">Edit Trip</button>
+            </div>
+
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div class="space-y-1.5">
                 <label for="customerName" class="block text-xs font-semibold text-slate-700">Full Name <span class="text-gold-dark">*</span></label>
-                <input type="text" id="customerName" required placeholder="Jordan Taylor" class="w-full px-4 py-2.5 rounded-xl bg-white border border-slate-300 text-slate-900 placeholder-slate-400 focus:outline-none focus:border-gold-dark" />
+                <input type="text" id="customerName" required placeholder="Jordan Taylor" class="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:bg-white focus:border-obsidian" />
               </div>
               <div class="space-y-1.5">
                 <label for="customerEmail" class="block text-xs font-semibold text-slate-700">Email (.ics Invite) <span class="text-gold-dark">*</span></label>
-                <input type="email" id="customerEmail" required placeholder="you@company.com" class="w-full px-4 py-2.5 rounded-xl bg-white border border-slate-300 text-slate-900 placeholder-slate-400 focus:outline-none focus:border-gold-dark" />
+                <input type="email" id="customerEmail" required placeholder="you@company.com" class="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:bg-white focus:border-obsidian" />
               </div>
               <div class="space-y-1.5">
                 <label for="customerPhone" class="block text-xs font-semibold text-slate-700">Mobile (SMS Alerts) <span class="text-gold-dark">*</span></label>
-                <input type="tel" id="customerPhone" required placeholder="(615) 555-0199" class="w-full px-4 py-2.5 rounded-xl bg-white border border-slate-300 text-slate-900 placeholder-slate-400 focus:outline-none focus:border-gold-dark" />
+                <input type="tel" id="customerPhone" required placeholder="(615) 555-0199" class="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:bg-white focus:border-obsidian" />
               </div>
             </div>
+
             <div class="space-y-1.5">
               <label for="specialRequests" class="block text-xs font-semibold text-slate-700">Special Requests / Notes (Optional)</label>
-              <textarea id="specialRequests" rows="2" placeholder="Child seat, multiple stops, quiet cabin preference..." class="w-full px-4 py-2.5 rounded-xl bg-white border border-slate-300 text-slate-900 placeholder-slate-400 focus:outline-none focus:border-gold-dark resize-y"></textarea>
+              <textarea id="specialRequests" rows="2" placeholder="Child seat, extra stop, quiet cabin preference..." class="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:bg-white focus:border-obsidian resize-y"></textarea>
+            </div>
+
+            <p id="bookingError" class="hidden text-xs text-red-600 bg-red-50 border border-red-200 rounded-xl px-3.5 py-2.5"></p>
+
+            <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+              <button type="button" id="backStepBtn2" class="px-5 py-3 rounded-xl border border-slate-200 hover:border-slate-400 text-slate-700 font-semibold text-xs transition">
+                ← Back
+              </button>
+              <button type="submit" id="submitBookingBtn" class="flex-1 sm:flex-none px-8 py-3.5 rounded-xl bg-gold hover:bg-gold-light text-obsidian font-bold text-sm transition shadow-lg shadow-gold/25">
+                Request Reservation · Pay Later
+              </button>
             </div>
           </div>
         </div>
@@ -572,13 +604,18 @@
 
             <div id="estimateLineItems" class="space-y-2 text-xs text-slate-300"></div>
 
-            <div class="pt-3 border-t border-white/10 space-y-2">
-              <label for="voucherCode" class="block text-[11px] uppercase tracking-wider text-slate-400">Promo / Voucher Code</label>
-              <div class="flex gap-2">
-                <input type="text" id="voucherCode" placeholder="Enter code" class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-charcoal border border-white/15 text-xs uppercase text-white placeholder-slate-500 focus:outline-none focus:border-gold" />
-                <button type="button" id="applyVoucherBtn" class="px-3.5 py-2 rounded-xl bg-charcoal border border-gold/40 hover:bg-gold/15 text-gold-light text-xs font-semibold transition">Apply</button>
+            <!-- Collapsible Promo Code (hidden until clicked to keep card calm) -->
+            <div class="pt-2 border-t border-white/10">
+              <button type="button" id="togglePromoBtn" class="text-[11px] text-gold-light hover:underline font-medium">
+                + Have a promo or voucher code?
+              </button>
+              <div id="promoWrap" class="hidden mt-2.5 space-y-2">
+                <div class="flex gap-2">
+                  <input type="text" id="voucherCode" placeholder="Enter code" class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-charcoal border border-white/15 text-xs uppercase text-white placeholder-slate-500 focus:outline-none focus:border-gold" />
+                  <button type="button" id="applyVoucherBtn" class="px-3.5 py-2 rounded-xl bg-charcoal border border-gold/40 hover:bg-gold/15 text-gold-light text-xs font-semibold transition">Apply</button>
+                </div>
+                <p id="voucherFeedback" class="hidden text-[11px]"></p>
               </div>
-              <p id="voucherFeedback" class="hidden text-[11px]"></p>
             </div>
 
             <div class="pt-3 border-t border-white/15 flex items-baseline justify-between">
@@ -586,17 +623,9 @@
               <span id="estimateTotalDisplay" class="text-2xl font-bold text-gold">$40.00</span>
             </div>
 
-            <p id="bookingError" class="hidden text-xs text-red-300 bg-red-500/15 border border-red-400/40 rounded-xl px-3.5 py-2.5"></p>
-
-            <button type="submit" id="submitBookingBtn" class="w-full py-3.5 px-5 rounded-xl bg-gold hover:bg-gold-light text-obsidian font-bold text-sm transition shadow-lg shadow-gold/20">
-              Request Reservation · Pay Later
-            </button>
-
-            <div class="space-y-1 text-[11px] text-slate-400">
-              <p id="summaryCancelPolicy">• Free cancellation up to 24 hours prior.</p>
-              <p id="summaryWaitPolicy">• 15 min wait (45 min for BNA airport pickups).</p>
-              <p id="summaryPaymentPolicy">• Pay in-person — no card on file required.</p>
-            </div>
+            <p class="text-[11px] text-slate-400 leading-relaxed">
+              Pay conveniently in-person at pickup. Free cancellation up to 24 hours prior.
+            </p>
           </div>
         </aside>
       </form>
