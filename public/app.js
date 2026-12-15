@@ -466,7 +466,7 @@
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
         <div class="lg:col-span-6 space-y-3">
           <div class="relative bs-elev-luxe rounded-3xl overflow-hidden bg-graphite border border-gold/30">
-            <img id="fleetMainImg" src="${escapeHtml(v.image_url)}" alt="${escapeHtml(v.name)} Exterior" class="w-full h-64 sm:h-80 object-cover transition duration-300" />
+            <img id="fleetMainImg" src="${escapeHtml(v.image_url)}" alt="${escapeHtml(v.name)} Exterior" class="w-full h-48 sm:h-80 object-cover transition duration-300" />
             <div class="absolute bottom-3 left-3 right-3 flex flex-wrap gap-2">
               <span class="px-3 py-1 rounded-full bg-obsidian/85 border border-gold/40 text-xs font-semibold text-gold-light backdrop-blur-sm">Up to ${v.max_passengers} Passengers</span>
               <span class="px-3 py-1 rounded-full bg-obsidian/85 border border-white/20 text-xs font-medium text-white backdrop-blur-sm">Up to ${v.max_luggage} Luggage</span>
@@ -475,11 +475,11 @@
           </div>
           <div class="grid grid-cols-2 gap-3">
             <button type="button" data-fleet-src="${escapeHtml(v.image_url)}" class="fleet-thumb group relative rounded-2xl overflow-hidden border-2 border-gold shadow-md text-left">
-              <img src="${escapeHtml(v.image_url)}" alt="2025 Suburban Exterior" class="w-full h-24 object-cover group-hover:scale-105 transition" />
+              <img src="${escapeHtml(v.image_url)}" alt="2025 Suburban Exterior" class="w-full h-16 sm:h-24 object-cover group-hover:scale-105 transition" />
               <span class="absolute bottom-1.5 left-2 px-2 py-0.5 rounded bg-obsidian/85 text-[10px] font-semibold text-white">Exterior · Nashville</span>
             </button>
             <button type="button" data-fleet-src="/assets/suburban-interior.jpg" class="fleet-thumb group relative rounded-2xl overflow-hidden border-2 border-white/10 hover:border-gold/60 shadow-md text-left">
-              <img src="/assets/suburban-interior.jpg" alt="2025 Suburban Executive Interior Cabin" class="w-full h-24 object-cover group-hover:scale-105 transition" />
+              <img src="/assets/suburban-interior.jpg" alt="2025 Suburban Executive Interior Cabin" class="w-full h-16 sm:h-24 object-cover group-hover:scale-105 transition" />
               <span class="absolute bottom-1.5 left-2 px-2 py-0.5 rounded bg-obsidian/85 text-[10px] font-semibold text-gold-light">Executive Cabin Interior</span>
             </button>
           </div>
@@ -541,13 +541,13 @@
     const grid = $('regionalDestinationsGrid');
     grid.innerHTML = REGIONAL_DESTINATIONS.map(
       (d, idx) => `
-      <button type="button" data-dest-idx="${idx}" class="dest-pill bs-elev-pill px-5 py-3.5 rounded-2xl bg-graphite border border-white/10 hover:border-gold/55 flex items-center justify-between gap-3 text-left transition group">
+      <button type="button" data-dest-idx="${idx}" class="dest-pill bs-elev-pill px-3.5 py-3 sm:px-5 sm:py-3.5 rounded-2xl bg-graphite border border-white/10 hover:border-gold/55 flex items-center justify-between gap-2 sm:gap-3 text-left transition group">
         <div class="min-w-0">
-          <span class="block text-xs sm:text-sm font-semibold text-white truncate">${escapeHtml(d.label)}</span>
-          <span class="block text-[11px] text-slate-400 tabular-nums mt-0.5">~${d.miles} mi</span>
+          <span class="block text-[11px] sm:text-sm font-semibold text-white truncate">${escapeHtml(d.label)}</span>
+          <span class="block text-[10px] sm:text-[11px] text-slate-400 tabular-nums mt-0.5">~${d.miles} mi</span>
         </div>
-        <span class="w-8 h-8 rounded-full bg-obsidian border border-gold/30 group-hover:bg-gold text-gold-light group-hover:text-obsidian flex items-center justify-center shrink-0 transition">
-          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="9 18 15 12 9 6"/></svg>
+        <span class="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-obsidian border border-gold/30 group-hover:bg-gold text-gold-light group-hover:text-obsidian flex items-center justify-center shrink-0 transition">
+          <svg class="w-3 h-3 sm:w-3.5 sm:h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="9 18 15 12 9 6"/></svg>
         </span>
       </button>`
     ).join('');

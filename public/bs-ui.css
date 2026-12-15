@@ -16,6 +16,13 @@
 }
 .bs-dark-scroll::-webkit-scrollbar-thumb:hover { background: rgba(200, 169, 106, 0.6); }
 
+/* Clean hidden scrollbar for mobile horizontal snap-swipe strips */
+.bs-no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.bs-no-scrollbar::-webkit-scrollbar { display: none; }
+
 /* Sculptural Dark-Mode Elevation & Ambient Gold Shadows */
 .bs-elev-card {
   position: relative;
