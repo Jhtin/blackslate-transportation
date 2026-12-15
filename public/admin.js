@@ -104,7 +104,12 @@
     $('pageSubtitle').textContent = meta.subtitle;
 
     document.querySelectorAll('.tab-panel').forEach((p) => p.classList.add('hidden'));
-    $('tab-' + tab)?.classList.remove('hidden');
+    const activePanel = $('tab-' + tab);
+    if (activePanel) {
+      activePanel.classList.remove('hidden', 'bs-step-enter');
+      void activePanel.offsetWidth;
+      activePanel.classList.add('bs-step-enter');
+    }
 
     document.querySelectorAll('.tab-btn').forEach((b) => {
       const active = b.dataset.tab === tab;
@@ -155,9 +160,15 @@
     const s = data.summary || {};
     const pending = Number(s.pending_bookings || 0);
 
-    $('kpiTotal').textContent = s.total_bookings || 0;
-    $('kpiPending').textContent = pending;
-    $('kpiRevenue').textContent = money(s.projected_revenue || 0);
+    if (window.BlackSlateUI) {
+      window.BlackSlateUI.animateNumber($('kpiTotal'), s.total_bookings || 0, (n) => String(Math.round(n)));
+      window.BlackSlateUI.animateNumber($('kpiPending'), pending, (n) => String(Math.round(n)));
+      window.BlackSlateUI.animateNumber($('kpiRevenue'), s.projected_revenue || 0, money);
+    } else {
+      $('kpiTotal').textContent = s.total_bookings || 0;
+      $('kpiPending').textContent = pending;
+      $('kpiRevenue').textContent = money(s.projected_revenue || 0);
+    }
     $('kpiVouchers').textContent = `${data.voucher_stats?.active_vouchers || 0} / ${data.voucher_stats?.total_redemptions || 0}`;
 
     const badgeEl = $('sidebarPendingBadge');
@@ -1086,6 +1097,10 @@
       $('adminMobileMoreSheet').classList.add('hidden');
     }
   });
+
+  // Boot shared BlackSlate Executive UI components (Spotlight + Custom Dropdowns)
+  window.BlackSlateUI?.initSpotlight();
+  window.BlackSlateUI?.enhanceSelects(document, { compact: true });
 
   // Boot
   (async () => {

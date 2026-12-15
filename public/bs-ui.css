@@ -1,0 +1,250 @@
+/* ==========================================================================
+   BlackSlate Transportation — Shared Executive Design System (bs-ui.css)
+   Used across Customer (/), Reservation Lookup (/track), and Admin (/admin)
+   ========================================================================== */
+
+/* Hairline dark executive scrollbar (eliminates harsh OS white scrollbars) */
+.bs-dark-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(200, 169, 106, 0.35) transparent;
+}
+.bs-dark-scroll::-webkit-scrollbar { width: 4px; height: 4px; }
+.bs-dark-scroll::-webkit-scrollbar-track { background: transparent; }
+.bs-dark-scroll::-webkit-scrollbar-thumb {
+  background: rgba(200, 169, 106, 0.32);
+  border-radius: 9999px;
+}
+.bs-dark-scroll::-webkit-scrollbar-thumb:hover { background: rgba(200, 169, 106, 0.6); }
+
+/* Sculptural Dark-Mode Elevation & Ambient Gold Shadows */
+.bs-elev-card {
+  position: relative;
+  box-shadow:
+    0 24px 60px -14px rgba(0, 0, 0, 0.78),
+    0 10px 24px -8px rgba(0, 0, 0, 0.6),
+    inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s ease, border-color 0.28s ease;
+}
+.bs-elev-card:hover {
+  box-shadow:
+    0 30px 72px -12px rgba(0, 0, 0, 0.88),
+    0 0 32px -10px rgba(200, 169, 106, 0.22),
+    inset 0 1px 0 rgba(227, 204, 154, 0.14);
+}
+
+.bs-elev-pill {
+  box-shadow:
+    0 14px 34px -10px rgba(0, 0, 0, 0.72),
+    0 4px 12px -4px rgba(0, 0, 0, 0.5),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.24s ease, border-color 0.24s ease;
+}
+.bs-elev-pill:hover {
+  transform: translateY(-2px);
+  box-shadow:
+    0 22px 44px -10px rgba(0, 0, 0, 0.86),
+    0 0 26px -8px rgba(200, 169, 106, 0.26),
+    inset 0 1px 0 rgba(227, 204, 154, 0.14);
+}
+.bs-elev-pill svg {
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.bs-elev-pill:hover svg {
+  transform: translateX(2.5px);
+}
+
+.bs-elev-luxe {
+  position: relative;
+  box-shadow:
+    0 32px 84px -14px rgba(0, 0, 0, 0.9),
+    0 0 46px -14px rgba(200, 169, 106, 0.28),
+    inset 0 1px 0 rgba(227, 204, 154, 0.18);
+}
+
+/* Pointer-Reactive Champagne-Gold Specular Spotlight on Elevated Dark Cards */
+.bs-elev-card::before,
+.bs-elev-luxe::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(
+    420px circle at var(--mx, 50%) var(--my, 0%),
+    rgba(227, 204, 154, 0.10),
+    transparent 62%
+  );
+  opacity: 0;
+  transition: opacity 0.4s ease;
+  pointer-events: none;
+  z-index: 1;
+}
+.bs-elev-card:hover::before,
+.bs-elev-luxe:hover::before {
+  opacity: 1;
+}
+
+/* Recessed Carved Dark Input Styling */
+.bs-input,
+#bookingForm input[type="text"],
+#bookingForm input[type="email"],
+#bookingForm input[type="tel"],
+#bookingForm input[type="number"],
+#bookingForm textarea,
+#bookingForm button[data-bs-select-for],
+#bookingForm #pickupDatetimeBtn,
+#bookingForm #returnDatetimeBtn,
+#heroQuickForm input[type="text"],
+#heroQuickForm button[data-bs-select-for],
+#adminApp input[type="text"],
+#adminApp input[type="email"],
+#adminApp input[type="tel"],
+#adminApp input[type="number"],
+#adminApp input[type="datetime-local"],
+#adminApp textarea,
+#adminApp button[data-bs-select-for],
+#manualBookingForm input,
+#manualBookingForm button[data-bs-select-for] {
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.45), 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+.bs-input:focus,
+#bookingForm input:focus,
+#bookingForm textarea:focus,
+#heroQuickForm input:focus,
+#adminApp input:focus,
+#adminApp textarea:focus,
+#manualBookingForm input:focus {
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.45), 0 0 0 3px rgba(200, 169, 106, 0.18);
+}
+
+/* Signature Brushed Gold Button Sheen */
+.btn-gold-sheen {
+  position: relative;
+  overflow: hidden;
+}
+.btn-gold-sheen::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 45%;
+  background: linear-gradient(105deg, transparent 0%, rgba(255, 255, 255, 0.28) 50%, transparent 100%);
+  transform: translateX(-160%) skewX(-18deg);
+  transition: transform 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+.btn-gold-sheen:hover::after {
+  transform: translateX(320%) skewX(-18deg);
+}
+
+/* BlackSlate Executive Custom Dropdowns */
+.bs-select-wrap { position: relative; }
+.bs-select-menu {
+  animation: bsDropdownIn 0.16s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes bsDropdownIn {
+  from { opacity: 0; transform: translateY(-4px) scale(0.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* Signature Pure-CSS BlackSlate Compass Loading Icon */
+.bs-compass-loader {
+  position: relative;
+  width: 78px;
+  height: 78px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.bs-compass-loader--sm {
+  width: 18px;
+  height: 18px;
+}
+.bs-compass-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  background: conic-gradient(from 0deg, transparent 0deg, rgba(200,169,106,0.22) 120deg, #E3CC9A 310deg, #C8A96A 360deg);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 calc(100% - 1.5px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 calc(100% - 1.5px));
+  animation: bsSpin 1.35s cubic-bezier(0.55, 0.15, 0.45, 0.85) infinite;
+}
+.bs-compass-loader--sm .bs-compass-ring {
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 1px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 1px));
+}
+.bs-compass-ring-inner {
+  position: absolute;
+  inset: 9px;
+  border-radius: 9999px;
+  border: 1px solid rgba(200, 169, 106, 0.28);
+  animation: bsSpinReverse 4.5s linear infinite;
+}
+.bs-compass-cardinal {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  background: linear-gradient(135deg, #F5E6C4, #9B7B3C);
+  transform: rotate(45deg);
+  box-shadow: 0 0 8px rgba(200, 169, 106, 0.65);
+  animation: bsCardinalPulse 1.8s ease-in-out infinite;
+}
+.bs-compass-cardinal.n { top: -3px; left: calc(50% - 3px); animation-delay: 0s; }
+.bs-compass-cardinal.e { right: -3px; top: calc(50% - 3px); animation-delay: 0.45s; }
+.bs-compass-cardinal.s { bottom: -3px; left: calc(50% - 3px); animation-delay: 0.9s; }
+.bs-compass-cardinal.w { left: -3px; top: calc(50% - 3px); animation-delay: 1.35s; }
+.bs-compass-core {
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-weight: 700;
+  font-size: 22px;
+  letter-spacing: 0.08em;
+  color: #E3CC9A;
+  text-shadow: 0 0 14px rgba(200, 169, 106, 0.45);
+  animation: bsCoreBreath 2s ease-in-out infinite;
+}
+
+/* Silky Panel Entrance, Fare Pulse, & Crest Halo */
+.bs-step-enter {
+  animation: bsStepSlideIn 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes bsStepSlideIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.bs-fare-pulse {
+  animation: bsFareGlow 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes bsFareGlow {
+  0% { text-shadow: 0 0 0 rgba(227, 204, 154, 0); transform: scale(1); }
+  40% { text-shadow: 0 0 22px rgba(227, 204, 154, 0.65); transform: scale(1.03); }
+  100% { text-shadow: 0 0 0 rgba(227, 204, 154, 0); transform: scale(1); }
+}
+.bs-crest-glow {
+  animation: bsCrestBreath 4.2s ease-in-out infinite;
+}
+@keyframes bsCrestBreath {
+  0%, 100% { filter: drop-shadow(0 0 10px rgba(200, 169, 106, 0.25)); }
+  50% { filter: drop-shadow(0 0 22px rgba(227, 204, 154, 0.55)); }
+}
+
+@keyframes bsSpin { to { transform: rotate(360deg); } }
+@keyframes bsSpinReverse { to { transform: rotate(-360deg); } }
+@keyframes bsCardinalPulse {
+  0%, 100% { opacity: 0.45; transform: rotate(45deg) scale(0.85); }
+  50% { opacity: 1; transform: rotate(45deg) scale(1.15); }
+}
+@keyframes bsCoreBreath {
+  0%, 100% { opacity: 0.78; transform: scale(0.96); }
+  50% { opacity: 1; transform: scale(1.03); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-bg-drift, .hero-enter, .bs-crest-glow, .bs-step-enter, .bs-fare-pulse {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+  .reveal, .gold-rule {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+}
