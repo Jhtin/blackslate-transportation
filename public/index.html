@@ -399,15 +399,17 @@
   <!-- ===================================================================== -->
   <!-- HERO STAGE (Full-Screen Edge-to-Edge Studio Suburban + Concierge Bar) -->
   <!-- ===================================================================== -->
-  <section class="relative min-h-[100svh] w-full bg-obsidian text-white flex flex-col justify-between overflow-hidden pt-20 sm:pt-24">
-    <!-- Full-Bleed Edge-to-Edge Background Image -->
-    <div class="absolute inset-0 z-0">
+  <section class="relative z-30 min-h-[100svh] w-full bg-obsidian text-white flex flex-col justify-between pt-20 sm:pt-24">
+    <!-- Full-Bleed Edge-to-Edge Background Image (overflow-hidden stays isolated here so Hero dropdowns never clip) -->
+    <div class="absolute inset-0 z-0 overflow-hidden pointer-events-none">
       <img
         src="/assets/vip-skyline-hero.jpg"
         alt="VIP back-seat view from inside the 2025 Black Chevrolet Suburban overlooking the Nashville twilight skyline"
         class="w-full h-full object-cover object-center hero-bg-drift"
       />
       <div class="absolute inset-0 hero-overlay"></div>
+      <!-- Seamless Bottom Fade into Obsidian Canvas -->
+      <div class="absolute inset-x-0 bottom-0 h-56 sm:h-72 bg-gradient-to-b from-transparent via-obsidian/80 to-obsidian"></div>
     </div>
 
     <!-- Upper Centered Editorial Headline -->
@@ -509,7 +511,7 @@
   <!-- ===================================================================== -->
   <!-- SECTION 1: THE EXPERIENCE (All-Obsidian Midnight Editorial)           -->
   <!-- ===================================================================== -->
-  <section id="how-it-works" class="bg-obsidian py-20 sm:py-24 border-t border-white/[0.06]">
+  <section id="how-it-works" class="relative z-10 bg-obsidian py-20 sm:py-24">
     <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-14">
       <div class="reveal text-center max-w-xl mx-auto space-y-3">
         <p class="text-[11px] font-semibold uppercase tracking-[0.26em] text-gold">The BlackSlate Experience</p>
