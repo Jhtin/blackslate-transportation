@@ -86,6 +86,7 @@
 3. **No Image Redundancy:** Keep each section's 2025 Suburban visual distinct (Hero studio profile vs. Fleet Exterior/Interior switcher vs. BNA Curbside canopy).
 4. **No Copy Redundancy or Form Overload:** Keep the booking form as a calm **2-step guided wizard** with a single **3-way tab switch** (`BNA Airport` · `Point-to-Point` · `Hourly`) — do not stack separate service + pricing + preset button grids.
 5. **Responsive Standard:** Maintain zero horizontal overflow (`scrollWidth <= innerWidth`) across Mobile (`375px`), Tablet (`768px`), and Desktop (`1440px+`), with `>= 44px` touch targets and working mobile navigation drawer (`#mobileMenuBtn`).
+6. **Out-of-Scope Tracking Rule:** Whenever a feature or custom asset is added beyond the signed Phase 1 proposal (`Ref 0F80FC91`), **always log it in `OUT_OF_SCOPE_LOG.md`** (with date, commit, scope delta, and billing/upgrade status) before pushing.
 
 ---
 
