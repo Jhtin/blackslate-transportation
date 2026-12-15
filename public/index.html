@@ -146,6 +146,58 @@
       to { opacity: 1; transform: translateY(0) scale(1); }
     }
 
+    /* Sculptural Dark-Mode Elevation & Ambient Gold Shadows */
+    .bs-elev-card {
+      box-shadow:
+        0 24px 60px -14px rgba(0, 0, 0, 0.78),
+        0 10px 24px -8px rgba(0, 0, 0, 0.6),
+        inset 0 1px 0 rgba(255, 255, 255, 0.07);
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s ease, border-color 0.28s ease;
+    }
+    .bs-elev-card:hover {
+      box-shadow:
+        0 30px 72px -12px rgba(0, 0, 0, 0.88),
+        0 0 32px -10px rgba(200, 169, 106, 0.22),
+        inset 0 1px 0 rgba(227, 204, 154, 0.14);
+    }
+    .bs-elev-pill {
+      box-shadow:
+        0 14px 34px -10px rgba(0, 0, 0, 0.72),
+        0 4px 12px -4px rgba(0, 0, 0, 0.5),
+        inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.24s ease, border-color 0.24s ease;
+    }
+    .bs-elev-pill:hover {
+      transform: translateY(-2px);
+      box-shadow:
+        0 22px 44px -10px rgba(0, 0, 0, 0.86),
+        0 0 26px -8px rgba(200, 169, 106, 0.26),
+        inset 0 1px 0 rgba(227, 204, 154, 0.14);
+    }
+    .bs-elev-luxe {
+      box-shadow:
+        0 32px 84px -14px rgba(0, 0, 0, 0.9),
+        0 0 46px -14px rgba(200, 169, 106, 0.28),
+        inset 0 1px 0 rgba(227, 204, 154, 0.18);
+    }
+    #bookingForm input[type="text"],
+    #bookingForm input[type="email"],
+    #bookingForm input[type="tel"],
+    #bookingForm input[type="number"],
+    #bookingForm textarea,
+    #bookingForm button[data-bs-select-for],
+    #bookingForm #pickupDatetimeBtn,
+    #bookingForm #returnDatetimeBtn,
+    #heroQuickForm input[type="text"],
+    #heroQuickForm button[data-bs-select-for] {
+      box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.45), 0 1px 0 rgba(255, 255, 255, 0.04);
+    }
+    #bookingForm input:focus,
+    #bookingForm textarea:focus,
+    #heroQuickForm input:focus {
+      box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.45), 0 0 0 3px rgba(200, 169, 106, 0.18);
+    }
+
     /* Preloader Curtain */
     #bsPreloader {
       transition: opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1), transform 0.65s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.65s;
@@ -376,7 +428,7 @@
 
     <!-- Floating Executive Concierge Quick-Booking Bar (Adaptive + Live Autocomplete) -->
     <div class="hero-enter hero-enter-4 relative z-20 w-full max-w-5xl mx-auto px-3 sm:px-6 pb-6 sm:pb-10 pt-24 sm:pt-44 lg:pt-52">
-      <form id="heroQuickForm" class="bg-obsidian/88 backdrop-blur-2xl text-white rounded-2xl sm:rounded-3xl shadow-[0_28px_80px_rgba(0,0,0,0.75)] border border-gold/30 p-4 sm:p-5" autocomplete="off">
+      <form id="heroQuickForm" class="bs-elev-luxe bg-obsidian/88 backdrop-blur-2xl text-white rounded-2xl sm:rounded-3xl border border-gold/35 p-4 sm:p-5" autocomplete="off">
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-end">
           <!-- Col 1: Service -->
           <div class="lg:col-span-3 space-y-1.5 min-w-0">
@@ -468,7 +520,7 @@
       </div>
 
       <div class="grid grid-cols-1 md:grid-cols-3 gap-6 lg:gap-8">
-        <div class="reveal exec-card p-7 rounded-3xl bg-graphite border border-white/10 shadow-[0_14px_40px_rgba(0,0,0,0.35)] hover:border-gold/50 space-y-4">
+        <div class="reveal exec-card bs-elev-card p-7 rounded-3xl bg-graphite border border-white/10 hover:border-gold/50 space-y-4">
           <div class="flex items-center justify-between">
             <span class="font-serif text-3xl font-semibold text-gold/80">01</span>
             <div class="w-10 h-10 rounded-full bg-obsidian border border-gold/30 flex items-center justify-center text-gold-light">
@@ -481,7 +533,7 @@
           </p>
         </div>
 
-        <div class="reveal exec-card p-7 rounded-3xl bg-graphite border border-white/10 shadow-[0_14px_40px_rgba(0,0,0,0.35)] hover:border-gold/50 space-y-4">
+        <div class="reveal exec-card bs-elev-card p-7 rounded-3xl bg-graphite border border-white/10 hover:border-gold/50 space-y-4">
           <div class="flex items-center justify-between">
             <span class="font-serif text-3xl font-semibold text-gold/80">02</span>
             <div class="w-10 h-10 rounded-full bg-obsidian border border-gold/30 flex items-center justify-center text-gold-light">
@@ -494,7 +546,7 @@
           </p>
         </div>
 
-        <div class="reveal exec-card p-7 rounded-3xl bg-graphite border border-white/10 shadow-[0_14px_40px_rgba(0,0,0,0.35)] hover:border-gold/50 space-y-4">
+        <div class="reveal exec-card bs-elev-card p-7 rounded-3xl bg-graphite border border-white/10 hover:border-gold/50 space-y-4">
           <div class="flex items-center justify-between">
             <span class="font-serif text-3xl font-semibold text-gold/80">03</span>
             <div class="w-10 h-10 rounded-full bg-obsidian border border-gold/30 flex items-center justify-center text-gold-light">
@@ -569,7 +621,7 @@
 
       <!-- Right: Why BlackSlate vs. Rideshare Card -->
       <div class="reveal lg:col-span-6">
-        <div class="relative rounded-3xl overflow-hidden bg-obsidian text-white border border-gold/30 shadow-[0_24px_60px_rgba(9,11,16,0.22)] p-7 sm:p-9 space-y-6">
+        <div class="relative bs-elev-luxe rounded-3xl overflow-hidden bg-obsidian text-white border border-gold/35 p-7 sm:p-9 space-y-6">
           <div class="absolute top-0 inset-x-0 h-[2px] bg-gradient-to-r from-transparent via-gold to-transparent"></div>
           <div class="flex items-center justify-between gap-4 border-b border-white/10 pb-5">
             <div class="flex items-center gap-3.5">
@@ -648,7 +700,7 @@
       </div>
 
       <!-- Right: BNA Curbside Visual & 4 Service Pillars -->
-      <div class="reveal lg:col-span-7 bg-graphite rounded-3xl border border-white/10 shadow-[0_20px_50px_rgba(0,0,0,0.45)] overflow-hidden">
+      <div class="reveal lg:col-span-7 bs-elev-card bg-graphite rounded-3xl border border-white/10 overflow-hidden">
         <div class="relative h-52 sm:h-60 bg-obsidian">
           <img src="/assets/suburban-bna-curbside.jpg" alt="2025 Black Chevrolet Suburban BNA Airport Curbside Arrival" class="w-full h-full object-cover" />
           <div class="absolute inset-0 bg-gradient-to-t from-obsidian/90 via-obsidian/25 to-transparent flex items-end justify-between gap-3 p-5 sm:p-6">
@@ -751,7 +803,7 @@
 
       <!-- Calm 2-Step Guided Form + Sticky Obsidian Fare Card -->
       <form id="bookingForm" class="grid grid-cols-1 lg:grid-cols-12 gap-7 items-start" novalidate>
-        <div class="lg:col-span-8 bg-graphite border border-white/10 rounded-3xl shadow-[0_24px_65px_rgba(0,0,0,0.5)] p-5 sm:p-8 space-y-6">
+        <div class="lg:col-span-8 bs-elev-card bg-graphite border border-white/10 rounded-3xl p-5 sm:p-8 space-y-6">
 
           <!-- Clean Step Indicator -->
           <div class="flex items-center justify-between border-b border-white/10 pb-4">
@@ -1021,7 +1073,7 @@
 
         <!-- Sticky Obsidian Concierge Fare Card -->
         <aside class="lg:col-span-4 lg:sticky lg:top-24">
-          <div class="relative overflow-hidden bg-obsidian text-white border border-gold/35 rounded-3xl p-6 sm:p-7 space-y-5 shadow-[0_24px_60px_rgba(9,11,16,0.28)]">
+          <div class="relative bs-elev-luxe overflow-hidden bg-obsidian text-white border border-gold/40 rounded-3xl p-6 sm:p-7 space-y-5">
             <div class="absolute top-0 inset-x-0 h-[2px] bg-gradient-to-r from-transparent via-gold to-transparent"></div>
             <div class="flex items-center justify-between border-b border-white/10 pb-4">
               <div>
@@ -1110,19 +1162,19 @@
         <h2 class="font-serif text-3xl sm:text-4xl font-semibold text-white">Before You <span class="italic text-gold-light">Reserve</span></h2>
       </div>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs sm:text-sm">
-        <div class="reveal p-5 rounded-2xl bg-graphite border border-white/10 space-y-1.5">
+        <div class="reveal bs-elev-card p-5 rounded-2xl bg-graphite border border-white/10 space-y-1.5">
           <p class="font-semibold text-white">What if my flight into BNA is delayed?</p>
           <p class="text-slate-400 text-xs leading-relaxed">Include your flight number when reserving. Airport pickups include 45 minutes of complimentary wait time, and you can text or call Kyle directly anytime.</p>
         </div>
-        <div class="reveal p-5 rounded-2xl bg-graphite border border-white/10 space-y-1.5">
+        <div class="reveal bs-elev-card p-5 rounded-2xl bg-graphite border border-white/10 space-y-1.5">
           <p class="font-semibold text-white">How do Curbside vs. Meet &amp; Greet work?</p>
           <p class="text-slate-400 text-xs leading-relaxed">With Curbside, step outside baggage claim and your 2025 Suburban pulls right up. With Meet &amp; Greet, your chauffeur meets you inside the terminal and assists with luggage.</p>
         </div>
-        <div class="reveal p-5 rounded-2xl bg-graphite border border-white/10 space-y-1.5">
+        <div class="reveal bs-elev-card p-5 rounded-2xl bg-graphite border border-white/10 space-y-1.5">
           <p class="font-semibold text-white">How do I pay and get a corporate receipt?</p>
           <p class="text-slate-400 text-xs leading-relaxed">No deposit is needed online—settle conveniently in-person at pickup. Print or save a branded Corporate PDF Receipt right from your confirmation or the Check Status page.</p>
         </div>
-        <div class="reveal p-5 rounded-2xl bg-graphite border border-white/10 space-y-1.5">
+        <div class="reveal bs-elev-card p-5 rounded-2xl bg-graphite border border-white/10 space-y-1.5">
           <p class="font-semibold text-white">Can I book multiple stops or out-of-state trips?</p>
           <p class="text-slate-400 text-xs leading-relaxed">Yes—select Hourly Charter for flexible multi-stop itineraries, or Point-to-Point for direct private travel anywhere within a 6-hour radius of Nashville.</p>
         </div>

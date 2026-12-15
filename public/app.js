@@ -405,7 +405,7 @@
     $('ratesZonesTable').innerHTML = zones
       .map(
         (z) => `
-      <button type="button" data-pick-zone="${z.id}" class="pick-zone-pill w-full px-5 py-4 rounded-2xl bg-graphite border border-white/10 hover:border-gold/55 shadow-[0_8px_28px_rgba(0,0,0,0.35)] flex items-center justify-between gap-3 text-left transition group">
+      <button type="button" data-pick-zone="${z.id}" class="pick-zone-pill bs-elev-pill w-full px-5 py-4 rounded-2xl bg-graphite border border-white/10 hover:border-gold/55 flex items-center justify-between gap-3 text-left transition group">
         <div>
           <p class="text-sm font-semibold text-white">${escapeHtml(z.name)}</p>
           <p class="text-[11px] text-slate-400 mt-0.5">${escapeHtml(z.origin_label)} · ${escapeHtml(z.direction)}</p>
@@ -448,7 +448,7 @@
     $('fleetContainer').innerHTML = `
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
         <div class="lg:col-span-6 space-y-3">
-          <div class="relative rounded-3xl overflow-hidden bg-graphite border border-gold/25 shadow-[0_24px_60px_rgba(0,0,0,0.55)]">
+          <div class="relative bs-elev-luxe rounded-3xl overflow-hidden bg-graphite border border-gold/30">
             <img id="fleetMainImg" src="${escapeHtml(v.image_url)}" alt="${escapeHtml(v.name)} Exterior" class="w-full h-64 sm:h-80 object-cover transition duration-300" />
             <div class="absolute bottom-3 left-3 right-3 flex flex-wrap gap-2">
               <span class="px-3 py-1 rounded-full bg-obsidian/85 border border-gold/40 text-xs font-semibold text-gold-light backdrop-blur-sm">Up to ${v.max_passengers} Passengers</span>
@@ -477,11 +477,11 @@
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div class="p-4 rounded-2xl bg-graphite border border-white/10 shadow-md space-y-1.5">
+            <div class="bs-elev-card p-4 rounded-2xl bg-graphite border border-white/10 space-y-1.5">
               <p class="text-xs font-semibold text-white">Three-Row Cabin &amp; Cargo</p>
               <p class="text-xs text-slate-400 leading-relaxed">Room for up to ${v.max_passengers} passengers and ${v.max_luggage} full-size suitcases with generous legroom.</p>
             </div>
-            <div class="p-4 rounded-2xl bg-graphite border border-white/10 shadow-md space-y-1.5">
+            <div class="bs-elev-card p-4 rounded-2xl bg-graphite border border-white/10 space-y-1.5">
               <p class="text-xs font-semibold text-white">Executive Cabin Amenities</p>
               <p class="text-xs text-slate-400 leading-relaxed">Perforated leather seating, privacy tint, high-speed charging ports &amp; chilled bottled water.</p>
             </div>
@@ -516,7 +516,7 @@
     const grid = $('regionalDestinationsGrid');
     grid.innerHTML = REGIONAL_DESTINATIONS.map(
       (d, idx) => `
-      <button type="button" data-dest-idx="${idx}" class="dest-pill px-5 py-4 rounded-2xl bg-graphite border border-white/10 hover:border-gold/55 shadow-[0_8px_28px_rgba(0,0,0,0.35)] flex items-center justify-between gap-3 text-left transition group">
+      <button type="button" data-dest-idx="${idx}" class="dest-pill bs-elev-pill px-5 py-4 rounded-2xl bg-graphite border border-white/10 hover:border-gold/55 flex items-center justify-between gap-3 text-left transition group">
         <div>
           <span class="block text-xs sm:text-sm font-semibold text-white">${escapeHtml(d.label)}</span>
           <span class="block text-[11px] text-slate-400 mt-0.5">~${d.miles} miles · Direct private transfer</span>
