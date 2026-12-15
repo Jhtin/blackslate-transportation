@@ -155,6 +155,18 @@
         $('distanceMiles').focus();
         return false;
       }
+      if (mi > 480) {
+        err.textContent = 'Online point-to-point bookings cover up to 480 miles (6-hour radius from Nashville). For longer charters, please call (615) 440-6254.';
+        err.classList.remove('hidden');
+        $('distanceMiles').focus();
+        return false;
+      }
+    }
+    const geoErr = checkPinServiceArea(state.pins.pickup, 'Pickup') || checkPinServiceArea(state.pins.dropoff, 'Drop-off');
+    if (geoErr) {
+      err.textContent = geoErr;
+      err.classList.remove('hidden');
+      return false;
     }
     if (!checkNoticeGuardrail()) {
       err.textContent = $('noticeWarning').textContent;
@@ -1163,7 +1175,12 @@
     return `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
   }
 
-  function haversineMiles(a, b) {
+  const NASHVILLE_ANCHOR = { lat: 36.1627, lng: -86.7816 };
+  const BNA_ANCHOR = { lat: 36.1263, lng: -86.6774 };
+  const MAX_SERVICE_MILES = 420;
+  const MAX_BNA_FLAT_MILES = 75;
+
+  function airMilesBetween(a, b) {
     const R = 3958.8;
     const toRad = (deg) => (deg * Math.PI) / 180;
     const dLat = toRad(b.lat - a.lat);
@@ -1171,7 +1188,24 @@
     const x =
       Math.sin(dLat / 2) ** 2 +
       Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.sin(dLng / 2) ** 2;
-    return Math.round(R * 2 * Math.atan2(Math.sqrt(x), Math.sqrt(1 - x)) * 1.22 * 10) / 10;
+    return R * 2 * Math.atan2(Math.sqrt(x), Math.sqrt(1 - x));
+  }
+
+  function checkPinServiceArea(pin, label) {
+    if (!pin) return null;
+    const isFlat = state.pricingMode === 'flat_zone';
+    const maxR = isFlat ? MAX_BNA_FLAT_MILES : MAX_SERVICE_MILES;
+    const dist = airMilesBetween(isFlat ? BNA_ANCHOR : NASHVILLE_ANCHOR, pin);
+    if (dist > maxR) {
+      return isFlat
+        ? `${label} pin is ${Math.round(dist)} miles from BNA — flat airport rates apply only within Middle Tennessee (switch to Point-to-Point for regional trips).`
+        : `${label} pin is outside our Nashville 6-hour service area (~${MAX_SERVICE_MILES} miles). Please pin a location within our service region.`;
+    }
+    return null;
+  }
+
+  function haversineMiles(a, b) {
+    return Math.round(airMilesBetween(a, b) * 1.22 * 10) / 10;
   }
 
   async function updatePinnedRoute() {
@@ -1233,6 +1267,13 @@
   }
 
   async function placePin(target, lat, lng, knownAddress) {
+    const areaErr = checkPinServiceArea({ lat, lng }, target === 'pickup' ? 'Pickup' : 'Drop-off');
+    if (areaErr) {
+      $('mapStatusPill').textContent = 'Outside Nashville 6-hour service area';
+      $('mapRouteSummary').innerHTML = `<p class="text-red-300 font-medium">${escapeHtml(areaErr)}</p>`;
+      return;
+    }
+
     state.pins[target] = { lat, lng };
     const isPickup = target === 'pickup';
     const existing = isPickup ? pickupMarker : dropoffMarker;
@@ -1266,7 +1307,13 @@
     setMapTarget(target || 'pickup');
 
     if (!mapInstance && typeof L !== 'undefined') {
-      mapInstance = L.map('leafletMap', { zoomControl: true }).setView([36.1627, -86.7816], 12);
+      const serviceBounds = L.latLngBounds([30.0, -94.0], [42.5, -79.0]);
+      mapInstance = L.map('leafletMap', {
+        zoomControl: true,
+        minZoom: 6,
+        maxBounds: serviceBounds,
+        maxBoundsViscosity: 0.85,
+      }).setView([36.1627, -86.7816], 12);
       L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
         attribution: '&copy; OpenStreetMap contributors',
         maxZoom: 19,
@@ -1385,6 +1432,12 @@
     navigator.geolocation.getCurrentPosition(
       (pos) => {
         const { latitude, longitude } = pos.coords;
+        const areaErr = checkPinServiceArea({ lat: latitude, lng: longitude }, 'Your current GPS');
+        if (areaErr) {
+          $('mapStatusPill').textContent = 'Current GPS is outside Nashville service area';
+          $('mapRouteSummary').innerHTML = `<p class="text-amber-300 font-medium">${escapeHtml(areaErr)} Use a Nashville landmark or search above instead.</p>`;
+          return;
+        }
         mapInstance?.setView([latitude, longitude], 15);
         placePin(activePinTarget, latitude, longitude);
       },

@@ -11,6 +11,7 @@ import {
   calculateEstimate,
   generateBookingReference,
   validateAdvanceNotice,
+  validateServiceArea,
 } from './lib/pricing';
 import type {
   AirportPickupStyle,
@@ -423,6 +424,25 @@ export default {
           return v !== null && v !== undefined && v !== '' && Number.isFinite(n) && Math.abs(n) <= 180 ? n : null;
         };
 
+        const pickupLat = toCoord(body.pickup_lat);
+        const pickupLng = toCoord(body.pickup_lng);
+        const dropoffLat = toCoord(body.dropoff_lat);
+        const dropoffLng = toCoord(body.dropoff_lng);
+
+        // Enforce Nashville + 6-hour radius geofence (prevents cross-country / out-of-area bookings)
+        const geoCheck = validateServiceArea({
+          pricingMode: body.pricing_mode,
+          pickupLat,
+          pickupLng,
+          dropoffLat,
+          dropoffLng,
+          distanceMiles: body.distance_miles,
+          publicPhone: settings.public_phone,
+        });
+        if (!geoCheck.valid) {
+          return json({ ok: false, error: geoCheck.error }, 400);
+        }
+
         const insertResult = await env.DB.prepare(
           `INSERT INTO bookings (
             reference_code, status, service_type, pricing_mode,
@@ -443,10 +463,10 @@ export default {
             est.breakdown.flat_zone_name,
             body.pickup_address.trim(),
             body.dropoff_address?.trim() || null,
-            toCoord(body.pickup_lat),
-            toCoord(body.pickup_lng),
-            toCoord(body.dropoff_lat),
-            toCoord(body.dropoff_lng),
+            pickupLat,
+            pickupLng,
+            dropoffLat,
+            dropoffLng,
             body.pricing_mode === 'distance' ? Number(body.distance_miles) : null,
             body.pricing_mode === 'hourly' ? Number(body.duration_hours) : null,
             pickupIso,

@@ -1,5 +1,77 @@
 import type { EstimateBreakdown, EstimateRequest, FlatZone, PricingConfig, Voucher } from '../types';
 
+const NASHVILLE_CENTER = { lat: 36.1627, lng: -86.7816 };
+const BNA_CENTER = { lat: 36.1263, lng: -86.6774 };
+const MAX_SERVICE_RADIUS_MILES = 420; // ~6-hour driving radius around Nashville
+const MAX_BNA_FLAT_ZONE_MILES = 75;
+const MAX_P2P_ROAD_MILES = 480;
+
+function haversineAirMiles(lat1: number, lng1: number, lat2: number, lng2: number): number {
+  const R = 3958.8;
+  const toRad = (deg: number) => (deg * Math.PI) / 180;
+  const dLat = toRad(lat2 - lat1);
+  const dLng = toRad(lng2 - lng1);
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+export function validateServiceArea(params: {
+  pricingMode: 'flat_zone' | 'distance' | 'hourly';
+  pickupLat: number | null;
+  pickupLng: number | null;
+  dropoffLat: number | null;
+  dropoffLng: number | null;
+  distanceMiles?: number | null;
+  publicPhone?: string;
+}): { valid: boolean; error?: string } {
+  const phone = params.publicPhone || '(615) 440-6254';
+  const maxRadius =
+    params.pricingMode === 'flat_zone' ? MAX_BNA_FLAT_ZONE_MILES : MAX_SERVICE_RADIUS_MILES;
+  const anchor = params.pricingMode === 'flat_zone' ? BNA_CENTER : NASHVILLE_CENTER;
+
+  if (params.pickupLat !== null && params.pickupLng !== null) {
+    const dist = haversineAirMiles(anchor.lat, anchor.lng, params.pickupLat, params.pickupLng);
+    if (dist > maxRadius) {
+      return {
+        valid: false,
+        error:
+          params.pricingMode === 'flat_zone'
+            ? `Flat BNA airport rates apply only to Middle Tennessee zones around Nashville (BNA). Your pickup pin is ${Math.round(dist)} miles away.`
+            : `BlackSlate Transportation serves Nashville and anywhere within a 6-hour radius (~${MAX_SERVICE_RADIUS_MILES} miles). Your pickup location is outside our service area.`,
+      };
+    }
+  }
+
+  if (params.dropoffLat !== null && params.dropoffLng !== null) {
+    const dist = haversineAirMiles(anchor.lat, anchor.lng, params.dropoffLat, params.dropoffLng);
+    if (dist > maxRadius) {
+      return {
+        valid: false,
+        error:
+          params.pricingMode === 'flat_zone'
+            ? `Flat BNA airport rates apply only to Middle Tennessee zones around Nashville (BNA). Your drop-off pin is ${Math.round(dist)} miles away.`
+            : `BlackSlate Transportation serves Nashville and anywhere within a 6-hour radius (~${MAX_SERVICE_RADIUS_MILES} miles). Your drop-off location is outside our service area.`,
+      };
+    }
+  }
+
+  if (
+    params.pricingMode === 'distance' &&
+    params.distanceMiles !== null &&
+    params.distanceMiles !== undefined &&
+    Number(params.distanceMiles) > MAX_P2P_ROAD_MILES
+  ) {
+    return {
+      valid: false,
+      error: `Online point-to-point reservations cover trips up to ${MAX_P2P_ROAD_MILES} miles (6-hour radius from Nashville). For longer multi-day charters, please call ${phone}.`,
+    };
+  }
+
+  return { valid: true };
+}
+
 function roundMoney(value: number): number {
   return Math.round(value * 100) / 100;
 }
