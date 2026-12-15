@@ -43,11 +43,21 @@
 <body class="font-sans antialiased bg-white text-slate-900 selection:bg-gold/30 selection:text-obsidian">
 
   <!-- ===================================================================== -->
-  <!-- HERO STAGE (Dark Studio Halo + Centered 2025 Suburban + Floating Bar) -->
+  <!-- HERO STAGE (Full-Screen Edge-to-Edge Studio Suburban + Floating Bar)  -->
   <!-- ===================================================================== -->
-  <section class="relative bg-obsidian text-white hero-stage pb-24 sm:pb-28">
+  <section class="relative min-h-[92vh] lg:min-h-screen w-full bg-obsidian text-white flex flex-col justify-between overflow-hidden">
+    <!-- Full-Bleed Edge-to-Edge Background Image -->
+    <div class="absolute inset-0 z-0">
+      <img
+        src="/assets/suburban-studio-profile.jpg"
+        alt="2025 Black Chevrolet Suburban Executive SUV Side Profile"
+        class="w-full h-full object-cover object-center"
+      />
+      <div class="absolute inset-0 hero-overlay"></div>
+    </div>
+
     <!-- Top Transparent Navbar -->
-    <header class="relative z-30 max-w-6xl mx-auto px-4 sm:px-6 h-20 flex items-center justify-between gap-4">
+    <header class="relative z-30 w-full max-w-7xl mx-auto px-4 sm:px-8 h-20 flex items-center justify-between gap-4">
       <a href="#" class="flex items-center gap-3 min-w-0">
         <div class="w-10 h-10 rounded-full bg-white p-1 border border-gold/60 flex items-center justify-center shrink-0 shadow-md">
           <img src="/assets/logo.png" alt="BlackSlate Transportation Logo" class="w-full h-full object-contain" />
@@ -68,7 +78,7 @@
       </nav>
 
       <div class="flex items-center gap-2.5 shrink-0">
-        <a id="navPhoneLink" href="tel:6154406254" class="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-white/20 bg-white/5 hover:border-gold/60 text-xs font-medium text-white transition backdrop-blur-sm">
+        <a id="navPhoneLink" href="tel:6154406254" class="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-white/25 bg-obsidian/40 hover:border-gold/60 text-xs font-medium text-white transition backdrop-blur-sm">
           <span id="navPhoneText">(615) 440-6254</span>
         </a>
         <a href="#reserve" class="px-4 py-2 rounded-full bg-gold hover:bg-gold-light text-obsidian text-xs font-semibold transition shadow-lg shadow-gold/25">
@@ -77,33 +87,24 @@
       </div>
     </header>
 
-    <!-- Centered Studio Showcase -->
-    <div class="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 pt-4 sm:pt-8 text-center">
-      <div class="relative rounded-3xl overflow-hidden border border-white/10 shadow-2xl">
-        <img
-          src="/assets/suburban-studio-profile.jpg"
-          alt="2025 Black Chevrolet Suburban Executive SUV Side Profile"
-          class="w-full h-[360px] sm:h-[470px] lg:h-[540px] object-cover object-center"
-        />
-        <div class="absolute inset-0 hero-overlay flex flex-col items-center justify-start pt-7 sm:pt-10 px-4">
-          <div class="space-y-2.5 max-w-2xl">
-            <p id="heroHoursBadge" class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-obsidian/70 border border-gold/40 text-[11px] font-medium tracking-wider uppercase text-gold-light backdrop-blur-sm">
-              24/7 by Reservation · Nashville &amp; 6-Hour Radius
-            </p>
-            <h1 class="text-3xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight uppercase text-white leading-[1.05] drop-shadow-lg">
-              Executive Travel,<br />Elevated.
-            </h1>
-            <p class="text-xs sm:text-sm text-slate-200/90 max-w-xl mx-auto hidden sm:block">
-              Private chauffeur service in our flagship <strong class="text-white">2025 Black Chevrolet Suburban</strong> · Flat BNA airport zones, point-to-point &amp; hourly charters.
-            </p>
-          </div>
-        </div>
+    <!-- Upper Centered Headline (Positioned cleanly above the Suburban) -->
+    <div class="relative z-20 max-w-4xl mx-auto px-4 sm:px-6 text-center pt-4 sm:pt-6 mb-auto">
+      <div class="space-y-3">
+        <p id="heroHoursBadge" class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-obsidian/65 border border-gold/45 text-[11px] font-medium tracking-wider uppercase text-gold-light backdrop-blur-sm">
+          24/7 by Reservation · Nashville &amp; 6-Hour Radius
+        </p>
+        <h1 class="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight uppercase text-white leading-[1.04] drop-shadow-xl">
+          Executive Travel,<br />Elevated.
+        </h1>
+        <p class="text-xs sm:text-sm text-slate-200/90 max-w-xl mx-auto drop-shadow">
+          Private chauffeur service in our flagship <strong class="text-white">2025 Black Chevrolet Suburban</strong> · Flat BNA airport zones, point-to-point &amp; hourly charters.
+        </p>
       </div>
     </div>
 
-    <!-- Floating White Quick-Booking Bar (Reference Signature Element) -->
-    <div class="relative z-20 max-w-5xl mx-auto px-4 sm:px-6 -mt-12 sm:-mt-16">
-      <form id="heroQuickForm" class="bg-white text-slate-900 rounded-2xl shadow-2xl shadow-slate-950/30 border border-slate-200/80 p-4 sm:p-5 space-y-3.5">
+    <!-- Floating White Quick-Booking Bar anchored cleanly at bottom of full-screen hero -->
+    <div class="relative z-20 w-full max-w-5xl mx-auto px-4 sm:px-6 pb-8 sm:pb-10 pt-36 sm:pt-48 lg:pt-56">
+      <form id="heroQuickForm" class="bg-white/95 backdrop-blur-md text-slate-900 rounded-2xl shadow-2xl shadow-black/50 border border-white/80 p-4 sm:p-5 space-y-3.5">
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-end">
           <div class="lg:col-span-3 space-y-1">
             <label for="quickMode" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500">Service &amp; Pricing</label>
