@@ -269,18 +269,98 @@
       transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.35s ease, border-color 0.35s ease;
     }
     .exec-card:hover {
-      transform: translateY(-3px);
-      box-shadow: 0 18px 42px rgba(9, 11, 16, 0.08);
+      transform: translateY(-4px);
+    }
+
+    /* Pointer-Reactive Champagne-Gold Specular Spotlight on Elevated Dark Cards */
+    .bs-elev-card,
+    .bs-elev-luxe {
+      position: relative;
+    }
+    .bs-elev-card::before,
+    .bs-elev-luxe::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      background: radial-gradient(
+        420px circle at var(--mx, 50%) var(--my, 0%),
+        rgba(227, 204, 154, 0.11),
+        transparent 62%
+      );
+      opacity: 0;
+      transition: opacity 0.4s ease;
+      pointer-events: none;
+      z-index: 1;
+    }
+    .bs-elev-card:hover::before,
+    .bs-elev-luxe:hover::before {
+      opacity: 1;
+    }
+
+    /* Center-Outward Gold Hairline Draw */
+    .gold-rule {
+      transform: scaleX(0);
+      transform-origin: center;
+      transition: transform 0.95s cubic-bezier(0.22, 1, 0.36, 1) 0.18s;
+    }
+    .reveal.is-visible .gold-rule {
+      transform: scaleX(1);
+    }
+
+    /* Silky Step 1 <-> Step 2 Transition & Fare Counter Pulse */
+    .bs-step-enter {
+      animation: bsStepSlideIn 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    @keyframes bsStepSlideIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .bs-fare-pulse {
+      animation: bsFareGlow 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    @keyframes bsFareGlow {
+      0% { text-shadow: 0 0 0 rgba(227, 204, 154, 0); transform: scale(1); }
+      40% { text-shadow: 0 0 22px rgba(227, 204, 154, 0.65); transform: scale(1.03); }
+      100% { text-shadow: 0 0 0 rgba(227, 204, 154, 0); transform: scale(1); }
+    }
+
+    /* Interactive Route Pill Arrow Glide & Crest Breathing Halo */
+    .bs-elev-pill svg {
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .bs-elev-pill:hover svg {
+      transform: translateX(2.5px);
+    }
+    .bs-crest-glow {
+      animation: bsCrestBreath 4.2s ease-in-out infinite;
+    }
+    @keyframes bsCrestBreath {
+      0%, 100% { filter: drop-shadow(0 0 10px rgba(200, 169, 106, 0.25)); }
+      50% { filter: drop-shadow(0 0 22px rgba(227, 204, 154, 0.55)); }
     }
 
     .reveal {
       opacity: 0;
       transform: translateY(20px);
-      transition: opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1), transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+      transition: opacity 0.72s cubic-bezier(0.22, 1, 0.36, 1), transform 0.72s cubic-bezier(0.22, 1, 0.36, 1);
     }
     .reveal.is-visible {
       opacity: 1;
       transform: translateY(0);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .hero-bg-drift, .hero-enter, .bs-crest-glow, .bs-step-enter, .bs-fare-pulse {
+        animation: none !important;
+        opacity: 1 !important;
+        transform: none !important;
+      }
+      .reveal, .gold-rule {
+        opacity: 1 !important;
+        transform: none !important;
+        transition: none !important;
+      }
     }
 
     @keyframes bsSpin { to { transform: rotate(360deg); } }
@@ -401,7 +481,7 @@
   <!-- ===================================================================== -->
   <section class="relative z-30 min-h-[100svh] w-full bg-obsidian text-white flex flex-col justify-between pt-20 sm:pt-24">
     <!-- Full-Bleed Edge-to-Edge Background Image (overflow-hidden stays isolated here so Hero dropdowns never clip) -->
-    <div class="absolute inset-0 z-0 overflow-hidden pointer-events-none">
+    <div id="heroParallaxBg" class="absolute inset-0 z-0 overflow-hidden pointer-events-none will-change-transform">
       <img
         src="/assets/vip-skyline-hero.jpg"
         alt="VIP back-seat view from inside the 2025 Black Chevrolet Suburban overlooking the Nashville twilight skyline"
@@ -413,7 +493,7 @@
     </div>
 
     <!-- Upper Centered Editorial Headline -->
-    <div class="relative z-20 max-w-4xl mx-auto px-4 sm:px-6 text-center pt-4 sm:pt-6 mb-auto">
+    <div id="heroHeadlineWrap" class="relative z-20 max-w-4xl mx-auto px-4 sm:px-6 text-center pt-4 sm:pt-6 mb-auto will-change-transform">
       <div class="space-y-3 sm:space-y-4">
         <p id="heroHoursBadge" class="hero-enter hero-enter-1 inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-obsidian/60 border border-gold/40 text-[10px] sm:text-[11px] font-medium tracking-[0.22em] uppercase text-gold-light backdrop-blur-md">
           <span class="w-1.5 h-1.5 rounded-full bg-gold"></span>
@@ -1132,7 +1212,7 @@
   <!-- ===================================================================== -->
   <section id="about" class="bg-obsidian py-20 sm:py-24 border-t border-white/[0.06]">
     <div class="reveal max-w-3xl mx-auto px-4 sm:px-6 text-center space-y-5">
-      <img src="/assets/logo.png" alt="BlackSlate Crest" class="w-12 h-12 mx-auto object-contain drop-shadow-[0_0_12px_rgba(255,255,255,0.22)]" />
+      <img src="/assets/logo.png" alt="BlackSlate Crest" class="bs-crest-glow w-12 h-12 mx-auto object-contain" />
       <p class="text-[11px] font-semibold uppercase tracking-[0.26em] text-gold">About BlackSlate Transportation</p>
       <h2 class="font-serif text-3xl sm:text-4xl font-semibold tracking-tight text-white">
         Personal, Discreet, <span class="italic text-gold-light">Nashville-Born</span>

@@ -287,10 +287,46 @@
     return true;
   }
 
+  function animateFareDisplay(el, targetAmount) {
+    if (!el) return;
+    const end = Number(targetAmount || 0);
+    const prev = Number(el.dataset.fareVal);
+    el.dataset.fareVal = String(end);
+
+    if (!Number.isFinite(prev) || prev === end || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      el.textContent = fmtMoney(end);
+      return;
+    }
+
+    el.classList.remove('bs-fare-pulse');
+    void el.offsetWidth;
+    el.classList.add('bs-fare-pulse');
+
+    const startTime = performance.now();
+    const duration = 340;
+    const step = (now) => {
+      const t = Math.min(1, (now - startTime) / duration);
+      const eased = 1 - Math.pow(1 - t, 3);
+      el.textContent = fmtMoney(prev + (end - prev) * eased);
+      if (t < 1) requestAnimationFrame(step);
+      else el.textContent = fmtMoney(end);
+    };
+    requestAnimationFrame(step);
+  }
+
   function setStep(step) {
+    const prevStep = state.step;
     state.step = step;
-    $('formStep1').classList.toggle('hidden', step !== 1);
-    $('formStep2').classList.toggle('hidden', step !== 2);
+    const s1 = $('formStep1');
+    const s2 = $('formStep2');
+    s1.classList.toggle('hidden', step !== 1);
+    s2.classList.toggle('hidden', step !== 2);
+    if (prevStep !== step) {
+      const activePanel = step === 1 ? s1 : s2;
+      activePanel.classList.remove('bs-step-enter');
+      void activePanel.offsetWidth;
+      activePanel.classList.add('bs-step-enter');
+    }
 
     const p1 = $('stepPill1');
     const p2 = $('stepPill2');
@@ -638,10 +674,8 @@
         </div>`
         )
         .join('');
-      $('estimateTotalDisplay').textContent = fmtMoney(data.estimate.estimated_total);
-      if ($('mobileBarFareVal')) {
-        $('mobileBarFareVal').textContent = fmtMoney(data.estimate.estimated_total);
-      }
+      animateFareDisplay($('estimateTotalDisplay'), data.estimate.estimated_total);
+      animateFareDisplay($('mobileBarFareVal'), data.estimate.estimated_total);
 
       const fb = $('voucherFeedback');
       if (state.voucherCode) {
@@ -668,19 +702,48 @@
       setTimeout(() => preloader.classList.add('is-done'), 480);
     }
 
-    // Scroll-reactive frosted obsidian navbar + precision champagne-gold scroll progress hairline
+    // Scroll-reactive frosted obsidian navbar + gold progress hairline + subtle hero depth parallax
     const header = $('siteHeader');
     const bar = $('scrollProgressBar');
+    const heroBg = $('heroParallaxBg');
+    const heroHead = $('heroHeadlineWrap');
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let rafPending = false;
     const onScroll = () => {
-      if (header) header.classList.toggle('nav-scrolled', window.scrollY > 36);
-      if (bar) {
-        const docH = document.documentElement.scrollHeight - window.innerHeight;
-        const pct = docH > 0 ? Math.min(100, Math.max(0, (window.scrollY / docH) * 100)) : 0;
-        bar.style.width = pct.toFixed(2) + '%';
-      }
+      if (rafPending) return;
+      rafPending = true;
+      requestAnimationFrame(() => {
+        rafPending = false;
+        const y = window.scrollY;
+        if (header) header.classList.toggle('nav-scrolled', y > 36);
+        if (bar) {
+          const docH = document.documentElement.scrollHeight - window.innerHeight;
+          const pct = docH > 0 ? Math.min(100, Math.max(0, (y / docH) * 100)) : 0;
+          bar.style.width = pct.toFixed(2) + '%';
+        }
+        if (!reduceMotion && y < window.innerHeight * 1.15) {
+          if (heroBg) heroBg.style.transform = `translate3d(0, ${(y * 0.22).toFixed(1)}px, 0)`;
+          if (heroHead) {
+            const fade = Math.max(0, 1 - y / 440);
+            heroHead.style.opacity = fade.toFixed(3);
+            heroHead.style.transform = `translate3d(0, ${(-y * 0.14).toFixed(1)}px, 0)`;
+          }
+        }
+      });
     };
     window.addEventListener('scroll', onScroll, { passive: true });
     onScroll();
+
+    // Pointer-reactive Champagne-Gold Specular Spotlight on elevated dark cards (desktop pointer)
+    if (!reduceMotion && window.matchMedia('(pointer: fine)').matches) {
+      document.addEventListener('pointermove', (e) => {
+        const card = e.target?.closest?.('.bs-elev-card, .bs-elev-luxe');
+        if (!card) return;
+        const rect = card.getBoundingClientRect();
+        card.style.setProperty('--mx', `${(e.clientX - rect.left).toFixed(1)}px`);
+        card.style.setProperty('--my', `${(e.clientY - rect.top).toFixed(1)}px`);
+      }, { passive: true });
+    }
 
     // Sticky Mobile Concierge Bottom Bar: switch cleanly between Browsing & Booking modes
     const reserveSection = $('reserve');
@@ -702,9 +765,18 @@
       $('summaryVehicle')?.closest('aside')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     });
 
-    // Subtle scroll-reveal entrance
+    // Choreographed Staggered Scroll-Reveal Entrance (auto-cascades sibling cards in grids)
     const els = document.querySelectorAll('.reveal');
     if ('IntersectionObserver' in window) {
+      const parentCounters = new WeakMap();
+      els.forEach((el) => {
+        const p = el.parentElement;
+        if (p && (p.classList.contains('grid') || p.classList.contains('space-y-2.5'))) {
+          const idx = parentCounters.get(p) || 0;
+          parentCounters.set(p, idx + 1);
+          el.style.transitionDelay = `${Math.min(idx * 75, 300)}ms`;
+        }
+      });
       const io = new IntersectionObserver(
         (entries) => {
           entries.forEach((e) => {
@@ -714,7 +786,7 @@
             }
           });
         },
-        { threshold: 0.12 }
+        { threshold: 0.1 }
       );
       els.forEach((el) => io.observe(el));
     } else {
@@ -1012,7 +1084,7 @@
       await refreshEstimate();
 
       if (state.lastEstimate) {
-        $('heroEstPrice').textContent = fmtMoney(state.lastEstimate.estimated_total);
+        animateFareDisplay($('heroEstPrice'), state.lastEstimate.estimated_total);
         $('heroEstDetail').textContent = detailText;
         $('heroEstimateResult').classList.remove('hidden');
       }
