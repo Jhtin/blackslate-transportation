@@ -163,14 +163,24 @@
     $('summaryVehicle').textContent = v.name;
     $('fleetContainer').innerHTML = `
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
-        <div class="lg:col-span-6">
+        <div class="lg:col-span-6 space-y-3">
           <div class="relative rounded-3xl overflow-hidden bg-obsidian border border-slate-200 shadow-xl">
-            <img src="${escapeHtml(v.image_url)}" alt="${escapeHtml(v.name)}" class="w-full h-72 sm:h-96 object-cover" />
-            <div class="absolute bottom-4 left-4 right-4 flex flex-wrap gap-2">
+            <img id="fleetMainImg" src="${escapeHtml(v.image_url)}" alt="${escapeHtml(v.name)} Exterior" class="w-full h-64 sm:h-80 object-cover transition duration-300" />
+            <div class="absolute bottom-3 left-3 right-3 flex flex-wrap gap-2">
               <span class="px-3 py-1 rounded-full bg-obsidian/85 border border-gold/40 text-xs font-semibold text-gold-light backdrop-blur-sm">Up to ${v.max_passengers} Passengers</span>
               <span class="px-3 py-1 rounded-full bg-obsidian/85 border border-white/20 text-xs font-medium text-white backdrop-blur-sm">Up to ${v.max_luggage} Luggage</span>
               <span class="px-3 py-1 rounded-full bg-obsidian/85 border border-white/20 text-xs font-medium text-white backdrop-blur-sm">${escapeHtml(v.color)}</span>
             </div>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <button type="button" data-fleet-src="${escapeHtml(v.image_url)}" class="fleet-thumb group relative rounded-2xl overflow-hidden border-2 border-obsidian shadow-sm text-left">
+              <img src="${escapeHtml(v.image_url)}" alt="2025 Suburban Exterior" class="w-full h-24 object-cover group-hover:scale-105 transition" />
+              <span class="absolute bottom-1.5 left-2 px-2 py-0.5 rounded bg-obsidian/80 text-[10px] font-semibold text-white">Exterior · Nashville</span>
+            </button>
+            <button type="button" data-fleet-src="/assets/suburban-interior.jpg" class="fleet-thumb group relative rounded-2xl overflow-hidden border-2 border-transparent hover:border-gold-dark shadow-sm text-left">
+              <img src="/assets/suburban-interior.jpg" alt="2025 Suburban Executive Interior Cabin" class="w-full h-24 object-cover group-hover:scale-105 transition" />
+              <span class="absolute bottom-1.5 left-2 px-2 py-0.5 rounded bg-obsidian/80 text-[10px] font-semibold text-gold-light">Executive Cabin Interior</span>
+            </button>
           </div>
         </div>
         <div class="lg:col-span-6 space-y-6">
@@ -198,6 +208,18 @@
           </a>
         </div>
       </div>`;
+
+    document.querySelectorAll('.fleet-thumb').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        $('fleetMainImg').src = btn.dataset.fleetSrc;
+        document.querySelectorAll('.fleet-thumb').forEach((b) => {
+          b.classList.remove('border-obsidian');
+          b.classList.add('border-transparent');
+        });
+        btn.classList.remove('border-transparent');
+        btn.classList.add('border-obsidian');
+      });
+    });
   }
 
   function renderRegionalDestinations() {

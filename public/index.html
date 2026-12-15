@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#0B0F17" />
   <title>BlackSlate Transportation — Private Executive Chauffeur | Nashville, TN</title>
+  <link rel="icon" type="image/png" href="/assets/logo.png" />
   <meta name="description" content="Private executive chauffeur service in Nashville and anywhere within a 6-hour radius. 2025 Black Chevrolet Suburban, flat BNA airport rates, hourly charter, 24/7 by reservation." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -47,12 +48,9 @@
   <section class="relative bg-obsidian text-white hero-stage pb-24 sm:pb-28">
     <!-- Top Transparent Navbar -->
     <header class="relative z-30 max-w-6xl mx-auto px-4 sm:px-6 h-20 flex items-center justify-between gap-4">
-      <a href="#" class="flex items-center gap-2.5 min-w-0">
-        <div class="w-9 h-9 rounded-full bg-white/10 border border-gold/50 flex items-center justify-center shrink-0 backdrop-blur-sm">
-          <svg class="w-4 h-4 text-gold" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="10"></circle>
-            <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76" fill="currentColor" fill-opacity="0.3"></polygon>
-          </svg>
+      <a href="#" class="flex items-center gap-3 min-w-0">
+        <div class="w-10 h-10 rounded-full bg-white p-1 border border-gold/60 flex items-center justify-center shrink-0 shadow-md">
+          <img src="/assets/logo.png" alt="BlackSlate Transportation Logo" class="w-full h-full object-contain" />
         </div>
         <div class="truncate">
           <p class="text-xs sm:text-sm font-bold tracking-[0.16em] uppercase text-white truncate">BlackSlate</p>
@@ -256,7 +254,7 @@
         </div>
       </div>
 
-      <!-- Right: Studio Showcase Card -->
+      <!-- Right: Executive Dispatch Standards Card (Unique visual — no redundant car photo) -->
       <div class="lg:col-span-6 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <p class="text-xs sm:text-sm text-slate-500 max-w-md">
@@ -266,8 +264,37 @@
             Reserve Now
           </a>
         </div>
-        <div class="rounded-3xl overflow-hidden bg-obsidian border border-slate-200 shadow-xl">
-          <img src="/assets/suburban-hero.jpg" alt="2025 Black Chevrolet Suburban outside luxury hotel in Nashville" class="w-full h-72 sm:h-80 object-cover" />
+        <div id="policiesVisualSlot" class="rounded-3xl overflow-hidden bg-obsidian text-white border border-slate-200 shadow-xl p-6 sm:p-8 space-y-6">
+          <div class="flex items-center justify-between gap-4 border-b border-white/10 pb-5">
+            <div class="flex items-center gap-3.5">
+              <div class="w-14 h-14 rounded-2xl bg-white p-1.5 border border-gold/50 shrink-0">
+                <img src="/assets/logo.png" alt="BlackSlate Compass Crest" class="w-full h-full object-contain" />
+              </div>
+              <div>
+                <p class="text-[11px] font-bold uppercase tracking-[0.2em] text-gold">BlackSlate Standards</p>
+                <h3 class="text-lg font-bold text-white">Direct Nashville Dispatch</h3>
+              </div>
+            </div>
+            <span class="px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 text-[11px] font-semibold">24/7 Active</span>
+          </div>
+          <div class="grid grid-cols-2 gap-3.5 text-xs">
+            <div class="p-4 rounded-2xl bg-charcoal border border-white/10">
+              <p class="text-2xl font-extrabold text-gold">24 hrs</p>
+              <p class="text-slate-300 mt-1 font-medium">Free Cancellation</p>
+            </div>
+            <div class="p-4 rounded-2xl bg-charcoal border border-white/10">
+              <p class="text-2xl font-extrabold text-gold">45 min</p>
+              <p class="text-slate-300 mt-1 font-medium">BNA Airport Wait</p>
+            </div>
+            <div class="p-4 rounded-2xl bg-charcoal border border-white/10">
+              <p class="text-2xl font-extrabold text-white">15 min</p>
+              <p class="text-slate-400 mt-1">Standard Pickup Wait</p>
+            </div>
+            <div class="p-4 rounded-2xl bg-charcoal border border-white/10">
+              <p class="text-2xl font-extrabold text-emerald-400">$0</p>
+              <p class="text-slate-400 mt-1">Upfront Deposit</p>
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -303,32 +330,41 @@
         </a>
       </div>
 
-      <!-- Right: Services & Standard Pricing Preview Card -->
-      <div class="lg:col-span-7 bg-white rounded-3xl border border-slate-200/90 shadow-lg p-6 sm:p-7 space-y-6">
-        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-4">
-          <div>
-            <p class="text-[11px] font-bold uppercase tracking-wider text-gold-dark">Services Offered · 24/7 by Reservation</p>
-            <h3 class="text-lg font-bold text-slate-900 mt-0.5">Tailored Executive Chauffeur Options</h3>
+      <!-- Right: Services & BNA Airport Visual Showcase Card -->
+      <div class="lg:col-span-7 bg-white rounded-3xl border border-slate-200/90 shadow-lg overflow-hidden">
+        <div class="relative h-48 sm:h-56 bg-obsidian">
+          <img src="/assets/suburban-bna-curbside.jpg" alt="2025 Black Chevrolet Suburban BNA Airport Curbside Arrival" class="w-full h-full object-cover" />
+          <div class="absolute inset-0 bg-gradient-to-t from-obsidian/80 via-obsidian/20 to-transparent flex items-end justify-between p-5">
+            <div>
+              <p class="text-[11px] font-bold uppercase tracking-wider text-gold-light">Nashville International Airport (BNA)</p>
+              <h3 class="text-base sm:text-lg font-bold text-white">Curbside or Meet &amp; Greet — Client Choice</h3>
+            </div>
+            <span class="px-3 py-1 rounded-full bg-obsidian/80 border border-gold/40 text-gold-light text-[11px] font-semibold backdrop-blur-sm">45-Min Airport Wait</span>
           </div>
-          <span class="px-3 py-1 rounded-full bg-slate-100 text-slate-700 text-[11px] font-semibold">Nashville &amp; 6-Hr Radius</span>
         </div>
+        <div class="p-6 sm:p-7 space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+            <p class="text-[11px] font-bold uppercase tracking-wider text-gold-dark">All Services · 24/7 by Reservation</p>
+            <span class="px-3 py-1 rounded-full bg-slate-100 text-slate-700 text-[11px] font-semibold">Nashville &amp; 6-Hr Radius</span>
+          </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-          <div class="p-3.5 rounded-2xl bg-ice border border-slate-200/60">
-            <p class="font-bold text-slate-900">Airport Transfers (BNA)</p>
-            <p class="text-slate-500 mt-1">Flat zone pricing · Curbside or Meet &amp; Greet · 45-min complimentary wait.</p>
-          </div>
-          <div class="p-3.5 rounded-2xl bg-ice border border-slate-200/60">
-            <p class="font-bold text-slate-900">Point-to-Point</p>
-            <p class="text-slate-500 mt-1"><span id="rateBaseVal">$25</span> base + <span id="rateMileVal">$3.00/mi</span> (<span id="rateMinVal">$50</span> min fare).</p>
-          </div>
-          <div class="p-3.5 rounded-2xl bg-ice border border-slate-200/60">
-            <p class="font-bold text-slate-900">Hourly Charter</p>
-            <p class="text-slate-500 mt-1"><span id="rateHourlyVal">$65/hr (2-hr min)</span> · Dedicated as-directed standby chauffeur.</p>
-          </div>
-          <div class="p-3.5 rounded-2xl bg-ice border border-slate-200/60">
-            <p class="font-bold text-slate-900">Corporate &amp; Events / Nights Out</p>
-            <p class="text-slate-500 mt-1">Executive roadshows, concerts, Broadway, weddings &amp; VIP evenings.</p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+            <div class="p-3.5 rounded-2xl bg-ice border border-slate-200/60">
+              <p class="font-bold text-slate-900">Airport Transfers (BNA)</p>
+              <p class="text-slate-500 mt-1">Flat zone pricing · Curbside or Meet &amp; Greet · 45-min complimentary wait.</p>
+            </div>
+            <div class="p-3.5 rounded-2xl bg-ice border border-slate-200/60">
+              <p class="font-bold text-slate-900">Point-to-Point</p>
+              <p class="text-slate-500 mt-1"><span id="rateBaseVal">$25</span> base + <span id="rateMileVal">$3.00/mi</span> (<span id="rateMinVal">$50</span> min fare).</p>
+            </div>
+            <div class="p-3.5 rounded-2xl bg-ice border border-slate-200/60">
+              <p class="font-bold text-slate-900">Hourly Charter</p>
+              <p class="text-slate-500 mt-1"><span id="rateHourlyVal">$65/hr (2-hr min)</span> · Dedicated as-directed standby chauffeur.</p>
+            </div>
+            <div class="p-3.5 rounded-2xl bg-ice border border-slate-200/60">
+              <p class="font-bold text-slate-900">Corporate &amp; Events / Nights Out</p>
+              <p class="text-slate-500 mt-1">Executive roadshows, concerts, Broadway, weddings &amp; VIP evenings.</p>
+            </div>
           </div>
         </div>
       </div>
@@ -625,7 +661,12 @@
   <footer class="bg-deepnavy text-slate-300 border-t border-white/10">
     <div class="max-w-6xl mx-auto px-4 sm:px-6 py-12 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 text-xs">
       <div class="space-y-3">
-        <p class="text-sm font-bold tracking-[0.16em] uppercase text-white">BlackSlate <span class="text-gold">Transportation</span></p>
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-full bg-white p-1 border border-gold/50 shrink-0">
+            <img src="/assets/logo.png" alt="BlackSlate Logo" class="w-full h-full object-contain" />
+          </div>
+          <p class="text-sm font-bold tracking-[0.16em] uppercase text-white">BlackSlate <span class="text-gold">Transportation</span></p>
+        </div>
         <p class="text-slate-400 leading-relaxed">
           Private executive chauffeur service based in Nashville, TN. 2025 Black Chevrolet Suburban · 24/7 by reservation.
         </p>
