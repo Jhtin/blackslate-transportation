@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0B0D10" />
+  <title>Admin Portal — BlackSlate Transportation</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'] },
+          colors: {
+            obsidian: '#0B0D10',
+            charcoal: '#14181F',
+            slatecard: '#1A2029',
+            gold: { DEFAULT: '#C8A96A', light: '#DEC48C', dark: '#9E824A' }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    html, body { background-color: #0B0D10; color: #F3F4F6; }
+    input, select, textarea { color-scheme: dark; }
+  </style>
+</head>
+<body class="font-sans antialiased min-h-screen bg-obsidian text-gray-100">
+
+  <!-- Login Screen -->
+  <section id="loginView" class="min-h-screen flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-charcoal border border-gold/30 rounded-2xl p-7 space-y-6 shadow-2xl">
+      <div class="text-center space-y-1.5">
+        <p class="text-xs font-semibold uppercase tracking-[0.22em] text-gold">BlackSlate Transportation</p>
+        <h1 class="text-2xl font-bold text-white">Dispatch &amp; Admin Portal</h1>
+        <p class="text-xs text-gray-400">Manage bookings, fleet, flat BNA zones, promos, and SMS/email dispatch.</p>
+      </div>
+      <form id="loginForm" class="space-y-4">
+        <div class="space-y-1.5">
+          <label for="adminPassword" class="block text-xs font-medium text-gray-300">Admin Password</label>
+          <input type="password" id="adminPassword" required autocomplete="current-password" placeholder="Enter admin password" class="w-full px-4 py-3 rounded-xl bg-obsidian border border-white/15 text-white focus:outline-none focus:border-gold" />
+        </div>
+        <p id="loginError" class="hidden text-xs text-red-400 bg-red-500/10 border border-red-500/30 rounded-xl px-3 py-2"></p>
+        <button type="submit" id="loginBtn" class="w-full py-3 rounded-xl bg-gold hover:bg-gold-light text-obsidian font-semibold text-sm transition">
+          Sign In to Admin Portal
+        </button>
+      </form>
+      <div class="text-center">
+        <a href="/" class="text-xs text-gray-400 hover:text-gold transition">← Back to Public Website</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Main Admin App -->
+  <div id="adminApp" class="hidden min-h-screen flex flex-col">
+    <header class="sticky top-0 z-30 bg-obsidian/95 backdrop-blur border-b border-white/10">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+        <div class="flex items-center gap-3 min-w-0">
+          <span class="w-2.5 h-2.5 rounded-full bg-gold shrink-0"></span>
+          <div class="truncate">
+            <p class="text-xs font-semibold tracking-[0.18em] uppercase text-gold truncate">BlackSlate Admin</p>
+            <p class="text-[11px] text-gray-400">Dispatch · Rates · Fleet · Promos</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-3">
+          <a href="/" target="_blank" class="px-3 py-1.5 rounded-lg border border-white/15 text-xs text-gray-300 hover:border-gold/50 hover:text-gold transition">View Live Site</a>
+          <button id="logoutBtn" class="px-3 py-1.5 rounded-lg bg-charcoal border border-white/15 hover:border-red-400/50 text-xs text-gray-300 hover:text-red-300 transition">Sign Out</button>
+        </div>
+      </div>
+
+      <!-- Tab Bar -->
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 overflow-x-auto">
+        <nav class="flex gap-1 pb-2 text-xs font-medium" id="adminTabs">
+          <button data-tab="overview" class="tab-btn px-3.5 py-2 rounded-lg bg-gold text-obsidian font-semibold whitespace-nowrap">Overview &amp; Analytics</button>
+          <button data-tab="bookings" class="tab-btn px-3.5 py-2 rounded-lg text-gray-300 hover:bg-charcoal whitespace-nowrap">Bookings</button>
+          <button data-tab="fleet" class="tab-btn px-3.5 py-2 rounded-lg text-gray-300 hover:bg-charcoal whitespace-nowrap">Fleet</button>
+          <button data-tab="rates" class="tab-btn px-3.5 py-2 rounded-lg text-gray-300 hover:bg-charcoal whitespace-nowrap">Rates &amp; BNA Zones</button>
+          <button data-tab="vouchers" class="tab-btn px-3.5 py-2 rounded-lg text-gray-300 hover:bg-charcoal whitespace-nowrap">Vouchers &amp; Promos</button>
+          <button data-tab="settings" class="tab-btn px-3.5 py-2 rounded-lg text-gray-300 hover:bg-charcoal whitespace-nowrap">Dispatch &amp; Settings</button>
+        </nav>
+      </div>
+    </header>
+
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
+      <div id="toast" class="hidden fixed bottom-5 right-5 z-50 px-4 py-3 rounded-xl bg-charcoal border border-gold/50 text-xs text-white shadow-2xl"></div>
+
+      <!-- TAB: OVERVIEW -->
+      <section id="tab-overview" class="tab-panel space-y-6">
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="p-5 rounded-2xl bg-charcoal border border-white/10">
+            <p class="text-[11px] uppercase tracking-wider text-gray-400">Total Bookings</p>
+            <p id="kpiTotal" class="text-2xl font-bold text-white mt-1">0</p>
+          </div>
+          <div class="p-5 rounded-2xl bg-charcoal border border-amber-400/30">
+            <p class="text-[11px] uppercase tracking-wider text-amber-300">Pending Requests</p>
+            <p id="kpiPending" class="text-2xl font-bold text-amber-300 mt-1">0</p>
+          </div>
+          <div class="p-5 rounded-2xl bg-charcoal border border-gold/30">
+            <p class="text-[11px] uppercase tracking-wider text-gold">Projected Revenue</p>
+            <p id="kpiRevenue" class="text-2xl font-bold text-gold mt-1">$0.00</p>
+          </div>
+          <div class="p-5 rounded-2xl bg-charcoal border border-emerald-400/30">
+            <p class="text-[11px] uppercase tracking-wider text-emerald-300">Active Promos / Uses</p>
+            <p id="kpiVouchers" class="text-2xl font-bold text-emerald-300 mt-1">0 / 0</p>
+          </div>
+        </div>
+
+        <!-- Integration Readiness -->
+        <div class="p-5 rounded-2xl bg-charcoal border border-white/10 flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-wider text-gold">Dispatch Integrations Status</p>
+            <p class="text-xs text-gray-400 mt-0.5">Configure Worker secrets via <code class="text-gray-200">wrangler secret put</code> to move from dry-run to live delivery.</p>
+          </div>
+          <div id="integrationBadges" class="flex flex-wrap gap-2 text-xs"></div>
+        </div>
+
+        <!-- Charts -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div class="lg:col-span-8 p-5 rounded-2xl bg-charcoal border border-white/10 space-y-3">
+            <h2 class="text-sm font-semibold text-white">Bookings &amp; Estimated Revenue (Recent 14 Days)</h2>
+            <div class="h-64"><canvas id="revenueChart"></canvas></div>
+          </div>
+          <div class="lg:col-span-4 p-5 rounded-2xl bg-charcoal border border-white/10 space-y-3">
+            <h2 class="text-sm font-semibold text-white">Service Mix Breakdown</h2>
+            <div class="h-64"><canvas id="serviceChart"></canvas></div>
+          </div>
+        </div>
+
+        <!-- Recent Dispatch Logs -->
+        <div class="p-5 rounded-2xl bg-charcoal border border-white/10 space-y-3">
+          <h2 class="text-sm font-semibold text-white">Recent SMS &amp; Email Dispatch Activity</h2>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs border-collapse">
+              <thead>
+                <tr class="border-b border-white/10 text-gray-400 uppercase text-[10px]">
+                  <th class="py-2 pr-3">Time</th>
+                  <th class="py-2 pr-3">Ref</th>
+                  <th class="py-2 pr-3">Channel</th>
+                  <th class="py-2 pr-3">Recipient</th>
+                  <th class="py-2 pr-3">Status</th>
+                  <th class="py-2">Detail</th>
+                </tr>
+              </thead>
+              <tbody id="recentLogsBody" class="divide-y divide-white/10 text-gray-300"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB: BOOKINGS -->
+      <section id="tab-bookings" class="tab-panel hidden space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="bookingStatusFilter" class="px-3 py-2 rounded-xl bg-charcoal border border-white/15 text-xs text-white">
+              <option value="all">All Statuses</option>
+              <option value="pending">Pending</option>
+              <option value="confirmed">Confirmed</option>
+              <option value="completed">Completed</option>
+              <option value="cancelled">Cancelled</option>
+            </select>
+            <input type="search" id="bookingSearch" placeholder="Search ref, client, phone..." class="px-3.5 py-2 rounded-xl bg-charcoal border border-white/15 text-xs text-white w-60" />
+            <button id="refreshBookingsBtn" class="px-3.5 py-2 rounded-xl bg-gold text-obsidian text-xs font-semibold">Refresh</button>
+          </div>
+          <label class="inline-flex items-center gap-2 text-xs text-gray-300">
+            <input type="checkbox" id="notifySmsOnStatus" checked class="accent-[#C8A96A]" />
+            Send SMS update to client on Confirm/Cancel
+          </label>
+        </div>
+        <div id="bookingsList" class="space-y-3"></div>
+      </section>
+
+      <!-- TAB: FLEET -->
+      <section id="tab-fleet" class="tab-panel hidden space-y-6">
+        <div id="fleetAdminList" class="space-y-4"></div>
+        <div class="p-5 rounded-2xl bg-charcoal border border-white/10 space-y-4">
+          <h2 class="text-sm font-semibold text-gold uppercase tracking-wider">Add Vehicle to Fleet</h2>
+          <form id="addFleetForm" class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+            <input type="text" id="newFleetName" required placeholder="Vehicle Name (e.g., 2026 Cadillac Escalade ESV)" class="px-3.5 py-2.5 rounded-xl bg-obsidian border border-white/15 text-white" />
+            <input type="number" id="newFleetYear" value="2025" placeholder="Year" class="px-3.5 py-2.5 rounded-xl bg-obsidian border border-white/15 text-white" />
+            <input type="text" id="newFleetColor" value="Obsidian Black" placeholder="Color" class="px-3.5 py-2.5 rounded-xl bg-obsidian border border-white/15 text-white" />
+            <input type="number" id="newFleetPax" value="7" placeholder="Max Passengers" class="px-3.5 py-2.5 rounded-xl bg-obsidian border border-white/15 text-white" />
+            <input type="number" id="newFleetLuggage" value="6" placeholder="Max Luggage" class="px-3.5 py-2.5 rounded-xl bg-obsidian border border-white/15 text-white" />
+            <input type="text" id="newFleetImage" value="/assets/suburban-hero.jpg" placeholder="Image URL" class="px-3.5 py-2.5 rounded-xl bg-obsidian border border-white/15 text-white" />
+            <textarea id="newFleetDesc" rows="2" placeholder="Executive description..." class="sm:col-span-3 px-3.5 py-2.5 rounded-xl bg-obsidian border border-white/15 text-white"></textarea>
+            <button type="submit" class="sm:col-span-3 py-2.5 rounded-xl bg-gold hover:bg-gold-light text-obsidian font-semibold">Add Vehicle</button>
+          </form>
+        </div>
+      </section>
+
+      <!-- TAB: RATES & ZONES -->
+      <section id="tab-rates" class="tab-panel hidden grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <form id="pricingForm" class="lg:col-span-5 p-5 rounded-2xl bg-charcoal border border-white/10 space-y-4 h-fit">
+          <h2 class="text-sm font-semibold text-gold uppercase tracking-wider">Distance, Hourly &amp; Guardrail Rates</h2>
+          <div class="grid grid-cols-2 gap-3 text-xs">
+            <label class="space-y-1">
+              <span class="text-gray-400">Point-to-Point Base ($)</span>
+              <input type="number" step="0.5" id="cfgBase" class="w-full px-3 py-2.5 rounded-xl bg-obsidian border border-white/15 text-white" />
+            </label>
+            <label class="space-y-1">
+              <span class="text-gray-400">Per-Mile Rate ($)</span>
+              <input type="number" step="0.25" id="cfgMile" class="w-full px-3 py-2.5 rounded-xl bg-obsidian border border-white/15 text-white" />
+            </label>
+            <label class="space-y-1">
+              <span class="text-gray-400">Minimum Fare ($)</span>
+              <input type="number" step="1" id="cfgMinFare" class="w-full px-3 py-2.5 rounded-xl bg-obsidian border border-white/15 text-white" />
+            </label>
+            <label class="space-y-1">
+              <span class="text-gray-400">Hourly Rate ($/hr)</span>
+              <input type="number" step="1" id="cfgHourly" class="w-full px-3 py-2.5 rounded-xl bg-obsidian border border-white/15 text-white" />
+            </label>
+            <label class="space-y-1">
+              <span class="text-gray-400">Hourly Minimum (hrs)</span>
+              <input type="number" step="1" id="cfgHourlyMin" class="w-full px-3 py-2.5 rounded-xl bg-obsidian border border-white/15 text-white" />
+            </label>
+            <label class="space-y-1">
+              <span class="text-gray-400">Advance Notice (hrs)</span>
+              <input type="number" step="1" id="cfgNotice" class="w-full px-3 py-2.5 rounded-xl bg-obsidian border border-white/15 text-white" />
+            </label>
+          </div>
+          <button type="submit" class="w-full py-2.5 rounded-xl bg-gold hover:bg-gold-light text-obsidian font-semibold text-xs">Save Rates</button>
+        </form>
+
+        <div class="lg:col-span-7 space-y-4">
+          <div class="p-5 rounded-2xl bg-charcoal border border-white/10 space-y-3">
+            <h2 class="text-sm font-semibold text-gold uppercase tracking-wider">Flat BNA Airport Zones</h2>
+            <div id="zonesAdminList" class="space-y-2.5"></div>
+          </div>
+          <form id="addZoneForm" class="p-5 rounded-2xl bg-charcoal border border-white/10 grid grid-cols-1 sm:grid-cols-4 gap-3 text-xs">
+            <input type="text" id="newZoneName" required placeholder="Zone Name (e.g., Rutherford ↔ BNA)" class="sm:col-span-2 px-3 py-2.5 rounded-xl bg-obsidian border border-white/15 text-white" />
+            <input type="number" step="1" id="newZoneRate" required placeholder="Flat Rate ($)" class="px-3 py-2.5 rounded-xl bg-obsidian border border-white/15 text-white" />
+            <button type="submit" class="py-2.5 rounded-xl bg-gold hover:bg-gold-light text-obsidian font-semibold">Add Zone</button>
+          </form>
+        </div>
+      </section>
+
+      <!-- TAB: VOUCHERS -->
+      <section id="tab-vouchers" class="tab-panel hidden grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <form id="addVoucherForm" class="lg:col-span-5 p-5 rounded-2xl bg-charcoal border border-white/10 space-y-4 h-fit text-xs">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-semibold text-gold uppercase tracking-wider">Voucher / Promo Generator</h2>
+            <button type="button" id="genRandomCodeBtn" class="px-2.5 py-1 rounded-lg bg-obsidian border border-gold/40 text-gold-light text-[11px]">Generate Code</button>
+          </div>
+          <input type="text" id="vCode" required placeholder="Code (e.g., VIP15)" class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian border border-white/15 text-white uppercase font-mono" />
+          <input type="text" id="vDesc" placeholder="Description (e.g., Corporate repeat client 15% off)" class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian border border-white/15 text-white" />
+          <div class="grid grid-cols-2 gap-3">
+            <select id="vType" class="px-3 py-2.5 rounded-xl bg-obsidian border border-white/15 text-white">
+              <option value="percent">Percent (%)</option>
+              <option value="fixed">Fixed Dollar ($)</option>
+            </select>
+            <input type="number" step="0.5" id="vValue" required value="10" placeholder="Value" class="px-3 py-2.5 rounded-xl bg-obsidian border border-white/15 text-white" />
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <input type="number" step="1" id="vMinFare" value="50" placeholder="Min Fare ($)" class="px-3 py-2.5 rounded-xl bg-obsidian border border-white/15 text-white" />
+            <input type="number" step="1" id="vMaxUses" placeholder="Max Uses (blank = unlimited)" class="px-3 py-2.5 rounded-xl bg-obsidian border border-white/15 text-white" />
+          </div>
+          <button type="submit" class="w-full py-2.5 rounded-xl bg-gold hover:bg-gold-light text-obsidian font-semibold">Create Promo Code</button>
+        </form>
+
+        <div class="lg:col-span-7 p-5 rounded-2xl bg-charcoal border border-white/10 space-y-3">
+          <h2 class="text-sm font-semibold text-gold uppercase tracking-wider">Active &amp; Past Vouchers</h2>
+          <div id="vouchersAdminList" class="space-y-2.5"></div>
+        </div>
+      </section>
+
+      <!-- TAB: SETTINGS -->
+      <section id="tab-settings" class="tab-panel hidden">
+        <form id="settingsForm" class="p-6 rounded-2xl bg-charcoal border border-white/10 space-y-5 text-xs">
+          <h2 class="text-sm font-semibold text-gold uppercase tracking-wider">Dispatch Sync, Contact &amp; Executive Bio</h2>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <label class="space-y-1">
+              <span class="text-gray-400">Public Phone</span>
+              <input type="text" id="setPublicPhone" class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian border border-white/15 text-white" />
+            </label>
+            <label class="space-y-1">
+              <span class="text-gray-400">Public Email</span>
+              <input type="email" id="setPublicEmail" class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian border border-white/15 text-white" />
+            </label>
+            <label class="space-y-1">
+              <span class="text-gold-light font-medium">Calendar / Dispatch Sync Email (Private)</span>
+              <input type="email" id="setDispatchEmail" class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian border border-gold/40 text-white" />
+            </label>
+            <label class="space-y-1">
+              <span class="text-gold-light font-medium">Dispatch SMS Phone (E.164, e.g. +16154406254)</span>
+              <input type="text" id="setDispatchPhone" class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian border border-gold/40 text-white" />
+            </label>
+          </div>
+          <div class="flex flex-wrap gap-6 pt-1">
+            <label class="inline-flex items-center gap-2 text-gray-200">
+              <input type="checkbox" id="setSmsEnabled" class="accent-[#C8A96A]" />
+              <span>Enable Twilio SMS Dispatch Alerts</span>
+            </label>
+            <label class="inline-flex items-center gap-2 text-gray-200">
+              <input type="checkbox" id="setEmailEnabled" class="accent-[#C8A96A]" />
+              <span>Enable Resend Email + .ics Calendar Dispatch</span>
+            </label>
+          </div>
+          <label class="block space-y-1">
+            <span class="text-gray-400">Executive Bio (Displayed on Public Website)</span>
+            <textarea id="setBio" rows="4" class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian border border-white/15 text-white"></textarea>
+          </label>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <label class="space-y-1">
+              <span class="text-gray-400">Cancellation Policy</span>
+              <input type="text" id="setCancel" class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian border border-white/15 text-white" />
+            </label>
+            <label class="space-y-1">
+              <span class="text-gray-400">Wait-Time Policy</span>
+              <input type="text" id="setWait" class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian border border-white/15 text-white" />
+            </label>
+          </div>
+          <button type="submit" class="px-6 py-3 rounded-xl bg-gold hover:bg-gold-light text-obsidian font-semibold">Save Settings</button>
+        </form>
+      </section>
+    </main>
+  </div>
+
+  <script src="/admin.js"></script>
+</body>
+</html>
