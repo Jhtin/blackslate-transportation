@@ -1318,12 +1318,12 @@
     const pBtn = $('mapTargetPickup');
     const dBtn = $('mapTargetDropoff');
     if (target === 'pickup') {
-      pBtn.className = 'px-3 py-1.5 rounded-lg bg-gold text-obsidian font-semibold transition';
-      dBtn.className = 'px-3 py-1.5 rounded-lg text-slate-300 hover:text-white font-medium transition';
+      pBtn.className = 'px-3.5 py-1.5 rounded-lg bg-gold text-obsidian font-semibold inline-flex items-center gap-1.5 transition';
+      dBtn.className = 'px-3.5 py-1.5 rounded-lg text-slate-300 hover:text-white font-medium inline-flex items-center gap-1.5 transition';
       $('mapStatusPill').textContent = 'Tap anywhere on the map to drop your Pickup pin';
     } else {
-      dBtn.className = 'px-3 py-1.5 rounded-lg bg-emerald-400 text-obsidian font-semibold transition';
-      pBtn.className = 'px-3 py-1.5 rounded-lg text-slate-300 hover:text-white font-medium transition';
+      dBtn.className = 'px-3.5 py-1.5 rounded-lg bg-emerald-400 text-obsidian font-semibold inline-flex items-center gap-1.5 transition';
+      pBtn.className = 'px-3.5 py-1.5 rounded-lg text-slate-300 hover:text-white font-medium inline-flex items-center gap-1.5 transition';
       $('mapStatusPill').textContent = 'Tap anywhere on the map to drop your Drop-off pin';
     }
   }
@@ -1506,11 +1506,13 @@
     }, 120);
   }
 
-  // Dark / Light Map Toggle + Escape & Backdrop Close + Built-in Venue Search
+  // Dark / Light Map Icon Toggle + Escape & Backdrop Close + Built-in Venue Search
   $('toggleMapThemeBtn')?.addEventListener('click', () => {
     const wrap = $('mapCanvasWrap');
     const isDark = wrap.classList.toggle('bs-map-dark');
-    $('toggleMapThemeBtn').textContent = isDark ? 'Light Map' : 'Dark Map';
+    $('mapThemeSunIcon')?.classList.toggle('hidden', !isDark);
+    $('mapThemeMoonIcon')?.classList.toggle('hidden', isDark);
+    $('toggleMapThemeBtn').title = isDark ? 'Switch to Light Map' : 'Switch to Dark Map';
   });
 
   $('mapModal')?.addEventListener('click', (e) => {

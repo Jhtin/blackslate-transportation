@@ -87,6 +87,7 @@
 4. **No Copy Redundancy or Form Overload:** Keep the booking form as a calm **2-step guided wizard** with a single **3-way tab switch** (`BNA Airport` · `Point-to-Point` · `Hourly`) — do not stack separate service + pricing + preset button grids.
 5. **Responsive Standard:** Maintain zero horizontal overflow (`scrollWidth <= innerWidth`) across Mobile (`375px`), Tablet (`768px`), and Desktop (`1440px+`), with `>= 44px` touch targets and working mobile navigation drawer (`#mobileMenuBtn`).
 6. **Out-of-Scope Tracking Rule:** Whenever a feature or custom asset is added beyond the signed Phase 1 proposal (`Ref 0F80FC91`), **always log it in `OUT_OF_SCOPE_LOG.md`** (with date, commit, scope delta, and billing/upgrade status) before pushing.
+7. **Executive Icon Language Rule:** Prefer crisp Lucide-style stroke icons (`1.8`–`2` stroke-width with `title`/`aria-label`) over text-heavy utility buttons (e.g., Dark/Light map toggle, GPS locate, Clear/Reset, Close, Refresh) to preserve a minimal, executive UI.
 
 ---
 
