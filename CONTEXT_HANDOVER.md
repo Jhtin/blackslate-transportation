@@ -1,9 +1,39 @@
 # BlackSlate Transportation — Context & Turnover Notes
 
-**Last Updated:** December 15, 2026  
+**Last Updated:** December 16, 2026  
 **Repository:** https://github.com/Jhtin/blackslate-transportation (`main`)  
 **Local Directory:** `C:\Users\Jtin\.gemini\antigravity\scratch\blackslate-transportation`  
 **Prepared by:** Built by Jstin.
+
+---
+
+## 0. Quick-Start on Another Device (Morning Resume)
+
+```powershell
+# 1. Clone (first time) or pull latest main
+git clone https://github.com/Jhtin/blackslate-transportation.git
+cd blackslate-transportation
+git pull origin main
+
+# 2. Install dependencies
+npm.cmd install
+
+# 3. Create local dev secrets file (.dev.vars — gitignored)
+@"
+ADMIN_PASSWORD=blackslate-admin-2026
+SESSION_SECRET=local-dev-session-secret-change-in-prod
+"@ | Out-File -Encoding utf8 .dev.vars
+
+# 4. Apply all 3 local D1 migrations & start local server
+npm.cmd run db:migrate:local
+npx.cmd wrangler dev --port 8787 --local
+```
+
+**Local URLs once running:**
+- Public Customer Site: `http://127.0.0.1:8787/`
+- Admin Portal: `http://127.0.0.1:8787/admin` (Password: `blackslate-admin-2026`)
+- Rider Status Lookup: `http://127.0.0.1:8787/track`
+- Business Card Preview: `http://127.0.0.1:8787/business-card`
 
 ---
 
@@ -23,7 +53,7 @@
   - **Public Phone:** `(615) 440-6254`
   - **Public Email:** `BlackSlate615@icloud.com`
   - **Private Calendar / Dispatch Sync Email:** `06auxin-filters@icloud.com` *(private — never expose in public API responses)*
-  - **Dispatch SMS Phone:** `+16154406254` (**SMS Activated**; note that under Essential Hosting, Twilio SMS usage & A2P 10DLC registration fees are billed separately at provider cost)
+  - **Dispatch SMS Phone:** `+16154406254` (**SMS Activated**; under Essential Hosting, Twilio SMS usage & A2P 10DLC registration fees are billed separately at provider cost)
 
 ---
 
@@ -31,114 +61,82 @@
 
 ### Tech Stack
 - **Runtime:** Cloudflare Workers (TypeScript, `compatibility_date: "2026-12-15"`, Workers Logs + Traces enabled)
-- **Database:** Cloudflare D1 (`DB` binding, database name `blackslate-db`, migrations in `migrations/0001_init.sql`)
-- **Static Assets:** Cloudflare Workers Assets (`./public` bound to `ASSETS`)
-- **Email & Calendar Dispatch:** Resend REST API (`POST https://api.resend.com/emails`) with auto-generated RFC 5545 `.ics` attachment + downloadable `/api/bookings/:ref/ics`
-- **SMS Dispatch:** Twilio REST API (`POST https://api.twilio.com/2010-04-01/Accounts/{SID}/Messages.json`) for driver dispatch alerts, rider confirmations, and optional Admin status-change alerts
+- **Database:** Cloudflare D1 (`DB` binding, `blackslate-db`, migrations `0001_init.sql`, `0002_gps_pins.sql`, `0003_blackout_dates.sql`)
+- **Static Assets:** Cloudflare Workers Assets (`./public` bound to `ASSETS`) + PWA manifest (`public/manifest.json`)
+- **Email & Calendar Dispatch:** Resend REST API with auto-generated RFC 5545 `.ics` attachment + `/api/bookings/:ref/ics` + printable corporate PDF receipt `/api/bookings/:ref/receipt`
+- **SMS Dispatch:** Twilio REST API for driver dispatch alerts, rider confirmations, and optional Admin Confirm/Cancel alerts + native `sms:` quick-text buttons (`En Route`, `Arrived`)
+- **Maps, Autocomplete & Routing (\$0/mo):** Keyless Leaflet + OpenStreetMap tiles (CSS dark theme) + Photon Nashville-biased autocomplete + Nominatim geocoding + OSRM real road mileage & drive-time routing
 - **Analytics:** Chart.js 4 in `/admin` (14-day revenue bar chart + service-mix doughnut chart)
 
 ### Project File Map
 - `wrangler.jsonc` — Worker config, D1 binding, static assets, observability logs & traces
-- `migrations/0001_init.sql` — Full D1 schema + pre-seeded settings, rates, 4 BNA flat zones, 2025 Suburban, and sample voucher `BLACKSLATE10`
-- `src/index.ts` — Public API (`/api/config`, `/api/estimate`, `/api/distance`, `/api/bookings`, `/api/bookings/:ref/ics`), Admin Auth (`/api/admin/login`, `/logout`, `/me`), and Protected Admin CRUD (`/api/admin/overview`, `/bookings`, `/fleet`, `/pricing`, `/zones`, `/vouchers`, `/settings`, `/dispatch-logs`)
+- `migrations/`:
+  - `0001_init.sql` — Core schema + pre-seeded settings, pricing, 4 BNA flat zones, 2025 Suburban, `BLACKSLATE10` voucher
+  - `0002_gps_pins.sql` — `pickup_lat`, `pickup_lng`, `dropoff_lat`, `dropoff_lng` on `bookings`
+  - `0003_blackout_dates.sql` — `blackout_slots` table for unavailable chauffeur windows
+- `src/index.ts` — Public API (`/api/config`, `/api/availability`, `/api/estimate`, `/api/distance`, `/api/bookings`, `/api/bookings/:ref/ics`, `/api/bookings/:ref/receipt`, `/api/bookings/lookup`, `/api/contact.vcf`), Admin Auth (`/api/admin/login`, `/logout`, `/me`), and Protected Admin CRUD (`/api/admin/overview`, `/bookings`, `/bookings/export.csv`, `/blackouts`, `/fleet`, `/pricing`, `/zones`, `/vouchers`, `/settings`, `/dispatch-logs`)
 - `src/types.ts` — Typed DB/API interfaces (`export type AppEnv = Env;` backed by `worker-configuration.d.ts`)
 - `src/lib/auth.ts` — Timing-safe SHA-256 password verification + HMAC-SHA256 signed HttpOnly session cookie
-- `src/lib/pricing.ts` — Server-side fare engine, 2-hour advance-notice guardrail, promo validation, `crypto.getRandomValues()` booking ref generator
-- `src/lib/ics.ts` — RFC 5545 `.ics` calendar invite builder with 30-min VALARM reminder
-- `src/lib/dispatch.ts` — Resend & Twilio adapters with automatic dry-run fallback and `dispatch_logs` audit persistence
-- `public/index.html` & `public/app.js` — Responsive public website (full-screen studio Suburban hero, floating quick-booking bar, mobile nav drawer, 3-step How It Works, interactive Policy Accordion + Post-Booking Dispatch Card, interactive Exterior/Interior Fleet Gallery, clickable BNA Flat-Rate Pills, calm 2-step guided booking wizard, 12-city 6-hour radius grid, Executive Bio, footer)
-- `public/admin.html` & `public/admin.js` — Self-service Admin Portal (`/admin`)
-- `public/assets/`:
-  - `logo.png` — Official BlackSlate compass monogram (transparent PNG, `910×908`, no background)
-  - `suburban-studio-profile.jpg` — Full-screen Hero studio halo side profile
-  - `suburban-hero.jpg` — Fleet Gallery exterior (downtown Nashville twilight)
-  - `suburban-interior.jpg` — Fleet Gallery executive leather cabin interior
-  - `suburban-bna-curbside.jpg` — BNA Airport Rates showcase (twilight arrivals canopy)
+- `src/lib/pricing.ts` — Server-side fare engine, 2-hour notice guardrail, Nashville 6-hr radius (`420` air mi / `480` road mi) & BNA flat-zone (`75` mi) geofence, promo validation, cryptographic booking ref generator
+- `src/lib/availability.ts` — Fleet-aware sweep-line double-booking guard (confirmed bookings + 30-min turnaround buffer + manual blackouts vs active fleet count) + zero-PII anonymous busy slots
+- `src/lib/ics.ts` — RFC 5545 `.ics` calendar invite builder with 30-min VALARM reminder + GPS links
+- `src/lib/receipt.ts` — Branded Corporate Printable / PDF Trip Receipt HTML renderer
+- `src/lib/dispatch.ts` — Resend & Twilio adapters with dry-run fallback and `dispatch_logs` persistence
+- `public/bs-ui.css` & `public/bs-ui.js` — **Shared BlackSlate Executive UI Design System** (sculptural dark elevation shadows, recessed inputs, hairline dark scrollbars, `.btn-gold-sheen`, pure-CSS Compass loader, Obsidian & Gold custom dropdowns `BlackSlateUI.enhanceSelects()`, rolling counters `BlackSlateUI.animateNumber()`)
+- `public/index.html` & `public/app.js` — All-Obsidian Midnight public customer website (full-screen VIP Nashville skyline hero with seamless bottom fade, Hero Quick-Booking Bar, horizontal mobile Experience swipe strip, collapsed Policy Accordion + Why BlackSlate, interactive Suburban Exterior/Interior gallery, clickable BNA flat-rate pills, calm 2-step booking wizard with Round-Trip, Executive Assistant mode, auto-appearing multi-vehicle selector, Hourly drive-time guardrail, Concierge 24-Hr Timeline & Frameless Ledger Date-Time modal, Dark Executive Pin-on-Map modal, compact 2-col Regional Destinations, About Bio, collapsible FAQ, and context-aware sticky mobile concierge bottom bar)
+- `public/admin.html` & `public/admin.js` — Executive Admin Portal (`/admin`) with desktop sidebar, iOS-style mobile 5-tab fixed bottom bar + `More` sheet, Next Upcoming Pickup card, Dispatch Calendar + Blackout blocker, `+ New Phone Booking` modal, CSV export, and shared Obsidian dropdowns
+- `public/track.html` — Self-service Rider Status Lookup (`/track`)
+- `public/business-card.html` — Print-ready 3.5"×2" Front & Back Business Card with live Direct Booking QR code (`/business-card`)
+- `deliverables/PHASE1_BRAND_DELIVERABLES.md` — 3 Executive Bio options, `.com` domain ideas, and ready-to-send client review message
+- `OUT_OF_SCOPE_LOG.md` — Living log of all 13 complimentary value-add upgrades & future paid upsell roadmap
+- `public/assets/` — `logo.png` (transparent compass monogram), `vip-skyline-hero.jpg` (active full-screen hero), `suburban-studio-profile.jpg`, `suburban-hero.jpg`, `suburban-interior.jpg`, `suburban-bna-curbside.jpg`
 
 ---
 
 ## 3. Website Rules & Guardrails (Must Maintain)
 
 ### Business & Pricing Rules
-1. **Point-to-Point:** `$25.00` base + `$3.00/mile` (`$50.00` minimum fare).
-2. **Hourly Charter:** `$65.00/hour` (2-hour minimum).
+1. **Point-to-Point:** `$25.00` base + `$3.00/mile` (`$50.00` minimum fare), auto-synced via OSRM road mileage on tab switch or pin placement; capped at `480` road miles (`420` air miles from Nashville).
+2. **Hourly Charter:** `$65.00/hour` (2-hour minimum); enforces **Hourly Drive-Time Minimum Guardrail** (auto-upgrades duration if OSRM drive time exceeds selected hours; blocks >12 hrs online).
 3. **Flat BNA Airport Zones (Both Ways):**
    - Gaylord Opryland ↔ BNA: `$40`
    - Davidson County ↔ BNA: `$60`
    - Sumner County ↔ BNA: `$85`
    - Williamson County ↔ BNA: `$85`
-4. **2-Hour Advance Notice Guardrail:** Enforced on both client (`public/app.js`) and server (`src/lib/pricing.ts`). Direct urgent riders to `(615) 440-6254`.
-5. **Phase 1 Payment Policy:** Request & Pay Later / In-Person only — **no deposit or Stripe checkout** in Phase 1 (Stripe is an optional $150 Phase 2 add-on).
-6. **Cancellation & Wait Time:** Free cancellation up to 24 hours prior; 15 minutes complimentary wait time (45 minutes for BNA airport pickups).
-7. **Airport Pickup Style:** Always offer both **Curbside** and **Meet & Greet** (client choice).
+   - Includes BNA address lock + automatic county-mismatch zone upgrade.
+4. **2-Hour Advance Notice & Fleet-Aware Double-Booking Guard:** Enforced on both client (`public/app.js`) and server (`src/lib/pricing.ts`, `src/lib/availability.ts`, `HTTP 409`). Only `confirmed` bookings & manual blackouts block slots; scales automatically with `fleet.length`.
+5. **Phase 1 Payment Policy:** Request & Pay Later / In-Person only — **no deposit or Stripe checkout** in Phase 1.
+6. **Cancellation & Wait Time:** Free cancellation up to 24 hours prior; 15 min complimentary wait (45 min for BNA airport pickups).
+7. **Airport Pickup Style:** Client choice of **Curbside** or **Meet & Greet**.
 
 ### Security & Engineering Rules
-1. **Never leak private dispatch contacts:** `GET /api/config` must continue using `sanitizePublicSettings()` so `dispatch_email` (`06auxin-filters@icloud.com`) and `dispatch_phone` stay private.
+1. **Never leak private dispatch contacts or rider PII:** `GET /api/config` uses `sanitizePublicSettings()`, and `GET /api/availability` returns only anonymous `{ start_datetime, end_datetime, kind }`.
 2. **Never commit secrets:** Keep `.dev.vars`, `.wrangler/`, and `node_modules/` in `.gitignore`. Use `wrangler secret put` in production.
-3. **Keep Cloudflare Worker bindings & types synced:** After editing `wrangler.jsonc`, always run `npx.cmd wrangler types` and `npm.cmd run typecheck`. Never hand-write a duplicate `Env` interface.
-4. **Keep observability enabled:** Maintain `observability.enabled: true` and `observability.traces.enabled: true` in `wrangler.jsonc`.
-5. **Cryptographic randomness & timing-safe auth:** Always use Web Crypto (`crypto.getRandomValues` / `crypto.subtle`) — never `Math.random()` or plain `===` string comparison on secrets.
-6. **Windows PowerShell CLI rule:** On this host, PowerShell execution policy blocks `npm.ps1`/`npx.ps1`; always invoke `npm.cmd` and `npx.cmd`.
+3. **Cloudflare Worker hygiene:** Maintain `observability.enabled: true` and `observability.traces.enabled: true` in `wrangler.jsonc`; run `npx.cmd wrangler types` and `npx.cmd tsc --noEmit` after config or Worker changes.
+4. **Windows PowerShell CLI rule:** Always invoke `npm.cmd` and `npx.cmd` on Windows hosts where `.ps1` execution policy blocks `npm`/`npx`.
 
-### Brand & UX Rules
-1. **Palette:** Obsidian (`#0B0F17`), Deep Navy (`#101827`), Crisp White (`#FFFFFF`), Ice Slate (`#F4F6FA`), and Champagne Gold (`#C8A96A` / `#A68646`).
-2. **Logo Treatment:** Always render `logo.png` cleanly with **no white box or circle background** (use subtle light drop-shadow on dark obsidian surfaces).
-3. **No Image Redundancy:** Keep each section's 2025 Suburban visual distinct (Hero studio profile vs. Fleet Exterior/Interior switcher vs. BNA Curbside canopy).
-4. **No Copy Redundancy or Form Overload:** Keep the booking form as a calm **2-step guided wizard** with a single **3-way tab switch** (`BNA Airport` · `Point-to-Point` · `Hourly`) — do not stack separate service + pricing + preset button grids.
-5. **Responsive Standard:** Maintain zero horizontal overflow (`scrollWidth <= innerWidth`) across Mobile (`375px`), Tablet (`768px`), and Desktop (`1440px+`), with `>= 44px` touch targets and working mobile navigation drawer (`#mobileMenuBtn`).
-6. **Out-of-Scope Tracking Rule:** Whenever a feature or custom asset is added beyond the signed Phase 1 proposal (`Ref 0F80FC91`), **always log it in `OUT_OF_SCOPE_LOG.md`** (with date, commit, scope delta, and billing/upgrade status) before pushing.
-7. **Executive Icon Language Rule:** Prefer crisp Lucide-style stroke icons (`1.8`–`2` stroke-width with `title`/`aria-label`) over text-heavy utility buttons (e.g., Dark/Light map toggle, GPS locate, Clear/Reset, Close, Refresh) to preserve a minimal, executive UI.
+### Brand & UX Rules (Finalized Preferences)
+1. **Unified Palette — All-Obsidian Midnight & Brushed Gold:** Base Obsidian (`#090B10`), Midnight Slate (`#0D1119`), Graphite (`#11151E`), Ivory/White text, and Brushed Gold (`#C8A96A` / `#E3CC9A`). No Light/Dark toggle.
+2. **Shadows & Motion Preferences:** Keep sculptural dark elevation shadows (`.bs-elev-card`, `.bs-elev-luxe`, `.bs-elev-pill`), seamless hero opacity fade (never downward `translate3d` parallax that clips sections below), staggered reveals, rolling fare/KPI counters, and `.btn-gold-sheen`. **Do NOT re-add mouse-reactive gold spotlight** (removed per user preference).
+3. **Custom Executive Controls:** All `<select>` dropdowns use `BlackSlateUI.enhanceSelects()` (Obsidian & Gold menus); Date & Time uses the Concierge 24-Hr Timeline + Frameless Hairline Ledger modal (`Morning`, `Afternoon`, `Evening`, `Overnight`) with disabled grayed-out booked slots.
+4. **Executive Icon Language:** Prefer crisp Lucide-style stroke icons (`1.8`–`2` stroke-width with `title`/`aria-label`) over text-heavy utility buttons.
+5. **Concise Copy & Mobile Rhythm:** Keep copy scannable (collapsed Policies & FAQ by default, 4-tile Fleet specs, horizontal mobile Experience swipe strip, 2-col mobile Regional/Services grids, sticky mobile bottom bars & bottom-sheet modals).
+6. **Out-of-Scope Tracking:** Always log any new feature beyond Phase 1 (`Ref 0F80FC91`) in `OUT_OF_SCOPE_LOG.md`.
 
 ---
 
-## 4. Recommended Agent Skills & Rules for Future Sessions
+## 4. Production Launch & Remaining Phase 1 Checklist
 
-When continuing work on this repository in Antigravity, load and follow these skills/rules as needed:
+### Deployment Steps (Ready When Kyle Approves Mockup)
+1. `npx.cmd wrangler d1 create blackslate-db` → paste `database_id` into `wrangler.jsonc`
+2. `npm.cmd run db:migrate:remote`
+3. Set production secrets via `npx.cmd wrangler secret put`: `ADMIN_PASSWORD`, `SESSION_SECRET`, `RESEND_API_KEY`, `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM_NUMBER` (optional: `TWILIO_MESSAGING_SERVICE_SID`, `GOOGLE_MAPS_API_KEY`)
+4. Update `APP_URL` and `RESEND_FROM_EMAIL` in `wrangler.jsonc` once Kyle's `.com` domain is registered & verified in Resend
+5. `npm.cmd run deploy`
 
-| Skill / Rule | When to Use |
-|---|---|
-| `cloudflare/rules/workers.md` *(Rule)* | Always active when editing Worker code or `wrangler.jsonc` (compatibility dates, observability logs+traces, `wrangler types`). |
-| `workers-best-practices` | Reviewing or extending `src/` Workers code, bindings, security, and error handling. |
-| `wrangler` | Running local dev, creating/migrating D1 databases, managing secrets, and deploying to Cloudflare. |
-| `workers-development` | Inspecting local D1 data, traces, and logs via Wrangler Local Explorer. |
-| `cloudflare-app-bootstrap` | Connecting remote D1, setting production secrets, and verifying live production requests. |
-| `web-perf` | Auditing Core Web Vitals, image sizing, and Lighthouse scores before final launch. |
-| `a11y-debugging` / `chrome-devtools` | Running accessibility checks, focus/keyboard audits, and responsive verification. |
-
----
-
-## 5. Production Launch & Remaining Phase 1 Checklist
-
-### Deployment Steps
-1. Create remote D1 database and update `database_id` in `wrangler.jsonc`:
-   ```powershell
-   npx.cmd wrangler d1 create blackslate-db
-   ```
-2. Apply remote schema migration:
-   ```powershell
-   npm.cmd run db:migrate:remote
-   ```
-3. Set production secrets:
-   ```powershell
-   npx.cmd wrangler secret put ADMIN_PASSWORD
-   npx.cmd wrangler secret put SESSION_SECRET
-   npx.cmd wrangler secret put RESEND_API_KEY
-   npx.cmd wrangler secret put TWILIO_ACCOUNT_SID
-   npx.cmd wrangler secret put TWILIO_AUTH_TOKEN
-   npx.cmd wrangler secret put TWILIO_FROM_NUMBER
-   # Optional:
-   npx.cmd wrangler secret put TWILIO_MESSAGING_SERVICE_SID
-   npx.cmd wrangler secret put GOOGLE_MAPS_API_KEY
-   ```
-4. Update `APP_URL` and `RESEND_FROM_EMAIL` in `wrangler.jsonc` once Kyle's `.com` domain is registered and verified in Resend.
-5. Deploy:
-   ```powershell
-   npm.cmd run deploy
-   ```
-
-### Pending Client & Phase 1 Deliverables
-- [ ] **Domain Selection & Registration:** Propose `.com` domain options to Kyle and register selected domain ($20/yr).
-- [ ] **Twilio A2P 10DLC Registration:** Submit US 10DLC brand & campaign registration for production SMS (allow ~1–2 weeks carrier approval).
-- [ ] **Executive Bio Approval:** Review/approve the draft bio currently seeded in `site_settings.executive_bio` (editable anytime in `/admin`).
-- [ ] **Business Card Refresh:** Deliver refreshed print-ready business card layout with website URL, direct booking QR code, official compass logo, and updated contact details.
-- [ ] **Fleet Luggage Confirmation:** Confirm max luggage count for the 2025 Suburban with Kyle (currently seeded as `6`, editable in `/admin`).
+### Client Approval & Launch Items
+- [x] **Mockup UI/UX Finalized:** Customer site (`/`), Admin Portal (`/admin`), Rider Lookup (`/track`), and Business Card (`/business-card`) ready for Kyle's review
+- [x] **Brand Deliverables Drafted:** 3 Executive Bio options + `.com` domain shortlist ready in `deliverables/PHASE1_BRAND_DELIVERABLES.md`
+- [ ] **Client Mockup Review:** Send mockup & review message to Kyle for bio, domain, luggage count, and design sign-off
+- [ ] **Domain Registration & Production Deploy:** Register Kyle's chosen `.com` ($20/yr), deploy Cloudflare Worker + remote D1, verify Resend DNS
+- [ ] **Twilio A2P 10DLC Registration:** Submit US 10DLC brand & campaign registration for live SMS delivery
