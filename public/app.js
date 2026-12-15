@@ -58,15 +58,54 @@
     );
   }
 
-  function setDefaultPickupTime(minHours) {
-    const minDate = new Date(Date.now() + (minHours * 60 + 15) * 60 * 1000);
-    const mins = minDate.getMinutes();
-    minDate.setMinutes(Math.ceil(mins / 15) * 15, 0, 0);
-    const input = $('pickupDatetime');
-    input.min = toLocalDatetimeInputValue(new Date(Date.now() + minHours * 60 * 60 * 1000));
-    if (!input.value) {
-      input.value = toLocalDatetimeInputValue(minDate);
+  function formatDatetimeDisplay(val) {
+    if (!val) return '';
+    const d = new Date(val);
+    if (Number.isNaN(d.getTime())) return '';
+    const datePart = d.toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' });
+    const timePart = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    return `${datePart} · ${timePart}`;
+  }
+
+  function syncDatetimeDisplays() {
+    const pVal = $('pickupDatetime')?.value || '';
+    const pDisp = $('pickupDatetimeDisplay');
+    if (pDisp) pDisp.textContent = pVal ? formatDatetimeDisplay(pVal) : 'Select date & time';
+
+    const rVal = $('returnDatetime')?.value || '';
+    const rDisp = $('returnDatetimeDisplay');
+    if (rDisp) rDisp.textContent = rVal ? formatDatetimeDisplay(rVal) : 'Select return date & time';
+  }
+
+  function findNextOpenSlot(startDate, durMs, maxDays = 14) {
+    const d = new Date(startDate.getTime());
+    const mins = d.getMinutes();
+    if (mins === 0) {
+      d.setSeconds(0, 0);
+    } else if (mins <= 30) {
+      d.setMinutes(30, 0, 0);
+    } else {
+      d.setHours(d.getHours() + 1, 0, 0, 0);
     }
+    const maxSlots = maxDays * 48;
+    for (let i = 0; i < maxSlots; i++) {
+      const candidateMs = d.getTime();
+      if (!findBusyConflict(candidateMs, durMs)) {
+        return d;
+      }
+      d.setMinutes(d.getMinutes() + 30);
+    }
+    return d;
+  }
+
+  function setDefaultPickupTime(minHours) {
+    const baseMin = new Date(Date.now() + (minHours * 60 + 15) * 60 * 1000);
+    const input = $('pickupDatetime');
+    if (!input.value) {
+      const firstOpen = findNextOpenSlot(baseMin, getEstimatedTripDurationMs());
+      input.value = toLocalDatetimeInputValue(firstOpen);
+    }
+    syncDatetimeDisplays();
   }
 
   function getEstimatedTripDurationMs() {
@@ -324,7 +363,7 @@
         panel.classList.add('ring-2', 'ring-gold');
         setTimeout(() => panel.classList.remove('ring-2', 'ring-gold'), 1200);
       }
-      $('pickupDatetime')?.focus();
+      $('pickupDatetimeBtn')?.focus();
       return false;
     }
     if ($('roundTripCheck')?.checked && state.pricingMode !== 'hourly') {
@@ -1098,8 +1137,9 @@
     if (checked && !$('returnDatetime').value && $('pickupDatetime').value) {
       const out = new Date($('pickupDatetime').value);
       if (!Number.isNaN(out.getTime())) {
-        const ret = new Date(out.getTime() + 24 * 60 * 60 * 1000);
+        const ret = findNextOpenSlot(new Date(out.getTime() + 24 * 60 * 60 * 1000), getEstimatedTripDurationMs());
         $('returnDatetime').value = toLocalDatetimeInputValue(ret);
+        syncDatetimeDisplays();
       }
     }
     refreshEstimate();
@@ -1837,6 +1877,263 @@
       },
       () => alert('Could not access GPS location. Tap directly on the map instead.')
     );
+  });
+
+  // =========================================================================
+  // EXECUTIVE DATE & TIME PICKER MODAL (Disables Past & Booked Dates/Times)
+  // =========================================================================
+  const dtState = {
+    target: 'pickup', // 'pickup' | 'return'
+    viewYear: new Date().getFullYear(),
+    viewMonth: new Date().getMonth(),
+    selectedDate: null, // Date (local midnight)
+    selectedSlotIso: null, // 'YYYY-MM-DDTHH:MM'
+  };
+
+  function getDtMinAllowedMs(target) {
+    const minHours = state.config?.pricing?.min_advance_notice_hours ?? 2;
+    const noticeMin = Date.now() + minHours * 60 * 60 * 1000 - 2 * 60 * 1000;
+    if (target === 'return') {
+      const outVal = $('pickupDatetime')?.value;
+      const outMs = outVal ? new Date(outVal).getTime() : Number.NaN;
+      if (Number.isFinite(outMs)) {
+        return Math.max(noticeMin, outMs + 60 * 60 * 1000);
+      }
+    }
+    return noticeMin;
+  }
+
+  function getDayAvailabilitySummary(year, month, day, minAllowedMs, durMs) {
+    let openCount = 0;
+    let bookedCount = 0;
+    for (let idx = 0; idx < 48; idx++) {
+      const h = Math.floor(idx / 2);
+      const m = (idx % 2) * 30;
+      const slotMs = new Date(year, month, day, h, m, 0, 0).getTime();
+      if (slotMs < minAllowedMs) continue;
+      if (findBusyConflict(slotMs, durMs)) {
+        bookedCount++;
+      } else {
+        openCount++;
+      }
+    }
+    return { openCount, bookedCount };
+  }
+
+  function renderDtCalendar() {
+    const grid = $('dtCalGrid');
+    const monthLabel = $('dtCalMonthLabel');
+    if (!grid || !monthLabel) return;
+
+    const { viewYear, viewMonth, selectedDate, target } = dtState;
+    const firstOfMonth = new Date(viewYear, viewMonth, 1);
+    monthLabel.textContent = firstOfMonth.toLocaleDateString([], { month: 'long', year: 'numeric' });
+
+    const startDow = firstOfMonth.getDay();
+    const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+    const minAllowedMs = getDtMinAllowedMs(target);
+    const durMs = getEstimatedTripDurationMs();
+    const today = new Date();
+    const todayStr = `${today.getFullYear()}-${today.getMonth()}-${today.getDate()}`;
+    const selStr = selectedDate
+      ? `${selectedDate.getFullYear()}-${selectedDate.getMonth()}-${selectedDate.getDate()}`
+      : '';
+
+    let html = '';
+    for (let i = 0; i < startDow; i++) {
+      html += '<div></div>';
+    }
+
+    for (let day = 1; day <= daysInMonth; day++) {
+      const { openCount, bookedCount } = getDayAvailabilitySummary(viewYear, viewMonth, day, minAllowedMs, durMs);
+      const dayKey = `${viewYear}-${viewMonth}-${day}`;
+      const isSelected = dayKey === selStr;
+      const isToday = dayKey === todayStr;
+      const isDisabled = openCount === 0;
+
+      if (isDisabled) {
+        html += `<button type="button" disabled title="${bookedCount > 0 ? 'Fully booked' : 'Unavailable'}" class="h-10 rounded-xl bg-white/[0.02] text-slate-600/60 text-xs font-medium line-through cursor-not-allowed flex flex-col items-center justify-center">${day}</button>`;
+      } else {
+        const cls = isSelected
+          ? 'bg-gold text-obsidian font-bold shadow-md shadow-gold/25 border border-gold'
+          : isToday
+          ? 'bg-white/[0.08] text-gold-light font-semibold border border-gold/40 hover:bg-gold/20'
+          : 'bg-white/[0.04] text-slate-200 hover:bg-gold/20 hover:text-white border border-transparent hover:border-gold/40';
+        const dot = bookedCount > 0
+          ? `<span class="w-1 h-1 rounded-full mt-0.5 ${isSelected ? 'bg-obsidian/70' : 'bg-gold/80'}"></span>`
+          : '';
+        html += `<button type="button" data-dt-day="${day}" class="dt-day-btn h-10 rounded-xl text-xs transition flex flex-col items-center justify-center ${cls}"><span>${day}</span>${dot}</button>`;
+      }
+    }
+
+    grid.innerHTML = html;
+    grid.querySelectorAll('.dt-day-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const d = Number(btn.dataset.dtDay);
+        dtState.selectedDate = new Date(dtState.viewYear, dtState.viewMonth, d, 0, 0, 0, 0);
+        dtState.selectedSlotIso = null;
+        renderDtCalendar();
+        renderDtTimeSlots();
+      });
+    });
+  }
+
+  function renderDtTimeSlots() {
+    const grid = $('dtTimeSlotsGrid');
+    const dateLabel = $('dtSelectedDateLabel');
+    const confirmBtn = $('confirmDtPickerBtn');
+    if (!grid || !dtState.selectedDate) return;
+
+    const d = dtState.selectedDate;
+    const minAllowedMs = getDtMinAllowedMs(dtState.target);
+    const durMs = getEstimatedTripDurationMs();
+
+    if (dateLabel) {
+      dateLabel.textContent = d.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' });
+    }
+
+    let firstOpenIso = null;
+    let html = '';
+
+    for (let idx = 0; idx < 48; idx++) {
+      const h = Math.floor(idx / 2);
+      const m = (idx % 2) * 30;
+      const slotDate = new Date(d.getFullYear(), d.getMonth(), d.getDate(), h, m, 0, 0);
+      const slotMs = slotDate.getTime();
+      const iso = toLocalDatetimeInputValue(slotDate);
+      const label = slotDate.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+
+      const isTooSoon = slotMs < minAllowedMs;
+      const conflict = isTooSoon ? null : findBusyConflict(slotMs, durMs);
+      const isDisabled = isTooSoon || Boolean(conflict);
+
+      if (!isDisabled && !firstOpenIso) firstOpenIso = iso;
+
+      const isSelected = !isDisabled && dtState.selectedSlotIso === iso;
+      if (isDisabled) {
+        const tip = isTooSoon
+          ? 'Minimum notice required'
+          : conflict.kind === 'blackout'
+          ? 'Unavailable'
+          : 'Already reserved';
+        html += `<button type="button" disabled title="${tip}" class="py-2 px-1.5 rounded-xl bg-white/[0.025] border border-white/5 text-slate-600 text-[11px] font-medium tabular-nums line-through cursor-not-allowed">${label}</button>`;
+      } else {
+        const cls = isSelected
+          ? 'bg-gold text-obsidian font-bold border-gold shadow-md shadow-gold/25'
+          : 'bg-white/[0.07] hover:bg-gold/20 hover:border-gold/60 text-white border-white/15 font-medium';
+        html += `<button type="button" data-dt-slot="${iso}" class="dt-slot-btn py-2 px-1.5 rounded-xl border text-[11px] tabular-nums transition ${cls}">${label}</button>`;
+      }
+    }
+
+    // Auto-select first open slot on the chosen date if nothing valid is selected
+    if (!dtState.selectedSlotIso && firstOpenIso) {
+      dtState.selectedSlotIso = firstOpenIso;
+      return renderDtTimeSlots();
+    }
+
+    grid.innerHTML = html;
+    if (confirmBtn) confirmBtn.disabled = !dtState.selectedSlotIso;
+
+    grid.querySelectorAll('.dt-slot-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        dtState.selectedSlotIso = btn.dataset.dtSlot;
+        renderDtTimeSlots();
+      });
+    });
+
+    const activeEl = grid.querySelector(`[data-dt-slot="${dtState.selectedSlotIso}"]`);
+    if (activeEl) {
+      activeEl.scrollIntoView({ block: 'nearest' });
+    }
+  }
+
+  async function openDtPicker(target) {
+    dtState.target = target === 'return' ? 'return' : 'pickup';
+    const titleEl = $('dtPickerTitle');
+    if (titleEl) {
+      titleEl.textContent = dtState.target === 'return' ? 'Select Return Date & Time' : 'Select Pickup Date & Time';
+    }
+
+    const inputEl = $(dtState.target === 'return' ? 'returnDatetime' : 'pickupDatetime');
+    const curVal = inputEl?.value || '';
+    const minAllowedMs = getDtMinAllowedMs(dtState.target);
+    const durMs = getEstimatedTripDurationMs();
+
+    let initDate = curVal ? new Date(curVal) : null;
+    if (!initDate || Number.isNaN(initDate.getTime()) || initDate.getTime() < minAllowedMs) {
+      initDate = findNextOpenSlot(new Date(minAllowedMs + 15 * 60 * 1000), durMs);
+    }
+
+    dtState.viewYear = initDate.getFullYear();
+    dtState.viewMonth = initDate.getMonth();
+    dtState.selectedDate = new Date(initDate.getFullYear(), initDate.getMonth(), initDate.getDate(), 0, 0, 0, 0);
+    // Snap to 30-min slot if exact value isn't already on :00 or :30
+    const snapped = new Date(initDate.getTime());
+    snapped.setMinutes(snapped.getMinutes() < 30 ? 0 : 30, 0, 0);
+    const snappedMs = snapped.getTime();
+    dtState.selectedSlotIso =
+      snappedMs >= minAllowedMs && !findBusyConflict(snappedMs, durMs)
+        ? toLocalDatetimeInputValue(snapped)
+        : null;
+
+    $('dtPickerModal')?.classList.remove('hidden');
+    renderDtCalendar();
+    renderDtTimeSlots();
+
+    // Refresh live availability in background so modal always reflects latest confirmed rides
+    try {
+      const r = await fetch('/api/availability');
+      if (r.ok) {
+        const fresh = await r.json();
+        if (fresh?.ok && state.config) {
+          state.config.busy_slots = fresh.busy_slots || [];
+          state.config.active_fleet_count = fresh.active_fleet_count || 1;
+          renderDtCalendar();
+          renderDtTimeSlots();
+        }
+      }
+    } catch {}
+  }
+
+  $('pickupDatetimeBtn')?.addEventListener('click', () => openDtPicker('pickup'));
+  $('returnDatetimeBtn')?.addEventListener('click', () => openDtPicker('return'));
+  $('closeDtPickerBtn')?.addEventListener('click', () => $('dtPickerModal')?.classList.add('hidden'));
+  $('dtPickerModal')?.addEventListener('click', (e) => {
+    if (e.target === $('dtPickerModal')) $('dtPickerModal').classList.add('hidden');
+  });
+
+  $('dtCalPrevBtn')?.addEventListener('click', () => {
+    const now = new Date();
+    const prev = new Date(dtState.viewYear, dtState.viewMonth - 1, 1);
+    if (prev.getFullYear() < now.getFullYear() || (prev.getFullYear() === now.getFullYear() && prev.getMonth() < now.getMonth())) {
+      return;
+    }
+    dtState.viewYear = prev.getFullYear();
+    dtState.viewMonth = prev.getMonth();
+    renderDtCalendar();
+  });
+
+  $('dtCalNextBtn')?.addEventListener('click', () => {
+    const next = new Date(dtState.viewYear, dtState.viewMonth + 1, 1);
+    dtState.viewYear = next.getFullYear();
+    dtState.viewMonth = next.getMonth();
+    renderDtCalendar();
+  });
+
+  $('confirmDtPickerBtn')?.addEventListener('click', () => {
+    if (!dtState.selectedSlotIso) return;
+    const inputEl = $(dtState.target === 'return' ? 'returnDatetime' : 'pickupDatetime');
+    if (inputEl) inputEl.value = dtState.selectedSlotIso;
+    syncDatetimeDisplays();
+    checkNoticeGuardrail();
+    $('dtPickerModal')?.classList.add('hidden');
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      $('dtPickerModal')?.classList.add('hidden');
+      $('mapModal')?.classList.add('hidden');
+    }
   });
 
   init();
