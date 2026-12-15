@@ -343,6 +343,11 @@
     $('airportFields').classList.toggle('hidden', mode !== 'flat_zone');
     $('occasionField').classList.toggle('hidden', mode === 'flat_zone');
     $('dropoffReqStar').classList.toggle('hidden', mode === 'hourly');
+    $('roundTripWrap')?.classList.toggle('hidden', mode === 'hourly');
+    if (mode === 'hourly' && $('roundTripCheck')) {
+      $('roundTripCheck').checked = false;
+      $('returnDatetimeWrap')?.classList.add('hidden');
+    }
 
     document.querySelectorAll('.mode-btn').forEach((btn) => {
       const active = btn.dataset.mode === mode;
@@ -362,6 +367,7 @@
       distance_miles: state.pricingMode === 'distance' ? Number($('distanceMiles').value) : null,
       duration_hours: state.pricingMode === 'hourly' ? Number($('durationHours').value) : null,
       voucher_code: state.voucherCode || null,
+      round_trip: Boolean($('roundTripCheck')?.checked && state.pricingMode !== 'hourly'),
     };
 
     try {
@@ -530,6 +536,23 @@
   $('durationHours').addEventListener('change', refreshEstimate);
   $('pickupDatetime').addEventListener('change', checkNoticeGuardrail);
 
+  $('roundTripCheck')?.addEventListener('change', (e) => {
+    const checked = e.target.checked;
+    $('returnDatetimeWrap')?.classList.toggle('hidden', !checked);
+    if (checked && !$('returnDatetime').value && $('pickupDatetime').value) {
+      const out = new Date($('pickupDatetime').value);
+      if (!Number.isNaN(out.getTime())) {
+        const ret = new Date(out.getTime() + 24 * 60 * 60 * 1000);
+        $('returnDatetime').value = toLocalDatetimeInputValue(ret);
+      }
+    }
+    refreshEstimate();
+  });
+
+  $('bookForOtherCheck')?.addEventListener('change', (e) => {
+    $('otherPassengerWrap')?.classList.toggle('hidden', !e.target.checked);
+  });
+
   $('nextStepBtn').addEventListener('click', () => {
     if (validateStep1()) setStep(2);
   });
@@ -590,6 +613,26 @@
 
     const pickupVal = $('pickupDatetime').value;
     const pickupIso = pickupVal ? new Date(pickupVal).toISOString() : '';
+    const isRoundTrip = Boolean($('roundTripCheck')?.checked && state.pricingMode !== 'hourly');
+    const returnVal = $('returnDatetime')?.value || '';
+    const returnIso = isRoundTrip && returnVal ? new Date(returnVal).toISOString() : null;
+
+    if (isRoundTrip && (!returnIso || new Date(returnIso).getTime() <= new Date(pickupIso).getTime())) {
+      errEl.textContent = 'Return pickup date & time must be after your outbound pickup.';
+      errEl.classList.remove('hidden');
+      setStep(1);
+      return;
+    }
+
+    const vipName = $('bookForOtherCheck')?.checked ? $('vipPassengerName')?.value.trim() : '';
+    const vipPhone = $('bookForOtherCheck')?.checked ? $('vipPassengerPhone')?.value.trim() : '';
+    const rawNotes = $('specialRequests').value.trim();
+    const combinedNotes = [
+      vipName || vipPhone ? `[BOOKED FOR VIP PASSENGER: ${vipName || 'Guest'}${vipPhone ? ' | ' + vipPhone : ''}]` : null,
+      rawNotes || null,
+    ]
+      .filter(Boolean)
+      .join(' ');
 
     const payload = {
       service_type: getEffectiveServiceType(),
@@ -604,6 +647,8 @@
       distance_miles: state.pricingMode === 'distance' ? Number($('distanceMiles').value) : null,
       duration_hours: state.pricingMode === 'hourly' ? Number($('durationHours').value) : null,
       pickup_datetime: pickupIso,
+      round_trip: isRoundTrip,
+      return_datetime: returnIso,
       flight_number: $('flightNumber').value.trim() || null,
       airport_pickup_style: state.pricingMode === 'flat_zone' ? $('airportPickupStyle').value : null,
       vehicle_id: state.config?.fleet?.[0]?.id || null,
@@ -612,7 +657,7 @@
       customer_name: $('customerName').value.trim(),
       customer_email: $('customerEmail').value.trim(),
       customer_phone: $('customerPhone').value.trim(),
-      special_requests: $('specialRequests').value.trim() || null,
+      special_requests: combinedNotes || null,
       voucher_code: $('voucherCode').value.trim().toUpperCase() || null,
     };
 
@@ -634,12 +679,48 @@
       }
 
       const b = data.booking;
-      $('confRef').textContent = b.reference_code;
+      $('confRef').textContent = b.return_leg ? `${b.reference_code} & ${b.return_leg.reference_code}` : b.reference_code;
       $('confIcsLink').href = b.ics_url;
+      if ($('confReceiptLink') && b.receipt_url) {
+        $('confReceiptLink').href = b.receipt_url;
+      }
+      if ($('confReturnIcsLink')) {
+        if (b.return_leg) {
+          $('confReturnIcsLink').href = b.return_leg.ics_url;
+          $('confReturnIcsLink').classList.remove('hidden');
+        } else {
+          $('confReturnIcsLink').classList.add('hidden');
+        }
+      }
+
+      const shareText = [
+        `BlackSlate Transportation Reservation (${b.reference_code})`,
+        `Pickup: ${new Date(b.pickup_datetime).toLocaleString()}`,
+        b.return_leg ? `Return (${b.return_leg.reference_code}): ${new Date(b.return_leg.pickup_datetime).toLocaleString()}` : null,
+        `Vehicle: ${b.vehicle_name}`,
+        `Est. Total: ${fmtMoney(b.estimated_total)} (Pay In-Person)`,
+        `Dispatch: (615) 440-6254`,
+      ]
+        .filter(Boolean)
+        .join('\n');
+
+      $('shareItineraryBtn').onclick = async () => {
+        if (navigator.share) {
+          try {
+            await navigator.share({ title: `BlackSlate Reservation ${b.reference_code}`, text: shareText });
+            return;
+          } catch {}
+        }
+        await navigator.clipboard?.writeText(shareText);
+        $('shareItineraryBtn').textContent = 'Copied!';
+        setTimeout(() => ($('shareItineraryBtn').textContent = 'Share Itinerary'), 2200);
+      };
+
       $('confDetails').innerHTML = `
         <div class="p-3.5 rounded-xl bg-charcoal border border-white/10">
-          <p class="text-[11px] uppercase text-slate-400">Pickup Time</p>
+          <p class="text-[11px] uppercase text-slate-400">Outbound Pickup</p>
           <p class="font-semibold text-white mt-0.5">${escapeHtml(new Date(b.pickup_datetime).toLocaleString())}</p>
+          ${b.return_leg ? `<p class="text-xs text-gold-light mt-1">Return: ${escapeHtml(new Date(b.return_leg.pickup_datetime).toLocaleString())}</p>` : ''}
         </div>
         <div class="p-3.5 rounded-xl bg-charcoal border border-white/10">
           <p class="text-[11px] uppercase text-slate-400">Estimated Total</p>

@@ -460,12 +460,24 @@
           <p id="confDispatchNote">Our dispatch team has been notified via Email &amp; SMS. Download your calendar invitation below.</p>
         </div>
 
-        <div class="flex flex-wrap gap-3">
-          <a id="confIcsLink" href="#" class="px-6 py-3.5 rounded-xl bg-gradient-to-r from-gold-light via-gold to-gold-dark text-obsidian font-semibold text-xs tracking-wider uppercase inline-flex items-center gap-2 transition shadow-lg">
-            Download Calendar Invite (.ics)
+        <div class="flex flex-wrap gap-2.5">
+          <a id="confIcsLink" href="#" class="px-5 py-3 rounded-xl bg-gradient-to-r from-gold-light via-gold to-gold-dark text-obsidian font-semibold text-xs tracking-wider uppercase inline-flex items-center gap-2 transition shadow-lg">
+            Download .ics Invite
           </a>
-          <button type="button" id="bookAnotherBtn" class="px-6 py-3.5 rounded-xl bg-graphite border border-white/15 hover:border-gold/50 text-white font-medium text-xs tracking-wider uppercase transition">
-            Book Another Trip
+          <a id="confReturnIcsLink" href="#" class="hidden px-5 py-3 rounded-xl bg-graphite border border-gold/40 hover:bg-gold/15 text-gold-light font-semibold text-xs tracking-wider uppercase inline-flex items-center gap-2 transition">
+            Return Leg .ics
+          </a>
+          <a id="confReceiptLink" href="#" target="_blank" class="px-5 py-3 rounded-xl bg-graphite border border-white/15 hover:border-gold/50 text-white font-medium text-xs tracking-wider uppercase inline-flex items-center gap-2 transition">
+            PDF Receipt
+          </a>
+          <button type="button" id="shareItineraryBtn" class="px-5 py-3 rounded-xl bg-graphite border border-white/15 hover:border-gold/50 text-white font-medium text-xs tracking-wider uppercase transition">
+            Share Itinerary
+          </button>
+          <a href="/api/contact.vcf" class="px-5 py-3 rounded-xl bg-graphite border border-white/15 hover:border-gold/50 text-gold-light font-medium text-xs tracking-wider uppercase transition">
+            Save Chauffeur Contact
+          </a>
+          <button type="button" id="bookAnotherBtn" class="px-5 py-3 rounded-xl border border-white/10 hover:border-white/30 text-slate-300 font-medium text-xs tracking-wider uppercase transition">
+            Book Another
           </button>
         </div>
       </div>
@@ -599,6 +611,23 @@
               </div>
             </div>
 
+            <!-- Optional Round-Trip Toggle (BNA Airport & Point-to-Point) -->
+            <div id="roundTripWrap" class="pt-3 border-t border-stone-100 space-y-3">
+              <label class="inline-flex items-center gap-2.5 text-xs font-semibold text-obsidian cursor-pointer">
+                <input type="checkbox" id="roundTripCheck" class="w-4 h-4 accent-[#090B10] rounded" />
+                <span>Add Return Trip (Round-Trip · Auto-swaps Pickup &amp; Drop-off)</span>
+              </label>
+              <div id="returnDatetimeWrap" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div class="space-y-1.5">
+                  <label for="returnDatetime" class="block text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-600">Return Pickup Date &amp; Time <span class="text-gold-dark">*</span></label>
+                  <input type="datetime-local" id="returnDatetime" class="w-full min-h-[48px] px-3.5 py-3 rounded-xl bg-alabaster border border-stone-200 text-sm text-obsidian focus:outline-none focus:bg-white focus:border-gold-dark transition" />
+                </div>
+                <div class="flex items-end pb-2 text-xs text-slate-500">
+                  Both outbound &amp; return reservations will be dispatched with separate `.ics` invites.
+                </div>
+              </div>
+            </div>
+
             <!-- Airport Fields -->
             <div id="airportFields" class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-3 border-t border-stone-100">
               <div class="space-y-1.5">
@@ -653,6 +682,24 @@
               <div class="space-y-1.5">
                 <label for="customerPhone" class="block text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-600">Mobile (SMS Alerts) <span class="text-gold-dark">*</span></label>
                 <input type="tel" id="customerPhone" required placeholder="(615) 555-0199" class="w-full min-h-[48px] px-4 py-3 rounded-xl bg-alabaster border border-stone-200 text-sm text-obsidian placeholder-slate-400 focus:outline-none focus:bg-white focus:border-gold-dark transition" />
+              </div>
+            </div>
+
+            <!-- Executive Assistant / Book for Another Passenger Mode -->
+            <div class="pt-2 border-t border-stone-100 space-y-3">
+              <label class="inline-flex items-center gap-2.5 text-xs font-semibold text-obsidian cursor-pointer">
+                <input type="checkbox" id="bookForOtherCheck" class="w-4 h-4 accent-[#090B10] rounded" />
+                <span>Booking for another passenger? (Executive Assistant / Concierge)</span>
+              </label>
+              <div id="otherPassengerWrap" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div class="space-y-1.5">
+                  <label for="vipPassengerName" class="block text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-600">Passenger Name</label>
+                  <input type="text" id="vipPassengerName" placeholder="VIP / Executive full name" class="w-full min-h-[48px] px-4 py-3 rounded-xl bg-alabaster border border-stone-200 text-sm text-obsidian placeholder-slate-400 focus:outline-none focus:bg-white focus:border-gold-dark transition" />
+                </div>
+                <div class="space-y-1.5">
+                  <label for="vipPassengerPhone" class="block text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-600">Passenger Mobile</label>
+                  <input type="tel" id="vipPassengerPhone" placeholder="(615) 555-0144" class="w-full min-h-[48px] px-4 py-3 rounded-xl bg-alabaster border border-stone-200 text-sm text-obsidian placeholder-slate-400 focus:outline-none focus:bg-white focus:border-gold-dark transition" />
+                </div>
               </div>
             </div>
 
@@ -756,6 +803,36 @@
   </section>
 
   <!-- ===================================================================== -->
+  <!-- SECTION 8: EXECUTIVE FAQ (4 Concise High-Conversion Answers)          -->
+  <!-- ===================================================================== -->
+  <section id="faq" class="bg-mist/70 py-16 sm:py-20 border-t border-stone-200/80">
+    <div class="max-w-4xl mx-auto px-4 sm:px-6 space-y-8">
+      <div class="reveal text-center space-y-2">
+        <p class="text-[11px] font-semibold uppercase tracking-[0.26em] text-gold-dark">Common Questions</p>
+        <h2 class="font-serif text-3xl sm:text-4xl font-semibold text-obsidian">Before You <span class="italic text-gold-dark">Reserve</span></h2>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs sm:text-sm">
+        <div class="reveal p-5 rounded-2xl bg-white border border-stone-200/90 space-y-1.5">
+          <p class="font-semibold text-obsidian">What if my flight into BNA is delayed?</p>
+          <p class="text-slate-500 text-xs leading-relaxed">Include your flight number when reserving. Airport pickups include 45 minutes of complimentary wait time, and you can text or call Kyle directly anytime.</p>
+        </div>
+        <div class="reveal p-5 rounded-2xl bg-white border border-stone-200/90 space-y-1.5">
+          <p class="font-semibold text-obsidian">How do Curbside vs. Meet &amp; Greet work?</p>
+          <p class="text-slate-500 text-xs leading-relaxed">With Curbside, step outside baggage claim and your 2025 Suburban pulls right up. With Meet &amp; Greet, your chauffeur meets you inside the terminal and assists with luggage.</p>
+        </div>
+        <div class="reveal p-5 rounded-2xl bg-white border border-stone-200/90 space-y-1.5">
+          <p class="font-semibold text-obsidian">How do I pay and get a corporate receipt?</p>
+          <p class="text-slate-500 text-xs leading-relaxed">No deposit is needed online—settle conveniently in-person at pickup. Print or save a branded Corporate PDF Receipt right from your confirmation or the Check Status page.</p>
+        </div>
+        <div class="reveal p-5 rounded-2xl bg-white border border-stone-200/90 space-y-1.5">
+          <p class="font-semibold text-obsidian">Can I book multiple stops or out-of-state trips?</p>
+          <p class="text-slate-500 text-xs leading-relaxed">Yes—select Hourly Charter for flexible multi-stop itineraries, or Point-to-Point for direct private travel anywhere within a 6-hour radius of Nashville.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
   <!-- FOOTER (Deep Obsidian Luxury Footer)                                  -->
   <!-- ===================================================================== -->
   <footer class="bg-obsidian text-slate-300 border-t border-gold/20">
@@ -794,6 +871,7 @@
         <ul class="space-y-2 text-slate-400">
           <li><a href="#reserve" class="hover:text-white transition">Reserve Your Chauffeur</a></li>
           <li><a href="/track" class="hover:text-gold-light transition">Check Reservation Status</a></li>
+          <li><a href="/api/contact.vcf" class="hover:text-gold-light transition">Save Chauffeur Contact (.vcf)</a></li>
           <li><a href="/admin" class="hover:text-gold-light transition">Admin &amp; Dispatch Login</a></li>
         </ul>
       </div>

@@ -137,11 +137,22 @@
               ${b.flight_number ? `<p><span class="text-slate-500">Flight:</span> ${esc(b.flight_number)}</p>` : ''}
             </div>
           </div>
-          <div class="flex flex-wrap gap-3 pt-1">
+          <div class="flex flex-wrap gap-2.5 pt-1">
             <a href="${esc(b.ics_url)}" class="px-5 py-2.5 rounded-xl bg-obsidian border border-gold/40 text-gold-light text-xs font-semibold hover:bg-gold/10 transition">Download Calendar (.ics)</a>
             <a href="${esc(b.receipt_url)}" target="_blank" class="px-5 py-2.5 rounded-xl bg-gold text-obsidian text-xs font-semibold hover:bg-gold-light transition">Print / Save PDF Receipt</a>
+            <button type="button" id="trackShareBtn" class="px-5 py-2.5 rounded-xl bg-obsidian border border-white/15 text-white text-xs font-medium hover:border-gold/50 transition">Share Itinerary</button>
+            <a href="/api/contact.vcf" class="px-5 py-2.5 rounded-xl bg-obsidian border border-white/15 text-gold-light text-xs font-medium hover:border-gold/50 transition">Save Chauffeur (.vcf)</a>
           </div>`;
         $('resultCard').classList.remove('hidden');
+        $('trackShareBtn').onclick = async () => {
+          const txt = `BlackSlate Transportation (${b.reference_code}) · ${new Date(b.pickup_datetime).toLocaleString()} · ${b.pickup_address}${b.dropoff_address ? ' -> ' + b.dropoff_address : ''} · ${b.vehicle_name} · (615) 440-6254`;
+          if (navigator.share) {
+            try { await navigator.share({ title: `BlackSlate ${b.reference_code}`, text: txt }); return; } catch {}
+          }
+          await navigator.clipboard?.writeText(txt);
+          $('trackShareBtn').textContent = 'Copied!';
+          setTimeout(() => ($('trackShareBtn').textContent = 'Share Itinerary'), 2200);
+        };
       } finally {
         btn.disabled = false;
         btn.textContent = 'Check Reservation Status';

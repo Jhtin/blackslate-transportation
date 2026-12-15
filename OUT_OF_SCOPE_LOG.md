@@ -16,7 +16,8 @@
 | 6 | 2026-12-16 | **Corporate-Ready Printable / PDF Trip Receipt** (`/api/bookings/:ref/receipt` with BlackSlate crest, itemized breakdown & `window.print()`) | Not in Phase 1 scope | **Complimentary Value-Add** (\$0/mo) | Pending commit |
 | 7 | 2026-12-16 | **One-Tap Chauffeur Quick-Text Buttons (`En Route` & `Arrived`)** (Native pre-filled `sms:` links on Admin booking cards for \$0 Twilio cost) | Not in Phase 1 scope | **Complimentary Value-Add** (\$0/mo) | Pending commit |
 | 8 | 2026-12-16 | **Self-Service Rider Status Lookup (`/track`)** (`POST /api/bookings/lookup` verified by email or last 4 phone digits + `.ics` & PDF Receipt) | Not in Phase 1 scope | **Complimentary Value-Add** (\$0/mo) | Pending commit |
-| 9 | 2026-12-16 | **One-Click CSV Accounting Export** (`GET /api/admin/bookings/export.csv` button in Admin Bookings toolbar) | Not in Phase 1 scope | **Complimentary Value-Add** (\$0/mo) | Pending commit |
+| 9 | 2026-12-16 | **One-Click CSV Accounting Export** (`GET /api/admin/bookings/export.csv` button in Admin Bookings toolbar) | Not in Phase 1 scope | **Complimentary Value-Add** (\$0/mo) | `d600d71` |
+| 10 | 2026-12-16 | **Customer Concierge Suite (Round-Trip Booking, Save Chauffeur `.vcf`, Executive Assistant Mode, Share Itinerary, Executive FAQ)** | Single-leg booking form | **Complimentary Value-Add** (\$0/mo) | Pending commit |
 
 ---
 
@@ -52,6 +53,15 @@
   - **#8 Self-Service Rider Status Page (`/track`):** `public/track.html` + `POST /api/bookings/lookup` (verified via email or last 4 digits of phone) with live status, `.ics`, and PDF receipt links.
   - **#9 One-Click CSV Accounting Export:** `GET /api/admin/bookings/export.csv` + `↓ Export CSV` button in Admin Bookings.
 - **Why it is out of scope:** All 5 features are workflow, corporate-traveler, and solo-driver upgrades beyond the \$450 Phase 1 package, delivered at \$0/mo ongoing cost as complimentary value-adds.
+
+### 10. Customer Concierge Suite (`2026-12-16`)
+- **What was built:**
+  - **One-Tap Round-Trip Booking:** Optional `+ Add Return Trip` checkbox in Step 1 (`public/index.html`, `public/app.js`, `src/index.ts`) that calculates combined outbound + return pricing, auto-swaps Pickup ↔ Drop-off & GPS pins, validates return date against blackouts, and dispatches both linked legs with separate `.ics` invites.
+  - **Save Chauffeur Contact (`.vcf`):** `GET /api/contact.vcf` returning a live iPhone/Android vCard (`BlackSlate-Transportation.vcf`) linked in the footer, confirmation screen, and `/track`.
+  - **Executive Assistant / Book for Another Passenger Mode:** Optional checkbox in Step 2 capturing VIP Passenger Name & Mobile while routing `.ics` and Corporate PDF Receipt to the assistant's email.
+  - **One-Tap Share Itinerary:** Native mobile Share Sheet / clipboard copy button on Booking Confirmation and `/track`.
+  - **Concise 4-Question Executive FAQ:** High-conversion BNA/payment/policy FAQ band above the footer.
+- **Why it is out of scope:** Customer conversion & repeat-client concierge enhancements beyond the \$450 Phase 1 package, delivered at \$0/mo ongoing cost as complimentary value-adds.
 
 ---
 

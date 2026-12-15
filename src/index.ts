@@ -145,6 +145,33 @@ export default {
         return json({ ok: true, service: 'blackslate-transportation', timestamp: new Date().toISOString() });
       }
 
+      if (pathname === '/api/contact.vcf' && method === 'GET') {
+        const s = await getSettings(env.DB);
+        const appUrl = env.APP_URL || 'https://blackslate-transportation.builtbyjstin.workers.dev';
+        const vcf = [
+          'BEGIN:VCARD',
+          'VERSION:3.0',
+          'N:Blackshere;Kyle;;;',
+          `FN:Kyle Blackshere — ${s.business_name}`,
+          `ORG:${s.business_name}`,
+          'TITLE:Private Executive Chauffeur',
+          `TEL;TYPE=CELL,VOICE:${s.public_phone}`,
+          `EMAIL;TYPE=INTERNET:${s.public_email}`,
+          'ADR;TYPE=WORK:;;Nashville;TN;;USA',
+          `URL:${appUrl}`,
+          `NOTE:Private Executive Chauffeur Service · 2025 Black Chevrolet Suburban · ${s.operating_hours}`,
+          'END:VCARD',
+        ].join('\r\n');
+        return new Response(vcf, {
+          status: 200,
+          headers: {
+            'Content-Type': 'text/vcard; charset=utf-8',
+            'Content-Disposition': 'attachment; filename="BlackSlate-Transportation.vcf"',
+            'Cache-Control': 'no-store',
+          },
+        });
+      }
+
       if (pathname === '/api/config' && method === 'GET') {
         const [settings, pricing, zones, fleet, blackouts] = await Promise.all([
           getSettings(env.DB),
@@ -213,7 +240,7 @@ export default {
       }
 
       if (pathname === '/api/estimate' && method === 'POST') {
-        const body = await parseJsonBody<EstimateRequest>(request);
+        const body = await parseJsonBody<EstimateRequest & { round_trip?: boolean }>(request);
         if (!body) return json({ ok: false, error: 'Invalid JSON request body.' }, 400);
 
         const [pricing, zones, voucher] = await Promise.all([
@@ -224,6 +251,40 @@ export default {
 
         const est = calculateEstimate(body, pricing, zones, voucher, body.voucher_code);
         if (!est.ok) return json({ ok: false, error: est.error }, 400);
+
+        if (body.round_trip && body.pricing_mode !== 'hourly') {
+          const singleSub = est.breakdown.subtotal;
+          const combinedSub = Math.round(singleSub * 2 * 100) / 100;
+          let discount = 0;
+          if (est.breakdown.voucher_applied) {
+            discount =
+              est.breakdown.voucher_applied.discount_type === 'percent'
+                ? Math.round(combinedSub * (est.breakdown.voucher_applied.discount_value / 100) * 100) / 100
+                : Math.round(Math.min(combinedSub, est.breakdown.voucher_applied.discount_value) * 100) / 100;
+          }
+          const combinedTotal = Math.round(Math.max(0, combinedSub - discount) * 100) / 100;
+          const items = [
+            { label: 'Outbound Leg', amount: singleSub },
+            { label: 'Return Leg (Round-Trip)', amount: singleSub },
+          ];
+          if (est.breakdown.voucher_applied && discount > 0) {
+            items.push({
+              label: `Promo Code ${est.breakdown.voucher_applied.code}`,
+              amount: -discount,
+            });
+          }
+          return json({
+            ok: true,
+            estimate: {
+              ...est.breakdown,
+              subtotal: combinedSub,
+              discount_amount: discount,
+              estimated_total: combinedTotal,
+              line_items: items,
+            },
+          });
+        }
+
         return json({ ok: true, estimate: est.breakdown });
       }
 
@@ -252,6 +313,8 @@ export default {
           customer_phone?: string;
           special_requests?: string | null;
           voucher_code?: string | null;
+          round_trip?: boolean;
+          return_datetime?: string | null;
         }>(request);
 
         if (!body) return json({ ok: false, error: 'Invalid booking payload.' }, 400);
@@ -415,6 +478,103 @@ export default {
           dispatch = await dispatchBookingNotifications(env, createdBooking, settings);
         }
 
+        // Optional Round-Trip Return Leg (auto-swaps pickup <-> dropoff & GPS pins)
+        let returnLeg: {
+          reference_code: string;
+          pickup_datetime: string;
+          estimated_total: number;
+          ics_url: string;
+        } | null = null;
+
+        if (body.round_trip && body.return_datetime && body.pricing_mode !== 'hourly') {
+          const retDate = new Date(body.return_datetime);
+          if (!Number.isNaN(retDate.getTime()) && retDate.getTime() > noticeCheck.parsedDate.getTime()) {
+            const retConflict = blackouts.find((slot) => {
+              const sMs = new Date(slot.start_datetime).getTime();
+              const eMs = new Date(slot.end_datetime).getTime();
+              return Number.isFinite(sMs) && Number.isFinite(eMs) && retDate.getTime() >= sMs && retDate.getTime() <= eMs;
+            });
+            if (retConflict) {
+              return json(
+                {
+                  ok: false,
+                  error: `Return pickup time is unavailable (${retConflict.reason}). Outbound ${referenceCode} was saved—please call ${settings.public_phone} to adjust your return leg.`,
+                },
+                409
+              );
+            }
+
+            const retRef = generateBookingReference();
+            const retIso = retDate.toISOString();
+            const retPickup = body.dropoff_address?.trim() || body.pickup_address.trim();
+            const retDropoff = body.pickup_address.trim();
+            const retNotes = [
+              `[ROUND-TRIP RETURN LEG OF ${referenceCode}]`,
+              body.special_requests?.trim() || null,
+            ]
+              .filter(Boolean)
+              .join(' ');
+
+            const retInsert = await env.DB.prepare(
+              `INSERT INTO bookings (
+                reference_code, status, service_type, pricing_mode,
+                flat_zone_id, flat_zone_name, pickup_address, dropoff_address,
+                pickup_lat, pickup_lng, dropoff_lat, dropoff_lng,
+                distance_miles, duration_hours, pickup_datetime,
+                airport_code, flight_number, airport_pickup_style,
+                vehicle_id, vehicle_name, passengers, luggage,
+                customer_name, customer_email, customer_phone, special_requests,
+                voucher_code, subtotal, discount_amount, estimated_total, payment_method
+              ) VALUES (?, 'pending', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pay_later_in_person')`
+            )
+              .bind(
+                retRef,
+                body.service_type,
+                body.pricing_mode,
+                body.pricing_mode === 'flat_zone' ? Number(body.flat_zone_id) : null,
+                est.breakdown.flat_zone_name,
+                retPickup,
+                retDropoff,
+                toCoord(body.dropoff_lat),
+                toCoord(body.dropoff_lng),
+                toCoord(body.pickup_lat),
+                toCoord(body.pickup_lng),
+                body.pricing_mode === 'distance' ? Number(body.distance_miles) : null,
+                null,
+                retIso,
+                body.airport_code?.trim() || (body.service_type === 'airport_transfer' ? 'BNA' : null),
+                null,
+                body.airport_pickup_style || null,
+                vehicle ? vehicle.id : null,
+                vehicle ? vehicle.name : '2025 Black Chevrolet Suburban',
+                passengers,
+                luggage,
+                body.customer_name.trim(),
+                body.customer_email.trim(),
+                body.customer_phone.trim(),
+                retNotes,
+                est.breakdown.voucher_applied ? est.breakdown.voucher_applied.code : null,
+                est.breakdown.subtotal,
+                est.breakdown.discount_amount,
+                est.breakdown.estimated_total
+              )
+              .run();
+
+            const retCreated = await env.DB.prepare('SELECT * FROM bookings WHERE id = ?')
+              .bind(Number(retInsert.meta.last_row_id))
+              .first<BookingRecord>();
+            if (retCreated) {
+              await dispatchBookingNotifications(env, retCreated, settings);
+            }
+            returnLeg = {
+              reference_code: retRef,
+              pickup_datetime: retIso,
+              estimated_total: est.breakdown.estimated_total,
+              ics_url: `/api/bookings/${encodeURIComponent(retRef)}/ics`,
+            };
+          }
+        }
+
         return json(
           {
             ok: true,
@@ -423,12 +583,14 @@ export default {
               status: 'pending',
               pickup_datetime: pickupIso,
               vehicle_name: vehicle ? vehicle.name : '2025 Black Chevrolet Suburban',
-              subtotal: est.breakdown.subtotal,
-              discount_amount: est.breakdown.discount_amount,
-              estimated_total: est.breakdown.estimated_total,
+              subtotal: returnLeg ? est.breakdown.subtotal * 2 : est.breakdown.subtotal,
+              discount_amount: returnLeg ? est.breakdown.discount_amount * 2 : est.breakdown.discount_amount,
+              estimated_total: returnLeg ? est.breakdown.estimated_total * 2 : est.breakdown.estimated_total,
               voucher_code: est.breakdown.voucher_applied?.code || null,
               payment_method: 'Pay Later / In-Person',
               ics_url: `/api/bookings/${encodeURIComponent(referenceCode)}/ics`,
+              receipt_url: `/api/bookings/${encodeURIComponent(referenceCode)}/receipt?verify=${encodeURIComponent(body.customer_email.trim())}`,
+              return_leg: returnLeg,
               dispatch,
             },
           },
