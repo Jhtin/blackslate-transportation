@@ -842,6 +842,12 @@
               </div>
             </div>
 
+            <!-- Dynamic Vehicle Selector (Auto-appears only when 2+ active fleet vehicles exist) -->
+            <div id="vehicleFieldWrap" class="hidden space-y-1.5">
+              <label for="vehicleSelect" class="block text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-600">Select Vehicle <span class="text-gold-dark">*</span></label>
+              <select id="vehicleSelect" class="w-full min-h-[48px] px-4 py-3 rounded-xl bg-alabaster border border-stone-200 text-sm text-obsidian focus:outline-none focus:bg-white focus:border-gold-dark transition"></select>
+            </div>
+
             <!-- Date/Time + Passengers + Luggage -->
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div class="space-y-1.5">

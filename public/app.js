@@ -179,9 +179,20 @@
     const phone = state.config?.settings?.public_phone || '(615) 440-6254';
     const phoneHref = 'tel:' + phone.replace(/\D/g, '');
 
-    panel.classList.remove('hidden');
-    if (isBlocked) {
-      // Executive Obsidian + Brushed Gold concierge notice
+    if (!isBlocked) {
+      // Keep the form uncluttered when the selected slot is open (modal already shows full schedule)
+      panel.classList.add('hidden');
+      if (detailEl) {
+        detailEl.className = 'hidden';
+        detailEl.textContent = '';
+      }
+      if (daySlotsEl) {
+        daySlotsEl.className = 'hidden';
+        daySlotsEl.innerHTML = '';
+      }
+    } else {
+      panel.classList.remove('hidden');
+      // Executive Obsidian + Brushed Gold concierge notice (only shown if a conflict occurs)
       panel.className =
         'relative overflow-hidden rounded-2xl bg-obsidian text-white border border-gold/40 border-l-4 border-l-gold px-4 py-3.5 text-xs shadow-[0_12px_32px_rgba(9,11,16,0.18)] transition-all duration-300';
       if (tooSoon) {
@@ -207,46 +218,32 @@
           detailEl.className = 'mt-1.5 text-[11px] leading-relaxed text-slate-300';
         }
       }
-    } else {
-      // Calm Warm Alabaster + Brushed Gold available strip
-      panel.className =
-        'relative overflow-hidden rounded-2xl bg-alabaster border border-stone-200/90 px-4 py-3 text-xs text-obsidian transition-all duration-300';
-      badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-600 ring-4 ring-emerald-600/15 shrink-0"></span><span class="text-obsidian">${escapeHtml(vehicleLabel)} Available</span>`;
-      if (fleetNote) {
-        fleetNote.textContent = 'Live Schedule';
-        fleetNote.className = 'text-[10px] uppercase tracking-[0.16em] font-semibold text-gold-dark';
-      }
-      if (detailEl) {
-        detailEl.className = 'hidden';
-        detailEl.textContent = '';
-      }
-    }
 
-    // Show anonymous busy windows on the same calendar day
-    const dayStart = new Date(chosenDate.getFullYear(), chosenDate.getMonth(), chosenDate.getDate(), 0, 0, 0, 0).getTime();
-    const dayEnd = dayStart + 24 * 60 * 60 * 1000;
-    const dayBusy = (state.config?.busy_slots || []).filter((slot) => {
-      const s = new Date(slot.start_datetime).getTime();
-      const e = new Date(slot.end_datetime).getTime();
-      return Number.isFinite(s) && Number.isFinite(e) && s < dayEnd && e > dayStart;
-    });
-
-    if (daySlotsEl) {
-      if (dayBusy.length > 0) {
-        const dayStr = chosenDate.toLocaleDateString([], { month: 'short', day: 'numeric' });
-        const pillCls = isBlocked
-          ? 'inline-flex items-center px-2.5 py-0.5 rounded-full bg-white/10 border border-gold/30 text-gold-light font-medium tabular-nums'
-          : 'inline-flex items-center px-2.5 py-0.5 rounded-full bg-white border border-stone-200 text-obsidian font-medium tabular-nums';
-        const labelCls = isBlocked ? 'text-slate-400 font-medium' : 'text-slate-500 font-medium';
-        const borderCls = isBlocked ? 'border-t border-white/10' : 'border-t border-stone-200/80';
-        const pills = dayBusy
-          .map((slot) => `<span class="${pillCls}">${escapeHtml(formatTimeWindow(slot.start_datetime, slot.end_datetime))}</span>`)
-          .join('');
-        daySlotsEl.className = `mt-2.5 pt-2.5 ${borderCls} flex flex-wrap items-center gap-1.5 text-[11px]`;
-        daySlotsEl.innerHTML = `<span class="${labelCls}">Reserved on ${escapeHtml(dayStr)}:</span>${pills}`;
-      } else {
-        daySlotsEl.className = 'hidden';
-        daySlotsEl.innerHTML = '';
+      // Show anonymous busy windows on the same calendar day only when blocked
+      const dayStart = new Date(chosenDate.getFullYear(), chosenDate.getMonth(), chosenDate.getDate(), 0, 0, 0, 0).getTime();
+      const dayEnd = dayStart + 24 * 60 * 60 * 1000;
+      const dayBusy = (state.config?.busy_slots || []).filter((slot) => {
+        const s = new Date(slot.start_datetime).getTime();
+        const e = new Date(slot.end_datetime).getTime();
+        return Number.isFinite(s) && Number.isFinite(e) && s < dayEnd && e > dayStart;
+      });
+      if (daySlotsEl) {
+        if (dayBusy.length > 0) {
+          const dayStr = chosenDate.toLocaleDateString([], { month: 'short', day: 'numeric' });
+          const pills = dayBusy
+            .map(
+              (slot) =>
+                `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-white/10 border border-gold/30 text-gold-light font-medium tabular-nums">${escapeHtml(
+                  formatTimeWindow(slot.start_datetime, slot.end_datetime)
+                )}</span>`
+            )
+            .join('');
+          daySlotsEl.className = 'mt-2.5 pt-2.5 border-t border-white/10 flex flex-wrap items-center gap-1.5 text-[11px]';
+          daySlotsEl.innerHTML = `<span class="text-slate-400 font-medium">Reserved on ${escapeHtml(dayStr)}:</span>${pills}`;
+        } else {
+          daySlotsEl.className = 'hidden';
+          daySlotsEl.innerHTML = '';
+        }
       }
     }
 
@@ -732,19 +729,45 @@
       $('calcDistanceBtn').classList.remove('hidden');
     }
 
-    // Sync passenger & luggage dropdown limits dynamically from D1 fleet[0]
-    const primaryVehicle = data.fleet?.[0];
-    if (primaryVehicle) {
-      const maxPax = Math.max(1, Number(primaryVehicle.max_passengers) || 7);
-      const maxLug = Math.max(0, Number(primaryVehicle.max_luggage) || 6);
+    // Sync vehicle selector (auto-appears only when 2+ active vehicles exist) + passenger/luggage capacity
+    const fleetList = data.fleet || [];
+    const applySelectedVehicle = (v) => {
+      if (!v) return;
+      state.vehicleId = v.id;
+      if ($('summaryVehicle')) $('summaryVehicle').textContent = v.name;
+      const prevPax = Number($('passengers')?.value) || 2;
+      const prevLug = Number($('luggage')?.value) || 2;
+      const maxPax = Math.max(1, Number(v.max_passengers) || 7);
+      const maxLug = Math.max(0, Number(v.max_luggage) || 6);
+      const selPax = Math.min(prevPax, maxPax);
+      const selLug = Math.min(prevLug, maxLug);
       $('passengers').innerHTML = Array.from({ length: maxPax }, (_, i) => {
         const n = i + 1;
-        return `<option value="${n}" ${n === Math.min(2, maxPax) ? 'selected' : ''}>${n} ${n === 1 ? 'Passenger' : 'Passengers'}${n === maxPax ? ' (Max)' : ''}</option>`;
+        return `<option value="${n}" ${n === selPax ? 'selected' : ''}>${n} ${n === 1 ? 'Passenger' : 'Passengers'}${n === maxPax ? ' (Max)' : ''}</option>`;
       }).join('');
       $('luggage').innerHTML = Array.from({ length: maxLug + 1 }, (_, i) => {
-        return `<option value="${i}" ${i === Math.min(2, maxLug) ? 'selected' : ''}>${i} ${i === 1 ? 'Bag' : 'Bags'}</option>`;
+        return `<option value="${i}" ${i === selLug ? 'selected' : ''}>${i} ${i === 1 ? 'Bag' : 'Bags'}</option>`;
       }).join('');
+    };
+
+    const vehWrap = $('vehicleFieldWrap');
+    const vehSel = $('vehicleSelect');
+    if (fleetList.length >= 2 && vehWrap && vehSel) {
+      vehSel.innerHTML = fleetList
+        .map(
+          (v) =>
+            `<option value="${v.id}">${escapeHtml(v.name)} (Up to ${v.max_passengers} pax · ${v.max_luggage} bags)</option>`
+        )
+        .join('');
+      vehWrap.classList.remove('hidden');
+      vehSel.addEventListener('change', () => {
+        const chosen = fleetList.find((v) => Number(v.id) === Number(vehSel.value));
+        applySelectedVehicle(chosen);
+      });
+    } else if (vehWrap) {
+      vehWrap.classList.add('hidden');
     }
+    applySelectedVehicle(fleetList[0]);
 
     setDefaultPickupTime(p.min_advance_notice_hours);
     renderFlatZones();
@@ -1420,7 +1443,7 @@
         state.pricingMode === 'flat_zone' && state.bnaDirection === 'arriving'
           ? $('airportPickupStyle').value
           : null,
-      vehicle_id: state.config?.fleet?.[0]?.id || null,
+      vehicle_id: state.vehicleId || state.config?.fleet?.[0]?.id || null,
       passengers: Number($('passengers').value),
       luggage: Number($('luggage').value),
       customer_name: $('customerName').value.trim(),
