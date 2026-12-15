@@ -2042,42 +2042,76 @@
       dtState.activePeriod = existingValid.period;
     }
 
-    // Style the 4 period tabs (active = obsidian+gold, empty period = muted)
+    // Update open-window summary label
+    const summaryEl = $('dtOpenSummary');
+    if (summaryEl) {
+      const totalOpen = allSlots.filter((s) => !s.isDisabled).length;
+      if (totalOpen === 48) {
+        summaryEl.textContent = 'Full day open';
+      } else if (firstOpenSlot) {
+        summaryEl.textContent = `Open from ${firstOpenSlot.label}`;
+      } else {
+        summaryEl.textContent = 'Fully booked';
+      }
+    }
+
+    // Render visual 24-hour Concierge Timeline Rail (48 contiguous half-hour segments)
+    const timelineEl = $('dtDayTimeline');
+    if (timelineEl) {
+      const segs = allSlots
+        .map((s) => {
+          const isSel = !s.isDisabled && dtState.selectedSlotIso === s.iso;
+          const bg = isSel
+            ? 'bg-gold shadow-[0_0_8px_rgba(200,169,106,0.95)] z-10'
+            : s.isDisabled
+            ? 'bg-slate-700/35'
+            : 'bg-gold/30';
+          return `<span title="${s.label} — ${s.isDisabled ? 'Unavailable' : 'Open'}" class="flex-1 h-full ${bg}"></span>`;
+        })
+        .join('');
+      timelineEl.innerHTML = `<div class="flex w-full h-full gap-px">${segs}</div>`;
+    }
+
+    // Minimalist underline period tabs (frameless editorial style)
     document.querySelectorAll('.dt-period-btn').forEach((btn) => {
       const p = btn.dataset.dtPeriod;
       const isActive = p === dtState.activePeriod;
       const hasOpen = periodOpenCounts[p] > 0;
-      btn.className = `dt-period-btn py-1.5 rounded-lg text-[11px] transition ${
+      btn.className = `dt-period-btn pb-2 px-1 -mb-px border-b-2 text-[11px] tracking-wide transition ${
         isActive
-          ? 'bg-obsidian text-gold-light font-semibold border border-gold/40 shadow-sm'
+          ? 'border-gold text-gold-light font-semibold'
           : hasOpen
-          ? 'text-slate-300 hover:text-white font-medium border border-transparent'
-          : 'text-slate-600 font-medium border border-transparent hover:text-slate-400'
+          ? 'border-transparent text-slate-300 hover:text-white font-medium'
+          : 'border-transparent text-slate-600 hover:text-slate-400 font-medium'
       }`;
     });
 
     const [startIdx, endIdx] = DT_PERIOD_RANGES[dtState.activePeriod] || [24, 36];
     const visibleSlots = allSlots.slice(startIdx, endIdx);
 
+    // Frameless Typographic Concierge Ledger (zero boxed buttons)
     grid.innerHTML = visibleSlots
       .map((s) => {
         const isSelected = !s.isDisabled && dtState.selectedSlotIso === s.iso;
         if (s.isDisabled) {
-          const reasonTag = s.isTooSoon ? 'Notice' : s.conflict?.kind === 'blackout' ? 'Closed' : 'Booked';
-          return `<button type="button" disabled title="${s.isTooSoon ? '2-hour advance notice required' : 'Already reserved'}" class="h-10 px-3 rounded-xl bg-white/[0.02] border border-white/[0.05] text-slate-600 text-xs tabular-nums cursor-not-allowed flex items-center justify-between gap-1.5">
-            <span class="line-through">${s.label}</span>
-            <span class="text-[9px] uppercase tracking-wider text-slate-600/80">${reasonTag}</span>
+          const reasonTag = s.isTooSoon ? 'Notice' : s.conflict?.kind === 'blackout' ? 'Unavailable' : 'Reserved';
+          return `<button type="button" disabled title="${s.isTooSoon ? '2-hour advance notice required' : 'Already reserved'}" class="w-full py-2.5 px-3 text-left flex items-center justify-between gap-3 cursor-not-allowed text-slate-600/80 select-none">
+            <span class="text-xs font-medium tabular-nums line-through">${s.label}</span>
+            <span class="text-[10px] uppercase tracking-[0.16em] text-slate-600">${reasonTag}</span>
           </button>`;
         }
         if (isSelected) {
-          return `<button type="button" data-dt-slot="${s.iso}" class="dt-slot-btn h-10 px-3 rounded-xl bg-gold text-obsidian border border-gold font-bold text-xs tabular-nums shadow-md shadow-gold/25 flex items-center justify-between gap-1.5 transition">
-            <span>${s.label}</span>
-            <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+          return `<button type="button" data-dt-slot="${s.iso}" class="dt-slot-btn w-full py-2.5 pl-3 pr-3 text-left flex items-center justify-between gap-3 bg-gold/[0.11] border-l-2 border-l-gold transition">
+            <span class="text-xs font-semibold text-gold-light tabular-nums tracking-wide">${s.label}</span>
+            <span class="inline-flex items-center gap-1.5 text-[10px] uppercase tracking-[0.16em] font-semibold text-gold-light">
+              <span>Selected</span>
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+            </span>
           </button>`;
         }
-        return `<button type="button" data-dt-slot="${s.iso}" class="dt-slot-btn h-10 px-3 rounded-xl bg-white/[0.045] hover:bg-gold/15 border border-white/10 hover:border-gold/55 text-slate-100 hover:text-white font-medium text-xs tabular-nums flex items-center justify-between gap-1.5 transition">
-          <span>${s.label}</span>
-          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400/70"></span>
+        return `<button type="button" data-dt-slot="${s.iso}" class="dt-slot-btn group w-full py-2.5 px-3 text-left flex items-center justify-between gap-3 hover:bg-white/[0.04] border-l-2 border-l-transparent hover:border-l-gold/50 transition">
+          <span class="text-xs font-medium text-slate-200 group-hover:text-white tabular-nums">${s.label}</span>
+          <span class="text-[10px] uppercase tracking-[0.16em] text-slate-500 group-hover:text-gold-light transition">Available</span>
         </button>`;
       })
       .join('');
@@ -2090,6 +2124,11 @@
         renderDtTimeSlots(false);
       });
     });
+
+    const activeRow = grid.querySelector(`[data-dt-slot="${dtState.selectedSlotIso}"]`);
+    if (activeRow) {
+      activeRow.scrollIntoView({ block: 'nearest' });
+    }
   }
 
   async function openDtPicker(target) {
