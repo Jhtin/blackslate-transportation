@@ -162,21 +162,7 @@
   }
 
   function initSpotlight() {
-    if (spotlightBound) return;
-    spotlightBound = true;
-    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (reduceMotion || !window.matchMedia('(pointer: fine)').matches) return;
-    document.addEventListener(
-      'pointermove',
-      (e) => {
-        const card = e.target?.closest?.('.bs-elev-card, .bs-elev-luxe');
-        if (!card) return;
-        const rect = card.getBoundingClientRect();
-        card.style.setProperty('--mx', `${(e.clientX - rect.left).toFixed(1)}px`);
-        card.style.setProperty('--my', `${(e.clientY - rect.top).toFixed(1)}px`);
-      },
-      { passive: true }
-    );
+    // Disabled per executive preference (keeps static sculptural dark shadows clean)
   }
 
   function animateNumber(el, targetVal, formatter) {

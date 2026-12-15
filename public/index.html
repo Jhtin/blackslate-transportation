@@ -273,32 +273,6 @@
       transform: translateY(-4px);
     }
 
-    /* Pointer-Reactive Champagne-Gold Specular Spotlight on Elevated Dark Cards */
-    .bs-elev-card,
-    .bs-elev-luxe {
-      position: relative;
-    }
-    .bs-elev-card::before,
-    .bs-elev-luxe::before {
-      content: '';
-      position: absolute;
-      inset: 0;
-      border-radius: inherit;
-      background: radial-gradient(
-        420px circle at var(--mx, 50%) var(--my, 0%),
-        rgba(227, 204, 154, 0.11),
-        transparent 62%
-      );
-      opacity: 0;
-      transition: opacity 0.4s ease;
-      pointer-events: none;
-      z-index: 1;
-    }
-    .bs-elev-card:hover::before,
-    .bs-elev-luxe:hover::before {
-      opacity: 1;
-    }
-
     /* Center-Outward Gold Hairline Draw */
     .gold-rule {
       transform: scaleX(0);
