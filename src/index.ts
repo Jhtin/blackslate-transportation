@@ -6,6 +6,7 @@ import {
 } from './lib/auth';
 import { dispatchBookingNotifications, notifyBookingStatusChange } from './lib/dispatch';
 import { generateBookingIcs } from './lib/ics';
+import { renderCorporateReceiptHtml } from './lib/receipt';
 import {
   calculateEstimate,
   generateBookingReference,
@@ -14,6 +15,7 @@ import {
 import type {
   AirportPickupStyle,
   AppEnv,
+  BlackoutSlot,
   BookingRecord,
   BookingStatus,
   EstimateRequest,
@@ -83,6 +85,35 @@ async function getVoucherByCode(db: D1Database, code?: string | null): Promise<V
   return await db.prepare('SELECT * FROM vouchers WHERE UPPER(code) = ?').bind(cleaned).first<Voucher>();
 }
 
+async function getUpcomingBlackouts(db: D1Database): Promise<BlackoutSlot[]> {
+  try {
+    const res = await db
+      .prepare(`SELECT * FROM blackout_slots WHERE end_datetime >= datetime('now', '-1 day') ORDER BY start_datetime ASC`)
+      .all<BlackoutSlot>();
+    return res.results || [];
+  } catch {
+    return [];
+  }
+}
+
+function csvCell(val: unknown): string {
+  const s = String(val ?? '');
+  if (/[",\r\n]/.test(s)) {
+    return `"${s.replace(/"/g, '""')}"`;
+  }
+  return s;
+}
+
+function matchesContact(booking: BookingRecord, contact: string): boolean {
+  const cleaned = contact.trim().toLowerCase();
+  if (!cleaned) return false;
+  if (booking.customer_email.trim().toLowerCase() === cleaned) return true;
+  const inputDigits = cleaned.replace(/\D/g, '');
+  const phoneDigits = booking.customer_phone.replace(/\D/g, '');
+  if (inputDigits.length >= 4 && phoneDigits.endsWith(inputDigits.slice(-4))) return true;
+  return false;
+}
+
 function sanitizePublicSettings(s: SiteSettings) {
   return {
     business_name: s.business_name,
@@ -115,11 +146,12 @@ export default {
       }
 
       if (pathname === '/api/config' && method === 'GET') {
-        const [settings, pricing, zones, fleet] = await Promise.all([
+        const [settings, pricing, zones, fleet, blackouts] = await Promise.all([
           getSettings(env.DB),
           getPricing(env.DB),
           getFlatZones(env.DB, true),
           getFleet(env.DB, true),
+          getUpcomingBlackouts(env.DB),
         ]);
         return json({
           settings: sanitizePublicSettings(settings),
@@ -128,6 +160,12 @@ export default {
           fleet: fleet.map((v) => ({
             ...v,
             amenities: safeParseJsonArray(v.amenities_json),
+          })),
+          blackouts: blackouts.map((b) => ({
+            id: b.id,
+            start_datetime: b.start_datetime,
+            end_datetime: b.end_datetime,
+            reason: b.reason,
           })),
           features: {
             google_maps_enabled: Boolean(env.GOOGLE_MAPS_API_KEY),
@@ -263,6 +301,24 @@ export default {
           return json({ ok: false, error: noticeCheck.error }, 400);
         }
 
+        // Enforce Chauffeur Blackout / Unavailable windows
+        const blackouts = await getUpcomingBlackouts(env.DB);
+        const reqMs = noticeCheck.parsedDate.getTime();
+        const conflict = blackouts.find((slot) => {
+          const sMs = new Date(slot.start_datetime).getTime();
+          const eMs = new Date(slot.end_datetime).getTime();
+          return Number.isFinite(sMs) && Number.isFinite(eMs) && reqMs >= sMs && reqMs <= eMs;
+        });
+        if (conflict) {
+          return json(
+            {
+              ok: false,
+              error: `Selected pickup time is unavailable (${conflict.reason}). Please select another time or call ${settings.public_phone}.`,
+            },
+            409
+          );
+        }
+
         const est = calculateEstimate(
           {
             service_type: body.service_type,
@@ -380,6 +436,73 @@ export default {
         );
       }
 
+      // Rider self-service reservation status lookup (/track)
+      if (pathname === '/api/bookings/lookup' && method === 'POST') {
+        const body = await parseJsonBody<{ reference_code?: string; contact?: string }>(request);
+        const ref = (body?.reference_code || '').trim().toUpperCase();
+        const contact = (body?.contact || '').trim();
+        if (!ref || !contact) {
+          return json({ ok: false, error: 'Please enter both your booking reference and email or last 4 digits of your phone.' }, 400);
+        }
+        const booking = await env.DB.prepare('SELECT * FROM bookings WHERE UPPER(reference_code) = ?')
+          .bind(ref)
+          .first<BookingRecord>();
+        if (!booking || !matchesContact(booking, contact)) {
+          return json({ ok: false, error: 'No matching reservation found. Double-check your reference code and email/phone.' }, 404);
+        }
+        return json({
+          ok: true,
+          booking: {
+            reference_code: booking.reference_code,
+            status: booking.status,
+            service_type: booking.service_type,
+            pickup_datetime: booking.pickup_datetime,
+            pickup_address: booking.pickup_address,
+            dropoff_address: booking.dropoff_address,
+            flat_zone_name: booking.flat_zone_name,
+            vehicle_name: booking.vehicle_name,
+            passengers: booking.passengers,
+            luggage: booking.luggage,
+            flight_number: booking.flight_number,
+            airport_pickup_style: booking.airport_pickup_style,
+            subtotal: booking.subtotal,
+            discount_amount: booking.discount_amount,
+            estimated_total: booking.estimated_total,
+            voucher_code: booking.voucher_code,
+            customer_name: booking.customer_name,
+            ics_url: `/api/bookings/${encodeURIComponent(booking.reference_code)}/ics`,
+            receipt_url: `/api/bookings/${encodeURIComponent(booking.reference_code)}/receipt?verify=${encodeURIComponent(contact)}`,
+          },
+        });
+      }
+
+      // Corporate-ready Printable / PDF Receipt (Admin OR verified rider)
+      const receiptMatch = pathname.match(/^\/api\/bookings\/([A-Za-z0-9-]+)\/receipt$/);
+      if (receiptMatch && method === 'GET') {
+        const ref = receiptMatch[1].toUpperCase();
+        const verify = url.searchParams.get('verify') || '';
+        const [booking, settings, isAdmin] = await Promise.all([
+          env.DB.prepare('SELECT * FROM bookings WHERE UPPER(reference_code) = ?')
+            .bind(ref)
+            .first<BookingRecord>(),
+          getSettings(env.DB),
+          isAuthenticatedAdmin(request, env),
+        ]);
+        if (!booking) {
+          return json({ ok: false, error: 'Booking not found.' }, 404);
+        }
+        if (!isAdmin && !matchesContact(booking, verify)) {
+          return json({ ok: false, error: 'Verification required to view receipt.' }, 401);
+        }
+        return new Response(renderCorporateReceiptHtml(booking, settings), {
+          status: 200,
+          headers: {
+            'Content-Type': 'text/html; charset=utf-8',
+            'Cache-Control': 'no-store',
+          },
+        });
+      }
+
       const icsMatch = pathname.match(/^\/api\/bookings\/([A-Za-z0-9-]+)\/ics$/);
       if (icsMatch && method === 'GET') {
         const ref = icsMatch[1].toUpperCase();
@@ -488,6 +611,72 @@ export default {
             },
             recent_logs: recentLogs.results || [],
           });
+        }
+
+        // --- BOOKINGS CSV EXPORT ---
+        if (pathname === '/api/admin/bookings/export.csv' && method === 'GET') {
+          const res = await env.DB.prepare('SELECT * FROM bookings ORDER BY pickup_datetime DESC LIMIT 1000').all<BookingRecord>();
+          const rows = res.results || [];
+          const header = [
+            'Reference', 'Status', 'Pickup_DateTime', 'Service', 'Pricing_Mode',
+            'Pickup_Address', 'Dropoff_Address', 'Flat_Zone', 'Miles', 'Hours',
+            'Passengers', 'Luggage', 'Flight', 'Client_Name', 'Client_Email', 'Client_Phone',
+            'Voucher', 'Subtotal', 'Discount', 'Estimated_Total', 'Admin_Notes', 'Created_At',
+          ];
+          const lines = [header.join(',')];
+          for (const b of rows) {
+            lines.push(
+              [
+                b.reference_code, b.status, b.pickup_datetime, b.service_type, b.pricing_mode,
+                b.pickup_address, b.dropoff_address || '', b.flat_zone_name || '', b.distance_miles ?? '',
+                b.duration_hours ?? '', b.passengers, b.luggage, b.flight_number || '',
+                b.customer_name, b.customer_email, b.customer_phone, b.voucher_code || '',
+                b.subtotal.toFixed(2), b.discount_amount.toFixed(2), b.estimated_total.toFixed(2),
+                b.admin_notes || '', b.created_at,
+              ]
+                .map(csvCell)
+                .join(',')
+            );
+          }
+          const today = new Date().toISOString().slice(0, 10);
+          return new Response(lines.join('\r\n'), {
+            status: 200,
+            headers: {
+              'Content-Type': 'text/csv; charset=utf-8',
+              'Content-Disposition': `attachment; filename="blackslate-bookings-${today}.csv"`,
+              'Cache-Control': 'no-store',
+            },
+          });
+        }
+
+        // --- BLACKOUT DATES / UNAVAILABLE SLOTS ---
+        if (pathname === '/api/admin/blackouts' && method === 'GET') {
+          const res = await env.DB.prepare('SELECT * FROM blackout_slots ORDER BY start_datetime ASC LIMIT 200').all<BlackoutSlot>();
+          return json({ ok: true, blackouts: res.results || [] });
+        }
+
+        if (pathname === '/api/admin/blackouts' && method === 'POST') {
+          const body = await parseJsonBody<{ start_datetime?: string; end_datetime?: string; reason?: string }>(request);
+          if (!body?.start_datetime || !body?.end_datetime) {
+            return json({ ok: false, error: 'Start and end date/time are required.' }, 400);
+          }
+          const sDate = new Date(body.start_datetime);
+          const eDate = new Date(body.end_datetime);
+          if (Number.isNaN(sDate.getTime()) || Number.isNaN(eDate.getTime()) || eDate <= sDate) {
+            return json({ ok: false, error: 'End time must be after start time.' }, 400);
+          }
+          const res = await env.DB.prepare(
+            `INSERT INTO blackout_slots (start_datetime, end_datetime, reason) VALUES (?, ?, ?)`
+          )
+            .bind(sDate.toISOString(), eDate.toISOString(), (body.reason || 'Chauffeur Unavailable').trim())
+            .run();
+          return json({ ok: true, id: res.meta.last_row_id }, 201);
+        }
+
+        const blackoutMatch = pathname.match(/^\/api\/admin\/blackouts\/(\d+)$/);
+        if (blackoutMatch && method === 'DELETE') {
+          await env.DB.prepare('DELETE FROM blackout_slots WHERE id = ?').bind(Number(blackoutMatch[1])).run();
+          return json({ ok: true });
         }
 
         // --- BOOKINGS ---
@@ -855,6 +1044,11 @@ export default {
       if (pathname === '/admin' || pathname === '/admin/') {
         const adminUrl = new URL('/admin.html', request.url);
         return env.ASSETS.fetch(new Request(adminUrl, request));
+      }
+
+      if (pathname === '/track' || pathname === '/track/') {
+        const trackUrl = new URL('/track.html', request.url);
+        return env.ASSETS.fetch(new Request(trackUrl, request));
       }
 
       return env.ASSETS.fetch(request);

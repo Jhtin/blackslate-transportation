@@ -8,6 +8,13 @@
   let calMonth = new Date().getMonth(); // 0-indexed
   let calSelectedDateKey = toLocalDateKey(new Date());
   let calBookingsCache = [];
+  let calBlackoutsCache = [];
+
+  function buildQuickSmsHref(phone, message) {
+    const digits = String(phone || '').replace(/\D/g, '');
+    const normalized = digits.length === 10 ? `+1${digits}` : digits ? `+${digits}` : '';
+    return `sms:${normalized}?&body=${encodeURIComponent(message)}`;
+  }
 
   function toLocalDateKey(d) {
     const pad = (n) => String(n).padStart(2, '0');
@@ -275,9 +282,10 @@
               <span class="px-2.5 py-0.5 rounded-full border text-[10px] uppercase tracking-wider font-semibold ${statusColor}">${esc(b.status)}</span>
               <span class="px-2.5 py-0.5 rounded-full bg-obsidian border border-white/10 text-[11px] text-slate-300 capitalize">${esc(b.service_type.replace(/_/g, ' '))}</span>
             </div>
-            <div class="flex items-center gap-3">
-              <span class="font-serif text-2xl font-semibold text-white tabular-nums">${money(b.estimated_total)}</span>
-              <a href="/api/bookings/${encodeURIComponent(b.reference_code)}/ics" class="px-3 py-1.5 rounded-lg bg-obsidian border border-gold/40 hover:bg-gold/15 text-[11px] font-semibold text-gold-light transition">↓ .ics</a>
+            <div class="flex items-center gap-2">
+              <span class="font-serif text-2xl font-semibold text-white tabular-nums mr-1">${money(b.estimated_total)}</span>
+              <a href="/api/bookings/${encodeURIComponent(b.reference_code)}/receipt" target="_blank" class="px-2.5 py-1.5 rounded-lg bg-obsidian border border-white/15 hover:border-gold/50 text-[11px] font-medium text-slate-200 hover:text-gold-light transition">Receipt</a>
+              <a href="/api/bookings/${encodeURIComponent(b.reference_code)}/ics" class="px-2.5 py-1.5 rounded-lg bg-obsidian border border-gold/40 hover:bg-gold/15 text-[11px] font-semibold text-gold-light transition">↓ .ics</a>
             </div>
           </div>
 
@@ -316,14 +324,17 @@
             </div>
           </div>
 
-          <!-- Inline Notes + Actions -->
-          <div class="pt-3.5 border-t border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <!-- Inline Notes + Actions + One-Tap Chauffeur Quick-Text -->
+          <div class="pt-3.5 border-t border-white/10 space-y-3">
             <div class="flex flex-wrap items-center gap-2 text-xs">
               <button data-id="${b.id}" data-status="confirmed" class="status-action px-3.5 py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-300 font-semibold transition">Confirm Ride</button>
               <button data-id="${b.id}" data-status="completed" class="status-action px-3.5 py-2 rounded-xl bg-blue-500/20 hover:bg-blue-500/30 border border-blue-400/40 text-blue-300 font-semibold transition">Complete</button>
               <button data-id="${b.id}" data-status="cancelled" class="status-action px-3.5 py-2 rounded-xl bg-red-500/15 hover:bg-red-500/25 border border-red-400/40 text-red-300 font-medium transition">Cancel</button>
+              <span class="hidden sm:inline text-white/15 mx-1">|</span>
+              <a href="${esc(buildQuickSmsHref(b.customer_phone, `Hello ${b.customer_name}, this is Kyle with BlackSlate Transportation. I am en route in the 2025 Black Chevrolet Suburban for your pickup (${b.reference_code}).`))}" class="px-3 py-2 rounded-xl bg-obsidian border border-gold/35 hover:bg-gold/15 text-gold-light font-medium transition">Text: En Route</a>
+              <a href="${esc(buildQuickSmsHref(b.customer_phone, `Hello ${b.customer_name}, this is Kyle with BlackSlate Transportation. I have arrived at your pickup location in the 2025 Black Chevrolet Suburban (${b.reference_code}).`))}" class="px-3 py-2 rounded-xl bg-obsidian border border-emerald-400/35 hover:bg-emerald-500/15 text-emerald-300 font-medium transition">Text: Arrived</a>
             </div>
-            <div class="flex items-center gap-2 flex-1 sm:max-w-sm">
+            <div class="flex items-center gap-2 max-w-md">
               <input type="text" data-note-input="${b.id}" value="${esc(b.admin_notes || '')}" placeholder="Internal chauffeur note..." class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-obsidian border border-white/15 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-gold" />
               <button data-save-note="${b.id}" class="px-3 py-2 rounded-xl bg-obsidian border border-white/15 hover:border-gold/50 text-xs text-gold-light font-medium transition shrink-0">Save Note</button>
             </div>
@@ -361,9 +372,43 @@
   }
 
   async function loadCalendar() {
-    const data = await api('/api/admin/bookings');
-    calBookingsCache = data.bookings || [];
+    const [bData, boData] = await Promise.all([
+      api('/api/admin/bookings'),
+      api('/api/admin/blackouts'),
+    ]);
+    calBookingsCache = bData.bookings || [];
+    calBlackoutsCache = boData.blackouts || [];
+    renderBlackoutsList();
     renderCalendar();
+  }
+
+  function renderBlackoutsList() {
+    const el = $('blackoutsList');
+    if (!el) return;
+    if (!calBlackoutsCache.length) {
+      el.innerHTML = '<p class="text-[11px] text-slate-500">No unavailable windows blocked.</p>';
+      return;
+    }
+    el.innerHTML = calBlackoutsCache
+      .map(
+        (slot) => `
+      <div class="p-2.5 rounded-xl bg-obsidian border border-red-400/25 flex items-center justify-between gap-2 text-[11px]">
+        <div class="min-w-0">
+          <p class="font-semibold text-red-200 truncate">${esc(slot.reason)}</p>
+          <p class="text-slate-400">${esc(new Date(slot.start_datetime).toLocaleString())} → ${esc(new Date(slot.end_datetime).toLocaleString())}</p>
+        </div>
+        <button type="button" data-del-blackout="${slot.id}" class="px-2 py-1 rounded-lg bg-red-500/15 text-red-300 hover:bg-red-500/30 shrink-0">Remove</button>
+      </div>`
+      )
+      .join('');
+
+    el.querySelectorAll('[data-del-blackout]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        await api(`/api/admin/blackouts/${btn.dataset.delBlackout}`, { method: 'DELETE' });
+        toast('Blackout removed');
+        loadCalendar();
+      });
+    });
   }
 
   function renderCalendar() {
@@ -512,7 +557,8 @@
                   ? `<button data-cal-status="${b.id}" data-next="confirmed" class="cal-quick-btn px-2.5 py-1 rounded-lg bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 font-semibold">Confirm</button>`
                   : ''
               }
-              <a href="/api/bookings/${encodeURIComponent(b.reference_code)}/ics" class="px-2.5 py-1 rounded-lg bg-graphite border border-white/15 text-gold-light">.ics</a>
+              <a href="/api/bookings/${encodeURIComponent(b.reference_code)}/receipt" target="_blank" class="px-2 py-1 rounded-lg bg-graphite border border-white/15 text-slate-200">Receipt</a>
+              <a href="/api/bookings/${encodeURIComponent(b.reference_code)}/ics" class="px-2 py-1 rounded-lg bg-graphite border border-white/15 text-gold-light">.ics</a>
             </div>
           </div>
         </div>`;
@@ -800,6 +846,28 @@
     calMonth = now.getMonth();
     calSelectedDateKey = toLocalDateKey(now);
     renderCalendar();
+  });
+
+  $('addBlackoutForm')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const s = $('blackoutStart').value;
+    const en = $('blackoutEnd').value;
+    if (!s || !en) return;
+    const res = await api('/api/admin/blackouts', {
+      method: 'POST',
+      body: JSON.stringify({
+        start_datetime: new Date(s).toISOString(),
+        end_datetime: new Date(en).toISOString(),
+        reason: $('blackoutReason').value.trim() || 'Chauffeur Unavailable',
+      }),
+    });
+    if (!res.ok) {
+      toast(res.error || 'Could not block time window');
+      return;
+    }
+    e.target.reset();
+    toast('Time window blocked');
+    loadCalendar();
   });
 
   $('addFleetForm').addEventListener('submit', async (e) => {

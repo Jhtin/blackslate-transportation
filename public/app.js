@@ -89,6 +89,20 @@
       warn.classList.remove('hidden');
       return false;
     }
+
+    // Check against chauffeur blackout / unavailable windows
+    const blackouts = state.config?.blackouts || [];
+    const hit = blackouts.find((b) => {
+      const s = new Date(b.start_datetime).getTime();
+      const e = new Date(b.end_datetime).getTime();
+      return chosen >= s && chosen <= e;
+    });
+    if (hit) {
+      warn.textContent = `Selected time is unavailable (${hit.reason}). Please choose another time or call ${state.config?.settings?.public_phone || '(615) 440-6254'}.`;
+      warn.classList.remove('hidden');
+      return false;
+    }
+
     warn.classList.add('hidden');
     return true;
   }

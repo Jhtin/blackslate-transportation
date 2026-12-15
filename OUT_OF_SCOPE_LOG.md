@@ -11,7 +11,12 @@
 | 1 | 2026-12-15 | **Interactive GPS Pin-on-Map Modal & Auto Driving Mileage** (Leaflet + OSM + OSRM + GPS links in SMS/Email/`.ics`/Admin + D1 `0002_gps_pins.sql`) | Standard smart fare estimator & text address booking form | **Complimentary Value-Add** (\$0/mo OSM stack; Google Maps Places upgrade quoted/billed separately if requested) | `abb183a`, `ef3dbca` |
 | 2 | 2026-12-15 | **Twilio SMS Dispatch Engine & Status-Change Rider Alerts** (Driver SMS + Rider SMS + Admin Confirm/Cancel SMS + `dispatch_logs` audit table) | Essential Hosting (\$29/mo) includes Email + `.ics` only; SMS billed separately at cost | **Build Included / Usage Pass-Through** (Twilio usage & US A2P 10DLC registration/campaign fees billed separately at provider cost) | `8e37298` |
 | 3 | 2026-12-15 | **Bespoke 4-Angle 2025 Suburban Photography Suite & Transparent Logo Processing** (Studio halo profile, Nashville hotel twilight, executive cabin interior, BNA curbside canopy + alpha-cutout logo PNG) | Onboarding specified *"Use executive stock photos for now"* | **Complimentary Value-Add** | `8e37298`, `1e23cc6`, `12292fe`, `08acfc0` |
-| 4 | 2026-12-16 | **In-Dashboard Admin Dispatch Calendar & Day Agenda** (Monthly visual calendar with color-coded status markers + chronological daily schedule with quick Confirm/GPS/`.ics`) | Phase 1 included `.ics` calendar invites + bookings list | **Complimentary Value-Add** (\$0/mo, uses existing D1 bookings) | Pending commit |
+| 4 | 2026-12-16 | **In-Dashboard Admin Dispatch Calendar & Day Agenda** (Monthly visual calendar with color-coded status markers + chronological daily schedule with quick Confirm/GPS/`.ics`) | Phase 1 included `.ics` calendar invites + bookings list | **Complimentary Value-Add** (\$0/mo, uses existing D1 bookings) | `9f23283` |
+| 5 | 2026-12-16 | **Chauffeur Blackout Dates / Unavailable Blocking** (`0003_blackout_dates.sql` + Admin Calendar blocker + client & server booking conflict enforcement) | Not in Phase 1 scope | **Complimentary Value-Add** (\$0/mo) | Pending commit |
+| 6 | 2026-12-16 | **Corporate-Ready Printable / PDF Trip Receipt** (`/api/bookings/:ref/receipt` with BlackSlate crest, itemized breakdown & `window.print()`) | Not in Phase 1 scope | **Complimentary Value-Add** (\$0/mo) | Pending commit |
+| 7 | 2026-12-16 | **One-Tap Chauffeur Quick-Text Buttons (`En Route` & `Arrived`)** (Native pre-filled `sms:` links on Admin booking cards for \$0 Twilio cost) | Not in Phase 1 scope | **Complimentary Value-Add** (\$0/mo) | Pending commit |
+| 8 | 2026-12-16 | **Self-Service Rider Status Lookup (`/track`)** (`POST /api/bookings/lookup` verified by email or last 4 phone digits + `.ics` & PDF Receipt) | Not in Phase 1 scope | **Complimentary Value-Add** (\$0/mo) | Pending commit |
+| 9 | 2026-12-16 | **One-Click CSV Accounting Export** (`GET /api/admin/bookings/export.csv` button in Admin Bookings toolbar) | Not in Phase 1 scope | **Complimentary Value-Add** (\$0/mo) | Pending commit |
 
 ---
 
@@ -38,6 +43,15 @@
 ### 4. In-Dashboard Admin Dispatch Calendar & Day Agenda (`2026-12-16`)
 - **What was built:** Interactive monthly Dispatch Calendar tab inside `/admin` (`public/admin.html`, `public/admin.js`) with color-coded status markers (Pending/Confirmed/Completed), month navigation (`Prev`/`Today`/`Next`), and a chronological selected-day agenda panel featuring quick `Confirm`, `.ics` download, and clickable GPS pin links.
 - **Why it is out of scope:** Phase 1 included `.ics` calendar email attachments and a bookings list rather than an interactive in-app scheduling calendar. Built at \$0/mo ongoing cost as a complimentary Phase 1 value-add.
+
+### 5–9. Solo-Chauffeur Concierge & Accounting Suite (`2026-12-16`)
+- **What was built:**
+  - **#5 Blackout Dates / Unavailable Blocking:** `migrations/0003_blackout_dates.sql`, `/api/admin/blackouts` CRUD, Calendar tab blocker form, and client + server `HTTP 409` conflict guardrails on `POST /api/bookings`.
+  - **#6 Corporate Printable / PDF Receipt:** `src/lib/receipt.ts` + `GET /api/bookings/:ref/receipt` (accessible to Admin and verified riders) with BlackSlate crest and print stylesheet.
+  - **#7 One-Tap Chauffeur Quick-Text Buttons:** `Text: En Route` and `Text: Arrived` native `sms:` links on Admin booking cards (\$0 Twilio cost).
+  - **#8 Self-Service Rider Status Page (`/track`):** `public/track.html` + `POST /api/bookings/lookup` (verified via email or last 4 digits of phone) with live status, `.ics`, and PDF receipt links.
+  - **#9 One-Click CSV Accounting Export:** `GET /api/admin/bookings/export.csv` + `↓ Export CSV` button in Admin Bookings.
+- **Why it is out of scope:** All 5 features are workflow, corporate-traveler, and solo-driver upgrades beyond the \$450 Phase 1 package, delivered at \$0/mo ongoing cost as complimentary value-adds.
 
 ---
 

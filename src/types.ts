@@ -122,6 +122,14 @@ export interface BookingRecord {
   updated_at: string;
 }
 
+export interface BlackoutSlot {
+  id: number;
+  start_datetime: string;
+  end_datetime: string;
+  reason: string;
+  created_at: string;
+}
+
 export interface EstimateRequest {
   service_type: ServiceType;
   pricing_mode: PricingMode;

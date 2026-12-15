@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#090B10" />
+  <title>Check Reservation Status — BlackSlate Transportation</title>
+  <link rel="icon" type="image/png" href="/assets/logo.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+            serif: ['"Cormorant Garamond"', 'Georgia', 'serif']
+          },
+          colors: {
+            obsidian: '#090B10',
+            graphite: '#12161F',
+            gold: { DEFAULT: '#C8A96A', light: '#E3CC9A', dark: '#9B7B3C' }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    html, body { background-color: #090B10; color: #F3F4F6; }
+    input { font-size: 16px !important; color-scheme: dark; }
+  </style>
+</head>
+<body class="font-sans antialiased min-h-screen bg-obsidian text-slate-100 flex flex-col">
+  <header class="border-b border-white/10">
+    <div class="max-w-4xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+      <a href="/" class="flex items-center gap-3">
+        <img src="/assets/logo.png" alt="BlackSlate Logo" class="w-9 h-9 object-contain drop-shadow-[0_0_8px_rgba(255,255,255,0.28)]" />
+        <div>
+          <p class="text-xs font-semibold tracking-[0.2em] uppercase text-white">BlackSlate</p>
+          <p class="text-[10px] tracking-[0.22em] uppercase text-gold-light">Reservation Lookup</p>
+        </div>
+      </a>
+      <a href="/" class="text-xs text-slate-300 hover:text-gold-light transition">← Back to Website</a>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-2xl w-full mx-auto px-4 sm:px-6 py-12 space-y-6">
+    <div class="text-center space-y-2">
+      <p class="text-[11px] font-semibold uppercase tracking-[0.24em] text-gold">Client Concierge</p>
+      <h1 class="font-serif text-3xl sm:text-4xl font-semibold text-white">Check Your Reservation</h1>
+      <p class="text-xs sm:text-sm text-slate-400">Enter your booking reference and email (or last 4 digits of your phone) to view status, download `.ics`, or print a corporate receipt.</p>
+    </div>
+
+    <form id="lookupForm" class="p-6 rounded-3xl bg-graphite border border-gold/30 space-y-4 shadow-2xl">
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <label class="space-y-1.5 text-xs">
+          <span class="text-slate-300 font-semibold uppercase tracking-wider text-[11px]">Booking Reference *</span>
+          <input type="text" id="refInput" required placeholder="e.g., BS-497EF5" class="w-full min-h-[48px] px-4 py-3 rounded-xl bg-obsidian border border-white/15 text-white uppercase font-mono placeholder-slate-500 focus:outline-none focus:border-gold" />
+        </label>
+        <label class="space-y-1.5 text-xs">
+          <span class="text-slate-300 font-semibold uppercase tracking-wider text-[11px]">Email or Last 4 of Phone *</span>
+          <input type="text" id="contactInput" required placeholder="you@company.com or 0199" class="w-full min-h-[48px] px-4 py-3 rounded-xl bg-obsidian border border-white/15 text-white placeholder-slate-500 focus:outline-none focus:border-gold" />
+        </label>
+      </div>
+      <p id="lookupError" class="hidden text-xs text-red-300 bg-red-500/15 border border-red-400/40 rounded-xl px-4 py-2.5"></p>
+      <button type="submit" id="lookupBtn" class="w-full min-h-[48px] py-3 rounded-xl bg-gradient-to-r from-gold-light via-gold to-gold-dark text-obsidian font-semibold text-xs uppercase tracking-[0.16em] transition shadow-lg">
+        Check Reservation Status
+      </button>
+    </form>
+
+    <section id="resultCard" class="hidden p-6 sm:p-7 rounded-3xl bg-graphite border border-white/15 space-y-5 shadow-2xl"></section>
+  </main>
+
+  <footer class="border-t border-white/10 py-6 text-center text-xs text-slate-500">
+    Need immediate assistance? Call <a href="tel:6154406254" class="text-gold-light font-semibold">(615) 440-6254</a>
+  </footer>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const esc = (s) => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+
+    $('lookupForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      $('lookupError').classList.add('hidden');
+      $('resultCard').classList.add('hidden');
+      const btn = $('lookupBtn');
+      btn.disabled = true;
+      btn.textContent = 'Checking...';
+      try {
+        const res = await fetch('/api/bookings/lookup', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            reference_code: $('refInput').value.trim().toUpperCase(),
+            contact: $('contactInput').value.trim(),
+          }),
+        });
+        const data = await res.json();
+        if (!data.ok) {
+          $('lookupError').textContent = data.error || 'Reservation not found.';
+          $('lookupError').classList.remove('hidden');
+          return;
+        }
+        const b = data.booking;
+        const statusStyle =
+          b.status === 'confirmed'
+            ? 'bg-emerald-500/15 border-emerald-400/40 text-emerald-300'
+            : b.status === 'completed'
+            ? 'bg-blue-500/15 border-blue-400/40 text-blue-300'
+            : b.status === 'cancelled'
+            ? 'bg-red-500/15 border-red-400/40 text-red-300'
+            : 'bg-amber-500/15 border-amber-400/40 text-amber-300';
+
+        $('resultCard').innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-4">
+            <div>
+              <p class="text-[11px] uppercase tracking-wider text-slate-400">Reservation Reference</p>
+              <p class="font-mono text-xl font-bold text-gold-light">${esc(b.reference_code)}</p>
+            </div>
+            <span class="px-3.5 py-1 rounded-full border text-xs font-semibold uppercase tracking-wider ${statusStyle}">${esc(b.status)}</span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs text-slate-300">
+            <div class="p-3.5 rounded-xl bg-obsidian border border-white/10">
+              <p class="text-slate-500 uppercase text-[10px]">Pickup Time</p>
+              <p class="font-semibold text-white mt-0.5">${esc(new Date(b.pickup_datetime).toLocaleString())}</p>
+            </div>
+            <div class="p-3.5 rounded-xl bg-obsidian border border-white/10">
+              <p class="text-slate-500 uppercase text-[10px]">Estimated Total</p>
+              <p class="font-bold text-gold-light text-base mt-0.5">$${Number(b.estimated_total).toFixed(2)} <span class="text-[11px] font-normal text-slate-400">(Pay In-Person)</span></p>
+            </div>
+            <div class="p-3.5 rounded-xl bg-obsidian border border-white/10 sm:col-span-2 space-y-1">
+              <p><span class="text-slate-500">Pickup:</span> <strong class="text-white">${esc(b.pickup_address)}</strong></p>
+              ${b.dropoff_address ? `<p><span class="text-slate-500">Drop-off:</span> <strong class="text-white">${esc(b.dropoff_address)}</strong></p>` : ''}
+              <p><span class="text-slate-500">Vehicle:</span> ${esc(b.vehicle_name)} · ${b.passengers} pax · ${b.luggage} bags</p>
+              ${b.flight_number ? `<p><span class="text-slate-500">Flight:</span> ${esc(b.flight_number)}</p>` : ''}
+            </div>
+          </div>
+          <div class="flex flex-wrap gap-3 pt-1">
+            <a href="${esc(b.ics_url)}" class="px-5 py-2.5 rounded-xl bg-obsidian border border-gold/40 text-gold-light text-xs font-semibold hover:bg-gold/10 transition">Download Calendar (.ics)</a>
+            <a href="${esc(b.receipt_url)}" target="_blank" class="px-5 py-2.5 rounded-xl bg-gold text-obsidian text-xs font-semibold hover:bg-gold-light transition">Print / Save PDF Receipt</a>
+          </div>`;
+        $('resultCard').classList.remove('hidden');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Check Reservation Status';
+      }
+    });
+  </script>
+</body>
+</html>
