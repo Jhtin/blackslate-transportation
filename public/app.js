@@ -476,14 +476,22 @@
             <p class="text-sm text-slate-300 leading-relaxed font-light">${escapeHtml(v.description)}</p>
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div class="bs-elev-card p-4 rounded-2xl bg-graphite border border-white/10 space-y-1.5">
-              <p class="text-xs font-semibold text-white">Three-Row Cabin &amp; Cargo</p>
-              <p class="text-xs text-slate-400 leading-relaxed">Room for up to ${v.max_passengers} passengers and ${v.max_luggage} full-size suitcases with generous legroom.</p>
+          <div class="grid grid-cols-2 gap-3 text-xs">
+            <div class="bs-elev-card p-3.5 rounded-2xl bg-graphite border border-white/10">
+              <p class="text-[10px] uppercase tracking-[0.16em] text-gold">Capacity</p>
+              <p class="font-semibold text-white mt-0.5">${v.max_passengers} Guests · ${v.max_luggage} Bags</p>
             </div>
-            <div class="bs-elev-card p-4 rounded-2xl bg-graphite border border-white/10 space-y-1.5">
-              <p class="text-xs font-semibold text-white">Executive Cabin Amenities</p>
-              <p class="text-xs text-slate-400 leading-relaxed">Perforated leather seating, privacy tint, high-speed charging ports &amp; chilled bottled water.</p>
+            <div class="bs-elev-card p-3.5 rounded-2xl bg-graphite border border-white/10">
+              <p class="text-[10px] uppercase tracking-[0.16em] text-gold">Cabin</p>
+              <p class="font-semibold text-white mt-0.5">Leather · Privacy Tint</p>
+            </div>
+            <div class="bs-elev-card p-3.5 rounded-2xl bg-graphite border border-white/10">
+              <p class="text-[10px] uppercase tracking-[0.16em] text-gold">Amenities</p>
+              <p class="font-semibold text-white mt-0.5">Chilled Water · USB-C</p>
+            </div>
+            <div class="bs-elev-card p-3.5 rounded-2xl bg-graphite border border-white/10">
+              <p class="text-[10px] uppercase tracking-[0.16em] text-gold">Availability</p>
+              <p class="font-semibold text-white mt-0.5">24/7 by Reservation</p>
             </div>
           </div>
 
@@ -516,10 +524,10 @@
     const grid = $('regionalDestinationsGrid');
     grid.innerHTML = REGIONAL_DESTINATIONS.map(
       (d, idx) => `
-      <button type="button" data-dest-idx="${idx}" class="dest-pill bs-elev-pill px-5 py-4 rounded-2xl bg-graphite border border-white/10 hover:border-gold/55 flex items-center justify-between gap-3 text-left transition group">
-        <div>
-          <span class="block text-xs sm:text-sm font-semibold text-white">${escapeHtml(d.label)}</span>
-          <span class="block text-[11px] text-slate-400 mt-0.5">~${d.miles} miles · Direct private transfer</span>
+      <button type="button" data-dest-idx="${idx}" class="dest-pill bs-elev-pill px-5 py-3.5 rounded-2xl bg-graphite border border-white/10 hover:border-gold/55 flex items-center justify-between gap-3 text-left transition group">
+        <div class="min-w-0">
+          <span class="block text-xs sm:text-sm font-semibold text-white truncate">${escapeHtml(d.label)}</span>
+          <span class="block text-[11px] text-slate-400 tabular-nums mt-0.5">~${d.miles} mi</span>
         </div>
         <span class="w-8 h-8 rounded-full bg-obsidian border border-gold/30 group-hover:bg-gold text-gold-light group-hover:text-obsidian flex items-center justify-center shrink-0 transition">
           <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="9 18 15 12 9 6"/></svg>
