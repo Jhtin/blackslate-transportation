@@ -293,7 +293,13 @@
 
     document.querySelectorAll('.fleet-thumb').forEach((btn) => {
       btn.addEventListener('click', () => {
-        $('fleetMainImg').src = btn.dataset.fleetSrc;
+        const img = $('fleetMainImg');
+        if (img.src.endsWith(btn.dataset.fleetSrc)) return;
+        img.style.opacity = '0.2';
+        setTimeout(() => {
+          img.src = btn.dataset.fleetSrc;
+          img.style.opacity = '1';
+        }, 160);
         document.querySelectorAll('.fleet-thumb').forEach((b) => {
           b.classList.remove('border-obsidian');
           b.classList.add('border-transparent');
@@ -442,11 +448,22 @@
   }
 
   function initPolish() {
-    // Scroll-reactive frosted obsidian navbar
+    // Dismiss signature CSS Compass preloader smoothly once DOM & initial paint settle
+    const preloader = $('bsPreloader');
+    if (preloader) {
+      setTimeout(() => preloader.classList.add('is-done'), 480);
+    }
+
+    // Scroll-reactive frosted obsidian navbar + precision champagne-gold scroll progress hairline
     const header = $('siteHeader');
+    const bar = $('scrollProgressBar');
     const onScroll = () => {
-      if (!header) return;
-      header.classList.toggle('nav-scrolled', window.scrollY > 36);
+      if (header) header.classList.toggle('nav-scrolled', window.scrollY > 36);
+      if (bar) {
+        const docH = document.documentElement.scrollHeight - window.innerHeight;
+        const pct = docH > 0 ? Math.min(100, Math.max(0, (window.scrollY / docH) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + '%';
+      }
     };
     window.addEventListener('scroll', onScroll, { passive: true });
     onScroll();
@@ -658,7 +675,8 @@
 
     state.pricingMode = mode;
     btn.disabled = true;
-    btn.querySelector('span').textContent = 'Calculating...';
+    btn.querySelector('span').innerHTML =
+      '<span class="bs-compass-loader bs-compass-loader--sm"><span class="bs-compass-ring"></span></span><span>Calculating...</span>';
 
     try {
       let detailText = '';

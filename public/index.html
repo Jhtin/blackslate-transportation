@@ -49,25 +49,168 @@
         linear-gradient(180deg, rgba(9,11,16,0.82) 0%, rgba(9,11,16,0.18) 38%, rgba(9,11,16,0.18) 62%, rgba(9,11,16,0.92) 100%);
     }
     .gold-rule {
-      background: linear-gradient(90deg, transparent 0%, rgba(200,169,106,0.65) 50%, transparent 100%);
+      background: linear-gradient(90deg, transparent 0%, rgba(200,169,106,0.75) 50%, transparent 100%);
       height: 1px;
+      transform: scaleX(0);
+      transition: transform 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.15s;
+    }
+    .is-visible .gold-rule, .gold-rule.is-visible {
+      transform: scaleX(1);
     }
     .gold-shimmer-text {
-      background: linear-gradient(135deg, #F5E6C4 0%, #C8A96A 55%, #A68443 100%);
+      background: linear-gradient(135deg, #F5E6C4 0%, #C8A96A 50%, #F5E6C4 100%);
+      background-size: 200% auto;
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
+      animation: goldTextDrift 7s ease-in-out infinite;
     }
+
+    /* ===================================================================== */
+    /* PURE-CSS SIGNATURE BLACKSLATE COMPASS LOADER                          */
+    /* ===================================================================== */
+    .bs-compass-loader {
+      position: relative;
+      width: 78px;
+      height: 78px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .bs-compass-loader--sm {
+      width: 18px;
+      height: 18px;
+    }
+    .bs-compass-ring {
+      position: absolute;
+      inset: 0;
+      border-radius: 9999px;
+      background: conic-gradient(from 0deg, transparent 0deg, rgba(200,169,106,0.22) 120deg, #E3CC9A 310deg, #C8A96A 360deg);
+      -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 calc(100% - 1.5px));
+      mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 calc(100% - 1.5px));
+      animation: bsSpin 1.35s cubic-bezier(0.55, 0.15, 0.45, 0.85) infinite;
+    }
+    .bs-compass-ring-inner {
+      position: absolute;
+      inset: 9px;
+      border-radius: 9999px;
+      border: 1px solid rgba(200, 169, 106, 0.28);
+      animation: bsSpinReverse 4.5s linear infinite;
+    }
+    .bs-compass-cardinal {
+      position: absolute;
+      width: 6px;
+      height: 6px;
+      background: linear-gradient(135deg, #F5E6C4, #9B7B3C);
+      transform: rotate(45deg);
+      box-shadow: 0 0 8px rgba(200, 169, 106, 0.65);
+      animation: bsCardinalPulse 1.8s ease-in-out infinite;
+    }
+    .bs-compass-cardinal.n { top: -3px; left: calc(50% - 3px); animation-delay: 0s; }
+    .bs-compass-cardinal.e { right: -3px; top: calc(50% - 3px); animation-delay: 0.45s; }
+    .bs-compass-cardinal.s { bottom: -3px; left: calc(50% - 3px); animation-delay: 0.9s; }
+    .bs-compass-cardinal.w { left: -3px; top: calc(50% - 3px); animation-delay: 1.35s; }
+    .bs-compass-core {
+      font-family: "Cormorant Garamond", Georgia, serif;
+      font-weight: 700;
+      font-size: 22px;
+      letter-spacing: 0.08em;
+      color: #E3CC9A;
+      text-shadow: 0 0 14px rgba(200, 169, 106, 0.45);
+      animation: bsCoreBreath 2s ease-in-out infinite;
+    }
+    .bs-compass-loader--sm .bs-compass-ring {
+      -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 1px));
+      mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 1px));
+    }
+
+    /* Preloader Curtain */
+    #bsPreloader {
+      transition: opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1), transform 0.65s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.65s;
+    }
+    #bsPreloader.is-done {
+      opacity: 0;
+      transform: translateY(-16px);
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    /* Signature Executive Animations */
+    .hero-bg-drift {
+      animation: heroKenBurns 24s ease-in-out infinite alternate;
+      will-change: transform;
+    }
+    .hero-enter {
+      opacity: 0;
+      transform: translateY(16px);
+      animation: heroFadeUp 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    .hero-enter-1 { animation-delay: 0.18s; }
+    .hero-enter-2 { animation-delay: 0.30s; }
+    .hero-enter-3 { animation-delay: 0.42s; }
+    .hero-enter-4 { animation-delay: 0.54s; }
+
+    .btn-gold-sheen {
+      position: relative;
+      overflow: hidden;
+    }
+    .btn-gold-sheen::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      width: 45%;
+      background: linear-gradient(105deg, transparent 0%, rgba(255,255,255,0.28) 50%, transparent 100%);
+      transform: translateX(-160%) skewX(-18deg);
+      transition: transform 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+      pointer-events: none;
+    }
+    .btn-gold-sheen:hover::after {
+      transform: translateX(320%) skewX(-18deg);
+    }
+
+    .exec-card {
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.35s ease, border-color 0.35s ease;
+    }
+    .exec-card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 18px 42px rgba(9, 11, 16, 0.08);
+    }
+
     .reveal {
       opacity: 0;
-      transform: translateY(18px);
-      transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1), transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+      transform: translateY(20px);
+      transition: opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1), transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
     }
     .reveal.is-visible {
       opacity: 1;
       transform: translateY(0);
     }
+
+    @keyframes bsSpin { to { transform: rotate(360deg); } }
+    @keyframes bsSpinReverse { to { transform: rotate(-360deg); } }
+    @keyframes bsCardinalPulse {
+      0%, 100% { opacity: 0.45; transform: rotate(45deg) scale(0.85); }
+      50% { opacity: 1; transform: rotate(45deg) scale(1.15); }
+    }
+    @keyframes bsCoreBreath {
+      0%, 100% { opacity: 0.85; transform: scale(0.98); }
+      50% { opacity: 1; transform: scale(1.03); }
+    }
+    @keyframes heroKenBurns {
+      0% { transform: scale(1.01) translate3d(0, 0, 0); }
+      100% { transform: scale(1.065) translate3d(-0.6%, -0.4%, 0); }
+    }
+    @keyframes heroFadeUp {
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes goldTextDrift {
+      0%, 100% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+    }
+
     @media (prefers-reduced-motion: reduce) {
-      .reveal { opacity: 1; transform: none; transition: none; }
+      .reveal, .hero-enter { opacity: 1; transform: none; transition: none; animation: none; }
+      .hero-bg-drift, .gold-shimmer-text, .bs-compass-ring, .bs-compass-ring-inner, .bs-compass-cardinal, .bs-compass-core { animation: none; }
+      .gold-rule { transform: scaleX(1); transition: none; }
     }
     .nav-scrolled {
       background-color: rgba(9, 11, 16, 0.90);
@@ -79,6 +222,26 @@
   </style>
 </head>
 <body class="font-sans antialiased bg-alabaster text-slate-900 overflow-x-clip selection:bg-gold/30 selection:text-obsidian">
+
+  <!-- Signature Pure-CSS BlackSlate Compass Preloader -->
+  <div id="bsPreloader" aria-hidden="true" class="fixed inset-0 z-[100] bg-obsidian flex flex-col items-center justify-center gap-5">
+    <div class="bs-compass-loader" role="status" aria-label="Loading BlackSlate Transportation">
+      <div class="bs-compass-ring"></div>
+      <div class="bs-compass-ring-inner"></div>
+      <span class="bs-compass-cardinal n"></span>
+      <span class="bs-compass-cardinal e"></span>
+      <span class="bs-compass-cardinal s"></span>
+      <span class="bs-compass-cardinal w"></span>
+      <span class="bs-compass-core">BS</span>
+    </div>
+    <div class="text-center space-y-1">
+      <p class="text-[11px] font-semibold tracking-[0.32em] uppercase text-white">BlackSlate</p>
+      <p class="text-[9px] tracking-[0.34em] uppercase text-gold-light/85">Nashville · Private Chauffeur</p>
+    </div>
+  </div>
+
+  <!-- Precision Scroll Progress Hairline -->
+  <div id="scrollProgressBar" class="fixed top-0 left-0 z-[60] h-[2px] w-0 bg-gradient-to-r from-gold-dark via-gold-light to-gold pointer-events-none transition-[width] duration-75"></div>
 
   <!-- ===================================================================== -->
   <!-- STICKY EXECUTIVE NAVIGATION (Transparent on Hero -> Frosted on Scroll)-->
@@ -144,7 +307,7 @@
       <img
         src="/assets/vip-skyline-hero.jpg"
         alt="VIP back-seat view from inside the 2025 Black Chevrolet Suburban overlooking the Nashville twilight skyline"
-        class="w-full h-full object-cover object-center scale-[1.01]"
+        class="w-full h-full object-cover object-center hero-bg-drift"
       />
       <div class="absolute inset-0 hero-overlay"></div>
     </div>
@@ -152,21 +315,21 @@
     <!-- Upper Centered Editorial Headline -->
     <div class="relative z-20 max-w-4xl mx-auto px-4 sm:px-6 text-center pt-4 sm:pt-6 mb-auto">
       <div class="space-y-3 sm:space-y-4">
-        <p id="heroHoursBadge" class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-obsidian/60 border border-gold/40 text-[10px] sm:text-[11px] font-medium tracking-[0.22em] uppercase text-gold-light backdrop-blur-md">
+        <p id="heroHoursBadge" class="hero-enter hero-enter-1 inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-obsidian/60 border border-gold/40 text-[10px] sm:text-[11px] font-medium tracking-[0.22em] uppercase text-gold-light backdrop-blur-md">
           <span class="w-1.5 h-1.5 rounded-full bg-gold"></span>
           <span>24/7 by Reservation · Nashville &amp; 6-Hour Radius</span>
         </p>
-        <h1 class="font-serif text-[2.5rem] sm:text-6xl lg:text-7xl font-semibold tracking-tight text-white leading-[1.02] drop-shadow-2xl">
+        <h1 class="hero-enter hero-enter-2 font-serif text-[2.5rem] sm:text-6xl lg:text-7xl font-semibold tracking-tight text-white leading-[1.02] drop-shadow-2xl">
           Executive Travel, <span class="italic font-medium gold-shimmer-text">Elevated.</span>
         </h1>
-        <p class="text-xs sm:text-sm lg:text-base text-slate-200/85 font-light tracking-wide max-w-lg mx-auto drop-shadow px-2">
+        <p class="hero-enter hero-enter-3 text-xs sm:text-sm lg:text-base text-slate-200/85 font-light tracking-wide max-w-lg mx-auto drop-shadow px-2">
           Discreet, private black-car chauffeur service across Nashville &amp; Middle Tennessee.
         </p>
       </div>
     </div>
 
     <!-- Floating Executive Concierge Quick-Booking Bar (Adaptive + Live Autocomplete) -->
-    <div class="relative z-20 w-full max-w-5xl mx-auto px-3 sm:px-6 pb-6 sm:pb-10 pt-24 sm:pt-44 lg:pt-52">
+    <div class="hero-enter hero-enter-4 relative z-20 w-full max-w-5xl mx-auto px-3 sm:px-6 pb-6 sm:pb-10 pt-24 sm:pt-44 lg:pt-52">
       <form id="heroQuickForm" class="bg-alabaster/95 backdrop-blur-xl text-slate-900 rounded-2xl sm:rounded-3xl shadow-[0_24px_70px_rgba(0,0,0,0.55)] border border-white/80 p-4 sm:p-5" autocomplete="off">
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-end">
           <!-- Col 1: Service -->
@@ -223,8 +386,8 @@
 
           <!-- CTA Button -->
           <div class="lg:col-span-3 flex gap-2 items-end min-w-0">
-            <button type="submit" id="quickEstimateBtn" class="w-full min-h-[46px] py-2.5 px-5 rounded-xl bg-obsidian hover:bg-graphite text-gold-light font-semibold text-xs tracking-[0.16em] uppercase transition shadow-lg flex items-center justify-center gap-2">
-              <span>Get Estimate</span>
+            <button type="submit" id="quickEstimateBtn" class="btn-gold-sheen w-full min-h-[46px] py-2.5 px-5 rounded-xl bg-obsidian hover:bg-graphite text-gold-light font-semibold text-xs tracking-[0.16em] uppercase transition shadow-lg flex items-center justify-center gap-2">
+              <span class="inline-flex items-center gap-2">Get Estimate</span>
               <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
             </button>
           </div>
@@ -259,7 +422,7 @@
       </div>
 
       <div class="grid grid-cols-1 md:grid-cols-3 gap-6 lg:gap-8">
-        <div class="reveal p-7 rounded-3xl bg-white border border-stone-200/80 shadow-[0_8px_30px_rgba(15,23,42,0.04)] hover:border-gold/60 transition space-y-4">
+        <div class="reveal exec-card p-7 rounded-3xl bg-white border border-stone-200/80 shadow-[0_8px_30px_rgba(15,23,42,0.04)] hover:border-gold/60 space-y-4">
           <div class="flex items-center justify-between">
             <span class="font-serif text-3xl font-semibold text-gold-dark/80">01</span>
             <div class="w-10 h-10 rounded-full bg-mist border border-gold/30 flex items-center justify-center text-gold-dark">
@@ -272,7 +435,7 @@
           </p>
         </div>
 
-        <div class="reveal p-7 rounded-3xl bg-white border border-stone-200/80 shadow-[0_8px_30px_rgba(15,23,42,0.04)] hover:border-gold/60 transition space-y-4">
+        <div class="reveal exec-card p-7 rounded-3xl bg-white border border-stone-200/80 shadow-[0_8px_30px_rgba(15,23,42,0.04)] hover:border-gold/60 space-y-4">
           <div class="flex items-center justify-between">
             <span class="font-serif text-3xl font-semibold text-gold-dark/80">02</span>
             <div class="w-10 h-10 rounded-full bg-mist border border-gold/30 flex items-center justify-center text-gold-dark">
@@ -285,7 +448,7 @@
           </p>
         </div>
 
-        <div class="reveal p-7 rounded-3xl bg-white border border-stone-200/80 shadow-[0_8px_30px_rgba(15,23,42,0.04)] hover:border-gold/60 transition space-y-4">
+        <div class="reveal exec-card p-7 rounded-3xl bg-white border border-stone-200/80 shadow-[0_8px_30px_rgba(15,23,42,0.04)] hover:border-gold/60 space-y-4">
           <div class="flex items-center justify-between">
             <span class="font-serif text-3xl font-semibold text-gold-dark/80">03</span>
             <div class="w-10 h-10 rounded-full bg-mist border border-gold/30 flex items-center justify-center text-gold-dark">
@@ -778,7 +941,7 @@
               <button type="button" id="backStepBtn2" class="min-h-[48px] px-5 py-3 rounded-xl border border-stone-200 hover:border-obsidian text-slate-700 font-semibold text-xs tracking-wider uppercase transition">
                 ← Back
               </button>
-              <button type="submit" id="submitBookingBtn" class="flex-1 sm:flex-none min-h-[48px] px-8 py-3.5 rounded-xl bg-gradient-to-r from-gold-light via-gold to-gold-dark hover:brightness-105 text-obsidian font-bold text-xs tracking-[0.14em] uppercase transition shadow-lg shadow-gold/25">
+              <button type="submit" id="submitBookingBtn" class="btn-gold-sheen flex-1 sm:flex-none min-h-[48px] px-8 py-3.5 rounded-xl bg-gradient-to-r from-gold-light via-gold to-gold-dark hover:brightness-105 text-obsidian font-bold text-xs tracking-[0.14em] uppercase transition shadow-lg shadow-gold/25">
                 Request Reservation · Pay Later
               </button>
             </div>
