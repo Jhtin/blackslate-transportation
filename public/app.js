@@ -1917,14 +1917,14 @@
   };
 
   const DT_PERIOD_RANGES = {
-    night: [0, 12],      // 12:00 AM – 5:30 AM (slot indices 0..11)
-    morning: [12, 24],   // 6:00 AM – 11:30 AM (slot indices 12..23)
+    morning: [10, 24],   // 5:00 AM – 11:30 AM (slot indices 10..23)
     afternoon: [24, 36], // 12:00 PM – 5:30 PM (slot indices 24..35)
     evening: [36, 48],   // 6:00 PM – 11:30 PM (slot indices 36..47)
+    overnight: [0, 10],  // 12:00 AM – 4:30 AM (slot indices 0..9)
   };
 
   function periodForHour(h) {
-    if (h < 6) return 'night';
+    if (h < 5) return 'overnight';
     if (h < 12) return 'morning';
     if (h < 18) return 'afternoon';
     return 'evening';
@@ -2034,7 +2034,7 @@
 
     // Evaluate all 48 half-hour slots for the day so we know per-period open counts
     const allSlots = [];
-    const periodOpenCounts = { night: 0, morning: 0, afternoon: 0, evening: 0 };
+    const periodOpenCounts = { morning: 0, afternoon: 0, evening: 0, overnight: 0 };
     let firstOpenSlot = null;
 
     for (let idx = 0; idx < 48; idx++) {
