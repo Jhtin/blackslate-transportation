@@ -19,8 +19,8 @@
     { label: 'Nashville ↔ Knoxville, TN', pickup: 'Nashville, TN', dropoff: 'Knoxville, TN', miles: 180 },
     { label: 'Nashville ↔ Memphis, TN', pickup: 'Nashville, TN', dropoff: 'Memphis, TN', miles: 212 },
     { label: 'Nashville ↔ Atlanta, GA', pickup: 'Nashville, TN', dropoff: 'Atlanta, GA', miles: 250 },
-    { label: 'BNA ↔ Gaylord Opryland ($40 Flat)', flatZoneIndex: 0 },
-    { label: 'As-Directed Hourly Charter ($65/hr)', hourly: 3 },
+    { label: 'Nashville ↔ Bowling Green, KY', pickup: 'Nashville, TN', dropoff: 'Bowling Green, KY', miles: 65 },
+    { label: 'Nashville ↔ Gatlinburg / Pigeon Forge', pickup: 'Nashville, TN', dropoff: 'Gatlinburg, TN', miles: 220 },
   ];
 
   const $ = (id) => document.getElementById(id);
@@ -194,12 +194,12 @@
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div class="p-4 rounded-2xl bg-ice border border-slate-200/80 space-y-1.5">
-              <p class="text-xs font-bold text-slate-900">Curbside or Meet &amp; Greet</p>
-              <p class="text-xs text-slate-500 leading-relaxed">Your choice at BNA—fast curbside exit or personal inside-terminal welcome.</p>
+              <p class="text-xs font-bold text-slate-900">Three-Row Cabin &amp; Cargo</p>
+              <p class="text-xs text-slate-500 leading-relaxed">Room for up to ${v.max_passengers} passengers and ${v.max_luggage} full-size suitcases with legroom to spare.</p>
             </div>
             <div class="p-4 rounded-2xl bg-ice border border-slate-200/80 space-y-1.5">
-              <p class="text-xs font-bold text-slate-900">Executive Cabin Comfort</p>
-              <p class="text-xs text-slate-500 leading-relaxed">Three-row leather seating, tinted privacy glass, charging ports &amp; bottled water.</p>
+              <p class="text-xs font-bold text-slate-900">Executive Cabin Amenities</p>
+              <p class="text-xs text-slate-500 leading-relaxed">Perforated leather seating, privacy tint, high-speed charging ports &amp; chilled bottled water.</p>
             </div>
           </div>
 
