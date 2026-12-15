@@ -8,10 +8,33 @@
     lastEstimate: null,
   };
 
+  const REGIONAL_DESTINATIONS = [
+    { label: 'Nashville ↔ Franklin / Brentwood', pickup: 'Downtown Nashville, TN', dropoff: 'Franklin / Brentwood, TN', miles: 21 },
+    { label: 'Nashville ↔ Hendersonville', pickup: 'Downtown Nashville, TN', dropoff: 'Hendersonville, TN', miles: 18 },
+    { label: 'Nashville ↔ Murfreesboro', pickup: 'Downtown Nashville, TN', dropoff: 'Murfreesboro, TN', miles: 34 },
+    { label: 'Nashville ↔ Clarksville', pickup: 'Downtown Nashville, TN', dropoff: 'Clarksville, TN', miles: 48 },
+    { label: 'Nashville ↔ Huntsville, AL', pickup: 'Nashville, TN', dropoff: 'Huntsville, AL', miles: 110 },
+    { label: 'Nashville ↔ Chattanooga, TN', pickup: 'Nashville, TN', dropoff: 'Chattanooga, TN', miles: 135 },
+    { label: 'Nashville ↔ Louisville, KY', pickup: 'Nashville, TN', dropoff: 'Louisville, KY', miles: 175 },
+    { label: 'Nashville ↔ Knoxville, TN', pickup: 'Nashville, TN', dropoff: 'Knoxville, TN', miles: 180 },
+    { label: 'Nashville ↔ Memphis, TN', pickup: 'Nashville, TN', dropoff: 'Memphis, TN', miles: 212 },
+    { label: 'Nashville ↔ Atlanta, GA', pickup: 'Nashville, TN', dropoff: 'Atlanta, GA', miles: 250 },
+    { label: 'BNA ↔ Gaylord Opryland ($40 Flat)', flatZoneIndex: 0 },
+    { label: 'As-Directed Hourly Charter ($65/hr)', hourly: 3 },
+  ];
+
   const $ = (id) => document.getElementById(id);
 
   function fmtMoney(n) {
     return '$' + Number(n || 0).toFixed(2);
+  }
+
+  function escapeHtml(str) {
+    return String(str ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
   }
 
   function toLocalDatetimeInputValue(date) {
@@ -31,7 +54,6 @@
 
   function setDefaultPickupTime(minHours) {
     const minDate = new Date(Date.now() + (minHours * 60 + 15) * 60 * 1000);
-    // Round up to nearest 15 minutes
     const mins = minDate.getMinutes();
     minDate.setMinutes(Math.ceil(mins / 15) * 15, 0, 0);
     const input = $('pickupDatetime');
@@ -66,6 +88,7 @@
       state.flatZoneId = zones[0].id;
     }
 
+    // Booking form grid
     const grid = $('flatZoneGrid');
     grid.innerHTML = zones
       .map((z) => {
@@ -74,14 +97,14 @@
           <button type="button" data-zone-id="${z.id}"
             class="zone-btn p-3.5 rounded-xl border text-left transition ${
               selected
-                ? 'border-gold bg-gold/15'
-                : 'border-white/15 bg-obsidian hover:border-gold/50'
+                ? 'border-obsidian bg-obsidian text-white shadow-md'
+                : 'border-slate-200 bg-white text-slate-900 hover:border-gold-dark'
             }">
             <div class="flex items-center justify-between gap-2">
-              <span class="text-xs font-semibold ${selected ? 'text-gold-light' : 'text-white'}">${escapeHtml(z.name)}</span>
-              <span class="text-sm font-bold text-gold">${fmtMoney(z.flat_rate)}</span>
+              <span class="text-xs font-bold">${escapeHtml(z.name)}</span>
+              <span class="text-sm font-bold ${selected ? 'text-gold-light' : 'text-gold-dark'}">${fmtMoney(z.flat_rate)}</span>
             </div>
-            <p class="text-[11px] text-gray-400 mt-1">${escapeHtml(z.origin_label)} · ${escapeHtml(z.direction)}</p>
+            <p class="text-[11px] ${selected ? 'text-slate-300' : 'text-slate-500'} mt-1">${escapeHtml(z.origin_label)} · ${escapeHtml(z.direction)}</p>
           </button>`;
       })
       .join('');
@@ -94,65 +117,155 @@
       });
     });
 
-    // Rates table
+    // Reference-style clickable route pills in #bna-routes
     $('ratesZonesTable').innerHTML = zones
       .map(
         (z) => `
-      <div class="py-3 flex items-center justify-between gap-3">
+      <button type="button" data-pick-zone="${z.id}" class="pick-zone-pill w-full px-4 py-3.5 rounded-2xl bg-white border border-slate-200/90 hover:border-gold-dark shadow-sm flex items-center justify-between gap-3 text-left transition group">
         <div>
-          <p class="font-medium text-white">${escapeHtml(z.name)}</p>
-          <p class="text-xs text-gray-400">${escapeHtml(z.origin_label)} ↔ ${escapeHtml(z.destination_label)}</p>
+          <p class="text-sm font-bold text-slate-900">${escapeHtml(z.name)}</p>
+          <p class="text-[11px] text-slate-500">${escapeHtml(z.origin_label)} · ${escapeHtml(z.direction)}</p>
         </div>
-        <span class="text-base font-bold text-gold shrink-0">${fmtMoney(z.flat_rate)}</span>
-      </div>`
+        <div class="flex items-center gap-3 shrink-0">
+          <span class="text-sm font-extrabold text-gold-dark">${fmtMoney(z.flat_rate)}</span>
+          <span class="w-8 h-8 rounded-full bg-obsidian group-hover:bg-gold text-gold-light group-hover:text-obsidian flex items-center justify-center transition">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="9 18 15 12 9 6"/></svg>
+          </span>
+        </div>
+      </button>`
       )
       .join('');
+
+    document.querySelectorAll('.pick-zone-pill').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const zId = Number(btn.dataset.pickZone);
+        const z = zones.find((x) => Number(x.id) === zId);
+        state.serviceType = 'airport_transfer';
+        state.pricingMode = 'flat_zone';
+        state.flatZoneId = zId;
+        if (z) {
+          $('pickupAddress').value = z.origin_label;
+          $('dropoffAddress').value = z.destination_label;
+        }
+        renderFlatZones();
+        syncModeVisibility();
+        refreshEstimate();
+        $('reserve').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    });
   }
 
   function renderFleet() {
     const fleet = state.config?.fleet || [];
-    const container = $('fleetContainer');
-    container.innerHTML = fleet
-      .map(
-        (v) => `
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 bg-charcoal border border-white/10 rounded-2xl overflow-hidden">
-        <div class="lg:col-span-6 relative min-h-[260px]">
-          <img src="${escapeHtml(v.image_url)}" alt="${escapeHtml(v.name)}" class="w-full h-full object-cover" />
-          <div class="absolute top-4 left-4 px-3 py-1 rounded-full bg-obsidian/85 border border-gold/40 text-[11px] font-semibold text-gold-light">
-            ${escapeHtml(String(v.year))} Flagship SUV
-          </div>
-        </div>
-        <div class="lg:col-span-6 p-6 sm:p-8 flex flex-col justify-between space-y-5">
-          <div class="space-y-3">
-            <h3 class="font-serif text-2xl font-semibold text-white">${escapeHtml(v.name)}</h3>
-            <p class="text-sm text-gray-300 leading-relaxed">${escapeHtml(v.description)}</p>
-            <div class="flex flex-wrap gap-3 pt-1 text-xs">
-              <span class="px-3 py-1.5 rounded-lg bg-obsidian border border-white/15 text-gray-200 font-medium">Up to ${v.max_passengers} Passengers</span>
-              <span class="px-3 py-1.5 rounded-lg bg-obsidian border border-white/15 text-gray-200 font-medium">Up to ${v.max_luggage} Luggage</span>
-              <span class="px-3 py-1.5 rounded-lg bg-obsidian border border-white/15 text-gray-200 font-medium">${escapeHtml(v.color)}</span>
-            </div>
-            <ul class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2 text-xs text-gray-300">
-              ${(v.amenities || [])
-                .map(
-                  (a) =>
-                    `<li class="flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full bg-gold shrink-0"></span><span>${escapeHtml(a)}</span></li>`
-                )
-                .join('')}
-            </ul>
-          </div>
-          <div>
-            <a href="#reserve" class="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-gold hover:bg-gold-light text-obsidian font-semibold text-xs uppercase tracking-wider transition">
-              Reserve This Vehicle
-            </a>
-          </div>
-        </div>
-      </div>`
-      )
-      .join('');
+    const v = fleet[0];
+    if (!v) return;
 
-    if (fleet[0]) {
-      $('summaryVehicle').textContent = fleet[0].name;
-    }
+    $('summaryVehicle').textContent = v.name;
+    $('fleetContainer').innerHTML = `
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+        <div class="lg:col-span-6">
+          <div class="relative rounded-3xl overflow-hidden bg-obsidian border border-slate-200 shadow-xl">
+            <img src="${escapeHtml(v.image_url)}" alt="${escapeHtml(v.name)}" class="w-full h-72 sm:h-96 object-cover" />
+            <div class="absolute bottom-4 left-4 right-4 flex flex-wrap gap-2">
+              <span class="px-3 py-1 rounded-full bg-obsidian/85 border border-gold/40 text-xs font-semibold text-gold-light backdrop-blur-sm">Up to ${v.max_passengers} Passengers</span>
+              <span class="px-3 py-1 rounded-full bg-obsidian/85 border border-white/20 text-xs font-medium text-white backdrop-blur-sm">Up to ${v.max_luggage} Luggage</span>
+              <span class="px-3 py-1 rounded-full bg-obsidian/85 border border-white/20 text-xs font-medium text-white backdrop-blur-sm">${escapeHtml(v.color)}</span>
+            </div>
+          </div>
+        </div>
+        <div class="lg:col-span-6 space-y-6">
+          <div class="space-y-2">
+            <p class="text-xs font-bold uppercase tracking-[0.18em] text-gold-dark">Flagship Executive Fleet</p>
+            <h2 class="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">
+              Your Private <span class="text-gold-dark">${escapeHtml(v.name)}</span>
+            </h2>
+            <p class="text-sm text-slate-500 leading-relaxed">${escapeHtml(v.description)}</p>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div class="p-4 rounded-2xl bg-ice border border-slate-200/80 space-y-1.5">
+              <p class="text-xs font-bold text-slate-900">Curbside or Meet &amp; Greet</p>
+              <p class="text-xs text-slate-500 leading-relaxed">Your choice at BNA—fast curbside exit or personal inside-terminal welcome.</p>
+            </div>
+            <div class="p-4 rounded-2xl bg-ice border border-slate-200/80 space-y-1.5">
+              <p class="text-xs font-bold text-slate-900">Executive Cabin Comfort</p>
+              <p class="text-xs text-slate-500 leading-relaxed">Three-row leather seating, tinted privacy glass, charging ports &amp; bottled water.</p>
+            </div>
+          </div>
+
+          <a href="#reserve" class="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-obsidian hover:bg-charcoal text-gold-light text-xs font-semibold transition shadow-md">
+            Reserve This Vehicle →
+          </a>
+        </div>
+      </div>`;
+  }
+
+  function renderRegionalDestinations() {
+    const grid = $('regionalDestinationsGrid');
+    grid.innerHTML = REGIONAL_DESTINATIONS.map(
+      (d, idx) => `
+      <button type="button" data-dest-idx="${idx}" class="dest-pill px-4 py-3.5 rounded-2xl bg-white border border-slate-200/90 hover:border-gold-dark shadow-sm flex items-center justify-between gap-3 text-left transition group">
+        <span class="text-xs sm:text-sm font-semibold text-slate-800">${escapeHtml(d.label)}</span>
+        <span class="w-7 h-7 rounded-full bg-obsidian group-hover:bg-gold text-gold-light group-hover:text-obsidian flex items-center justify-center shrink-0 transition">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="9 18 15 12 9 6"/></svg>
+        </span>
+      </button>`
+    ).join('');
+
+    grid.querySelectorAll('.dest-pill').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const d = REGIONAL_DESTINATIONS[Number(btn.dataset.destIdx)];
+        if (d.flatZoneIndex !== undefined && state.config?.flat_zones?.[d.flatZoneIndex]) {
+          const z = state.config.flat_zones[d.flatZoneIndex];
+          state.serviceType = 'airport_transfer';
+          state.pricingMode = 'flat_zone';
+          state.flatZoneId = z.id;
+          $('pickupAddress').value = z.origin_label;
+          $('dropoffAddress').value = z.destination_label;
+          renderFlatZones();
+        } else if (d.hourly) {
+          state.serviceType = 'hourly_charter';
+          state.pricingMode = 'hourly';
+          $('durationHours').value = d.hourly;
+        } else {
+          state.serviceType = 'point_to_point';
+          state.pricingMode = 'distance';
+          $('pickupAddress').value = d.pickup;
+          $('dropoffAddress').value = d.dropoff;
+          $('distanceMiles').value = d.miles;
+        }
+        syncModeVisibility();
+        refreshEstimate();
+        $('reserve').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    });
+  }
+
+  function initAccordion() {
+    const items = document.querySelectorAll('.acc-item');
+    items.forEach((item) => {
+      const btn = item.querySelector('.acc-trigger');
+      btn.addEventListener('click', () => {
+        const body = item.querySelector('.acc-body');
+        const isOpen = !body.classList.contains('hidden');
+        items.forEach((other) => {
+          other.querySelector('.acc-body').classList.add('hidden');
+          other.classList.remove('bg-white', 'shadow-sm');
+          other.classList.add('bg-white/70');
+          const ic = other.querySelector('.acc-icon');
+          ic.textContent = '+';
+          ic.className = 'acc-icon w-6 h-6 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center text-xs shrink-0';
+        });
+        if (!isOpen) {
+          body.classList.remove('hidden');
+          item.classList.remove('bg-white/70');
+          item.classList.add('bg-white', 'shadow-sm');
+          const ic = item.querySelector('.acc-icon');
+          ic.textContent = '−';
+          ic.className = 'acc-icon w-6 h-6 rounded-full bg-obsidian text-gold-light flex items-center justify-center text-xs shrink-0';
+        }
+      });
+    });
   }
 
   function syncModeVisibility() {
@@ -169,8 +282,8 @@
       const active = btn.dataset.service === state.serviceType;
       btn.className = `svc-btn px-3 py-2.5 rounded-xl border text-xs text-center transition ${
         active
-          ? 'border-gold bg-gold/15 text-gold-light font-semibold'
-          : 'border-white/15 bg-obsidian text-gray-300 hover:border-gold/50 font-medium'
+          ? 'border-obsidian bg-obsidian text-gold-light font-semibold shadow-sm'
+          : 'border-slate-200 bg-white text-slate-700 hover:border-gold-dark font-medium'
       }`;
     });
 
@@ -178,8 +291,8 @@
       const active = btn.dataset.mode === mode;
       btn.className = `mode-btn p-3 rounded-xl border text-left transition ${
         active
-          ? 'border-gold bg-gold/15'
-          : 'border-white/15 bg-obsidian hover:border-gold/50'
+          ? 'border-obsidian bg-obsidian text-white shadow-sm'
+          : 'border-slate-200 bg-white text-slate-800 hover:border-gold-dark'
       }`;
     });
   }
@@ -202,7 +315,7 @@
       });
       const data = await res.json();
       if (!data.ok) {
-        $('estimateLineItems').innerHTML = `<p class="text-amber-400">${escapeHtml(data.error || 'Enter trip details for estimate.')}</p>`;
+        $('estimateLineItems').innerHTML = `<p class="text-amber-300">${escapeHtml(data.error || 'Enter trip details for estimate.')}</p>`;
         return;
       }
 
@@ -234,19 +347,14 @@
         fb.classList.add('hidden');
       }
     } catch {
-      // Ignore transient network errors during typing
+      // ignore transient errors
     }
   }
 
-  function escapeHtml(str) {
-    return String(str ?? '')
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;');
-  }
-
   async function init() {
+    initAccordion();
+    renderRegionalDestinations();
+
     const res = await fetch('/api/config');
     const data = await res.json();
     state.config = data;
@@ -271,9 +379,9 @@
     $('durationHours').min = String(p.hourly_min_hours);
 
     $('rateBaseVal').textContent = fmtMoney(p.p2p_base_fare);
-    $('rateMileVal').textContent = `${fmtMoney(p.p2p_per_mile)} / mi`;
+    $('rateMileVal').textContent = `${fmtMoney(p.p2p_per_mile)}/mi`;
     $('rateMinVal').textContent = fmtMoney(p.p2p_min_fare);
-    $('rateHourlyVal').textContent = `${fmtMoney(p.hourly_rate)} / hr (${p.hourly_min_hours}-hr min)`;
+    $('rateHourlyVal').textContent = `${fmtMoney(p.hourly_rate)}/hr (${p.hourly_min_hours}-hr min)`;
 
     $('policyCancelText').textContent = s.cancellation_policy;
     $('policyWaitText').textContent = s.wait_time_policy;
@@ -293,7 +401,25 @@
     await refreshEstimate();
   }
 
-  // Event Listeners
+  // Hero Floating Quick-Booking Bar -> syncs into #reserve
+  $('heroQuickForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const mode = $('quickMode').value;
+    state.pricingMode = mode;
+    if (mode === 'flat_zone') state.serviceType = 'airport_transfer';
+    else if (mode === 'distance') state.serviceType = 'point_to_point';
+    else if (mode === 'hourly') state.serviceType = 'hourly_charter';
+
+    const pickup = $('quickPickup').value.trim();
+    const dropoff = $('quickDropoff').value.trim();
+    if (pickup) $('pickupAddress').value = pickup;
+    if (dropoff) $('dropoffAddress').value = dropoff;
+
+    syncModeVisibility();
+    refreshEstimate();
+    $('reserve').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+
   document.querySelectorAll('.svc-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
       state.serviceType = btn.dataset.service;
@@ -424,20 +550,20 @@
       $('confRef').textContent = b.reference_code;
       $('confIcsLink').href = b.ics_url;
       $('confDetails').innerHTML = `
-        <div class="p-3.5 rounded-xl bg-obsidian border border-white/10">
-          <p class="text-[11px] uppercase text-gray-400">Pickup Time</p>
+        <div class="p-3.5 rounded-xl bg-charcoal border border-white/10">
+          <p class="text-[11px] uppercase text-slate-400">Pickup Time</p>
           <p class="font-semibold text-white mt-0.5">${escapeHtml(new Date(b.pickup_datetime).toLocaleString())}</p>
         </div>
-        <div class="p-3.5 rounded-xl bg-obsidian border border-white/10">
-          <p class="text-[11px] uppercase text-gray-400">Estimated Total</p>
-          <p class="font-bold text-gold text-base mt-0.5">${fmtMoney(b.estimated_total)} <span class="text-xs font-normal text-gray-400">(Pay In-Person)</span></p>
+        <div class="p-3.5 rounded-xl bg-charcoal border border-white/10">
+          <p class="text-[11px] uppercase text-slate-400">Estimated Total</p>
+          <p class="font-bold text-gold text-base mt-0.5">${fmtMoney(b.estimated_total)} <span class="text-xs font-normal text-slate-400">(Pay In-Person)</span></p>
         </div>
-        <div class="p-3.5 rounded-xl bg-obsidian border border-white/10">
-          <p class="text-[11px] uppercase text-gray-400">Vehicle</p>
+        <div class="p-3.5 rounded-xl bg-charcoal border border-white/10">
+          <p class="text-[11px] uppercase text-slate-400">Vehicle</p>
           <p class="font-medium text-white mt-0.5">${escapeHtml(b.vehicle_name)}</p>
         </div>
-        <div class="p-3.5 rounded-xl bg-obsidian border border-white/10">
-          <p class="text-[11px] uppercase text-gray-400">Dispatch Status</p>
+        <div class="p-3.5 rounded-xl bg-charcoal border border-white/10">
+          <p class="text-[11px] uppercase text-slate-400">Dispatch Status</p>
           <p class="font-medium text-emerald-400 mt-0.5">Email/.ics: ${escapeHtml(b.dispatch.emailStatus)} · SMS: ${escapeHtml(b.dispatch.smsStatus)}</p>
         </div>`;
 

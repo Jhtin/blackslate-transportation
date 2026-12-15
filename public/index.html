@@ -1,516 +1,662 @@
 <!DOCTYPE html>
-<html lang="en" class="dark scroll-smooth">
+<html lang="en" class="scroll-smooth">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#0B0D10" />
+  <meta name="theme-color" content="#0B0F17" />
   <title>BlackSlate Transportation — Private Executive Chauffeur | Nashville, TN</title>
-  <meta name="description" content="Private executive black car & chauffeur service in Nashville and within a 6-hour radius. 2025 Black Chevrolet Suburban, BNA airport flat rates, hourly charter, 24/7 by reservation." />
+  <meta name="description" content="Private executive chauffeur service in Nashville and anywhere within a 6-hour radius. 2025 Black Chevrolet Suburban, flat BNA airport rates, hourly charter, 24/7 by reservation." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
-      darkMode: 'class',
       theme: {
         extend: {
           fontFamily: {
-            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
-            serif: ['"Playfair Display"', 'Georgia', 'serif']
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif']
           },
           colors: {
-            obsidian: '#0B0D10',
-            charcoal: '#14181F',
-            slatecard: '#1A2029',
-            gold: { DEFAULT: '#C8A96A', light: '#DEC48C', dark: '#9E824A' }
+            obsidian: '#0B0F17',
+            deepnavy: '#101827',
+            charcoal: '#161D29',
+            ice: '#F4F6FA',
+            gold: { DEFAULT: '#C8A96A', light: '#DEC48C', dark: '#A68646' }
           }
         }
       }
     };
   </script>
   <style>
-    html, body { background-color: #0B0D10; color: #F3F4F6; -webkit-tap-highlight-color: transparent; }
-    input, select, textarea { font-size: 16px !important; color-scheme: dark; }
-    .gold-gradient-text {
-      background: linear-gradient(135deg, #F2DFB6 0%, #C8A96A 55%, #A58548 100%);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
+    html, body { background-color: #FFFFFF; color: #111827; -webkit-tap-highlight-color: transparent; }
+    input, select, textarea { font-size: 16px !important; }
+    .hero-stage {
+      background: radial-gradient(circle at 50% 42%, rgba(200, 169, 106, 0.20) 0%, rgba(16, 24, 39, 0.85) 55%, #0B0F17 100%);
     }
-    .hero-vignette {
-      background: linear-gradient(90deg, rgba(11,13,16,0.95) 0%, rgba(11,13,16,0.78) 48%, rgba(11,13,16,0.38) 100%),
-                  linear-gradient(180deg, rgba(11,13,16,0.6) 0%, rgba(11,13,16,0.15) 40%, rgba(11,13,16,1) 100%);
+    .hero-overlay {
+      background: linear-gradient(180deg, rgba(11,15,23,0.72) 0%, rgba(11,15,23,0.12) 45%, rgba(11,15,23,0.88) 100%);
     }
   </style>
 </head>
-<body class="font-sans antialiased bg-obsidian text-gray-100 selection:bg-gold/30 selection:text-gold-light">
+<body class="font-sans antialiased bg-white text-slate-900 selection:bg-gold/30 selection:text-obsidian">
 
-  <!-- Sticky Navigation -->
-  <header class="sticky top-0 z-40 bg-obsidian/90 backdrop-blur-md border-b border-white/10">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
-      <a href="#" class="flex items-center gap-3 min-w-0">
-        <div class="w-9 h-9 rounded-full bg-charcoal border border-gold/50 flex items-center justify-center shrink-0">
+  <!-- ===================================================================== -->
+  <!-- HERO STAGE (Dark Studio Halo + Centered 2025 Suburban + Floating Bar) -->
+  <!-- ===================================================================== -->
+  <section class="relative bg-obsidian text-white hero-stage pb-24 sm:pb-28">
+    <!-- Top Transparent Navbar -->
+    <header class="relative z-30 max-w-6xl mx-auto px-4 sm:px-6 h-20 flex items-center justify-between gap-4">
+      <a href="#" class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-full bg-white/10 border border-gold/50 flex items-center justify-center shrink-0 backdrop-blur-sm">
           <svg class="w-4 h-4 text-gold" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="12" cy="12" r="10"></circle>
-            <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76" fill="currentColor" fill-opacity="0.25"></polygon>
+            <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76" fill="currentColor" fill-opacity="0.3"></polygon>
           </svg>
         </div>
         <div class="truncate">
-          <p id="navBusinessName" class="text-xs sm:text-sm font-semibold tracking-[0.18em] uppercase text-white truncate">BlackSlate</p>
-          <p class="text-[10px] tracking-[0.22em] uppercase text-gold">Transportation · Nashville</p>
+          <p class="text-xs sm:text-sm font-bold tracking-[0.16em] uppercase text-white truncate">BlackSlate</p>
+          <p class="text-[10px] tracking-[0.2em] uppercase text-gold-light">Transportation</p>
         </div>
       </a>
 
-      <nav class="hidden md:flex items-center gap-6 text-xs font-medium tracking-wider uppercase text-gray-300">
-        <a href="#reserve" class="hover:text-gold transition">Reserve</a>
-        <a href="#fleet" class="hover:text-gold transition">Fleet</a>
-        <a href="#services" class="hover:text-gold transition">Services</a>
-        <a href="#rates" class="hover:text-gold transition">Rates</a>
-        <a href="#about" class="hover:text-gold transition">About</a>
+      <nav class="hidden md:flex items-center gap-7 text-xs font-medium text-slate-200">
+        <a href="#how-it-works" class="hover:text-gold-light transition">How It Works</a>
+        <a href="#policies" class="hover:text-gold-light transition">Policies</a>
+        <a href="#fleet" class="hover:text-gold-light transition">Fleet</a>
+        <a href="#bna-routes" class="hover:text-gold-light transition">BNA Rates</a>
+        <a href="#destinations" class="hover:text-gold-light transition">6-Hr Radius</a>
+        <a href="#about" class="hover:text-gold-light transition">About</a>
       </nav>
 
       <div class="flex items-center gap-2.5 shrink-0">
-        <a id="navPhoneLink" href="tel:6154406254" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-white/15 text-xs font-medium text-gray-200 hover:border-gold/50 hover:text-gold transition">
-          <svg class="w-3.5 h-3.5 text-gold" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+        <a id="navPhoneLink" href="tel:6154406254" class="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-white/20 bg-white/5 hover:border-gold/60 text-xs font-medium text-white transition backdrop-blur-sm">
           <span id="navPhoneText">(615) 440-6254</span>
         </a>
-        <a href="#reserve" class="px-4 py-2 rounded-xl bg-gold hover:bg-gold-light text-obsidian text-xs font-semibold tracking-wide transition shadow-lg shadow-gold/15">
-          Book Now
+        <a href="#reserve" class="px-4 py-2 rounded-full bg-gold hover:bg-gold-light text-obsidian text-xs font-semibold transition shadow-lg shadow-gold/25">
+          Reserve Now
         </a>
       </div>
-    </div>
-  </header>
+    </header>
 
-  <!-- Hero Section -->
-  <section class="relative overflow-hidden border-b border-white/10">
-    <div class="absolute inset-0">
-      <img src="/assets/suburban-hero.jpg" alt="2025 Black Chevrolet Suburban Executive SUV in Nashville" class="w-full h-full object-cover object-center" />
-      <div class="absolute inset-0 hero-vignette"></div>
+    <!-- Centered Studio Showcase -->
+    <div class="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 pt-4 sm:pt-8 text-center">
+      <div class="relative rounded-3xl overflow-hidden border border-white/10 shadow-2xl">
+        <img
+          src="/assets/suburban-studio-profile.jpg"
+          alt="2025 Black Chevrolet Suburban Executive SUV Side Profile"
+          class="w-full h-[360px] sm:h-[470px] lg:h-[540px] object-cover object-center"
+        />
+        <div class="absolute inset-0 hero-overlay flex flex-col items-center justify-between py-7 sm:py-11 px-4">
+          <div class="space-y-2.5 max-w-2xl">
+            <p id="heroHoursBadge" class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-obsidian/70 border border-gold/40 text-[11px] font-medium tracking-wider uppercase text-gold-light backdrop-blur-sm">
+              24/7 by Reservation · Nashville &amp; 6-Hour Radius
+            </p>
+            <h1 class="text-3xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight uppercase text-white leading-[1.05] drop-shadow-lg">
+              Executive Travel,<br />Elevated.
+            </h1>
+          </div>
+          <p class="text-xs sm:text-sm text-slate-200/90 max-w-xl hidden sm:block">
+            Private chauffeur service in our flagship <strong class="text-white">2025 Black Chevrolet Suburban</strong> · Flat BNA airport zones, point-to-point &amp; hourly charters.
+          </p>
+        </div>
+      </div>
     </div>
 
-    <div class="relative max-w-6xl mx-auto px-4 sm:px-6 py-20 sm:py-28 lg:py-32">
-      <div class="max-w-2xl space-y-6">
-        <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-obsidian/80 border border-gold/40 text-[11px] font-medium tracking-wider uppercase text-gold-light backdrop-blur-sm">
-          <span class="w-1.5 h-1.5 rounded-full bg-gold animate-pulse"></span>
-          <span id="heroHoursBadge">24/7 by Reservation · Nashville &amp; 6-Hour Radius</span>
+    <!-- Floating White Quick-Booking Bar (Reference Signature Element) -->
+    <div class="relative z-20 max-w-5xl mx-auto px-4 sm:px-6 -mt-12 sm:-mt-16">
+      <form id="heroQuickForm" class="bg-white text-slate-900 rounded-2xl shadow-2xl shadow-slate-950/30 border border-slate-200/80 p-4 sm:p-5 space-y-3.5">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-end">
+          <div class="lg:col-span-3 space-y-1">
+            <label for="quickMode" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500">Service &amp; Pricing</label>
+            <select id="quickMode" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-medium text-slate-900 focus:outline-none focus:border-gold-dark">
+              <option value="flat_zone">BNA Airport Flat Rate ($40–$85)</option>
+              <option value="distance">Point-to-Point ($25 + $3/mi)</option>
+              <option value="hourly">Hourly Charter ($65/hr)</option>
+            </select>
+          </div>
+          <div class="lg:col-span-3 space-y-1">
+            <label for="quickPickup" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500">Pickup Location</label>
+            <input type="text" id="quickPickup" placeholder="BNA Airport, Hotel, or Address" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-gold-dark" />
+          </div>
+          <div class="lg:col-span-3 space-y-1">
+            <label for="quickDropoff" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500">Drop-off / Destination</label>
+            <input type="text" id="quickDropoff" placeholder="Downtown, Franklin, Gaylord..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-gold-dark" />
+          </div>
+          <div class="lg:col-span-3 flex gap-2 items-end">
+            <button type="submit" class="w-full py-2.5 px-4 rounded-xl bg-obsidian hover:bg-charcoal text-gold-light font-semibold text-sm transition shadow-md flex items-center justify-center gap-2">
+              <span>Estimate &amp; Book</span>
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+            </button>
+          </div>
         </div>
 
-        <h1 class="font-serif text-4xl sm:text-5xl lg:text-6xl font-semibold tracking-tight text-white leading-[1.08]">
-          Private Executive Travel, <span class="gold-gradient-text">Elevated.</span>
-        </h1>
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t border-slate-100 text-[11px] text-slate-500">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="px-2.5 py-0.5 rounded-full bg-obsidian text-gold-light font-semibold">2025 Black Suburban</span>
+            <span class="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 font-medium">Up to 7 Passengers</span>
+            <span class="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-medium">No Deposit · Pay In-Person</span>
+          </div>
+          <span class="text-slate-500">2-hour minimum advance notice · 24/7 by reservation</span>
+        </div>
+      </form>
+    </div>
+  </section>
 
-        <p id="heroSubtitle" class="text-sm sm:text-base text-gray-300 leading-relaxed max-w-xl">
-          Discreet, punctual black-car chauffeur service in our flagship <strong class="text-white">2025 Black Chevrolet Suburban</strong>. Transparent flat BNA airport rates, distance-based point-to-point transfers, and bespoke hourly charters.
+  <!-- ===================================================================== -->
+  <!-- SECTION 1: HOW IT WORKS (Clean Crisp White, 3-Column Icon Row)        -->
+  <!-- ===================================================================== -->
+  <section id="how-it-works" class="bg-white py-16 sm:py-20">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 text-center space-y-12">
+      <div class="max-w-xl mx-auto space-y-2">
+        <h2 class="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">
+          How It <span class="text-gold-dark">Works</span>
+        </h2>
+        <p class="text-sm text-slate-500">
+          Seamless private black-car reservations in Nashville and across a 6-hour regional radius—with upfront pricing and direct chauffeur dispatch.
         </p>
+      </div>
 
-        <div class="flex flex-wrap items-center gap-3 pt-1">
-          <a href="#reserve" class="px-6 py-3.5 rounded-xl bg-gold hover:bg-gold-light text-obsidian font-semibold text-sm transition shadow-xl shadow-gold/20">
-            Reserve Your Chauffeur
-          </a>
-          <a href="#rates" class="px-5 py-3.5 rounded-xl bg-obsidian/80 hover:bg-charcoal border border-white/20 text-white font-medium text-sm transition backdrop-blur-sm">
-            View BNA Flat Rates
-          </a>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+        <div class="space-y-3 px-3">
+          <div class="w-12 h-12 mx-auto rounded-2xl bg-amber-50 border border-gold/40 flex items-center justify-center text-gold-dark">
+            <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+          </div>
+          <h3 class="text-base font-bold text-slate-900">Your choice of transparent rates</h3>
+          <p class="text-xs sm:text-sm text-slate-500 leading-relaxed">
+            Choose flat BNA airport zone rates ($40–$85), distance-based point-to-point ($25 base + $3/mi), or hourly charters ($65/hr, 2-hr min).
+          </p>
+          <a href="#bna-routes" class="inline-block text-xs font-semibold text-gold-dark hover:underline">View rates →</a>
         </div>
 
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-6 border-t border-white/10 text-xs">
-          <div>
-            <p class="text-gold font-semibold">2025 Suburban</p>
-            <p class="text-gray-400">Up to 7 Passengers</p>
+        <div class="space-y-3 px-3">
+          <div class="w-12 h-12 mx-auto rounded-2xl bg-amber-50 border border-gold/40 flex items-center justify-center text-gold-dark">
+            <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
           </div>
-          <div>
-            <p class="text-gold font-semibold">BNA Transfers</p>
-            <p class="text-gray-400">Curbside or Meet &amp; Greet</p>
+          <h3 class="text-base font-bold text-slate-900">Ride directly with your chauffeur</h3>
+          <p class="text-xs sm:text-sm text-slate-500 leading-relaxed">
+            No random rideshare drivers. Travel privately in our flagship 2025 Black Chevrolet Suburban with Curbside or Meet &amp; Greet BNA service.
+          </p>
+          <a href="#fleet" class="inline-block text-xs font-semibold text-gold-dark hover:underline">Explore the Suburban →</a>
+        </div>
+
+        <div class="space-y-3 px-3">
+          <div class="w-12 h-12 mx-auto rounded-2xl bg-amber-50 border border-gold/40 flex items-center justify-center text-gold-dark">
+            <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
           </div>
-          <div>
-            <p class="text-gold font-semibold">No Deposit</p>
-            <p class="text-gray-400">Request &amp; Pay In-Person</p>
-          </div>
-          <div>
-            <p class="text-gold font-semibold">24-Hr Free Cancel</p>
-            <p class="text-gray-400">45-Min Airport Wait</p>
-          </div>
+          <h3 class="text-base font-bold text-slate-900">Request, sync &amp; pay in-person</h3>
+          <p class="text-xs sm:text-sm text-slate-500 leading-relaxed">
+            Zero deposit required. Submit your request online and receive instant Email, Calendar (.ics), and SMS dispatch confirmation.
+          </p>
+          <a href="#reserve" class="inline-block text-xs font-semibold text-gold-dark hover:underline">Book now →</a>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- Main Reservation & Smart Fare Estimator -->
-  <section id="reserve" class="max-w-6xl mx-auto px-4 sm:px-6 py-16 sm:py-20">
-    <div class="flex flex-wrap items-end justify-between gap-4 mb-8">
-      <div>
-        <p class="text-xs font-semibold uppercase tracking-[0.2em] text-gold">Instant Fare Estimator &amp; Dispatch</p>
-        <h2 class="font-serif text-2xl sm:text-3xl font-semibold text-white mt-1">Reserve Your Private Chauffeur</h2>
-      </div>
-      <p class="text-xs text-gray-400 max-w-md">
-        Online reservations require at least <strong class="text-gray-200" id="advanceNoticeText">2 hours</strong> advance notice. Instant email, calendar (.ics), and SMS confirmation upon request.
-      </p>
-    </div>
+  <!-- ===================================================================== -->
+  <!-- SECTION 2: POLICIES & TRUST (Soft Ice Tint, Left Accordion + Right)   -->
+  <!-- ===================================================================== -->
+  <section id="policies" class="bg-ice py-16 sm:py-20 border-y border-slate-200/70">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+      <!-- Left: Accordion -->
+      <div class="lg:col-span-6 space-y-5">
+        <div class="space-y-2">
+          <h2 class="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 leading-tight">
+            <span class="text-gold-dark">Peace of Mind</span> built into every reservation.
+          </h2>
+          <p class="text-sm text-slate-500">
+            Clear booking policies, generous airport wait time, and zero hidden fees.
+          </p>
+        </div>
 
-    <!-- Confirmation Screen (hidden until booking submitted) -->
-    <div id="bookingConfirmation" class="hidden bg-charcoal border border-gold/40 rounded-2xl p-6 sm:p-8 space-y-6 shadow-2xl">
-      <div class="flex flex-wrap items-start justify-between gap-4 border-b border-white/10 pb-5">
-        <div class="flex items-center gap-3.5">
-          <div class="w-12 h-12 rounded-full bg-emerald-500/15 border border-emerald-400/40 flex items-center justify-center shrink-0">
-            <svg class="w-6 h-6 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="20 6 9 17 4 12"></polyline></svg>
+        <div id="policyAccordion" class="space-y-3">
+          <!-- Item 1 (Open by default) -->
+          <div class="acc-item bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden">
+            <button type="button" class="acc-trigger w-full px-5 py-4 flex items-center justify-between gap-3 text-left">
+              <div class="flex items-center gap-3">
+                <span class="w-7 h-7 rounded-lg bg-amber-50 text-gold-dark flex items-center justify-center shrink-0 text-xs font-bold">01</span>
+                <span class="text-sm font-semibold text-slate-900">Free Cancellation &amp; Generous Wait Time</span>
+              </div>
+              <span class="acc-icon w-6 h-6 rounded-full bg-obsidian text-gold-light flex items-center justify-center text-xs shrink-0">−</span>
+            </button>
+            <div class="acc-body px-5 pb-4 pt-0 text-xs sm:text-sm text-slate-600 leading-relaxed pl-15">
+              <p id="policyCancelText">Free cancellation up to 24 hours prior to scheduled pickup.</p>
+              <p id="policyWaitText" class="mt-1.5">15 minutes complimentary wait time for standard pickups; 45 minutes complimentary wait time for BNA airport pickups.</p>
+            </div>
           </div>
-          <div>
-            <p class="text-xs uppercase tracking-widest text-emerald-400 font-semibold">Reservation Request Sent</p>
-            <h3 class="text-xl sm:text-2xl font-bold text-white mt-0.5">Reference <span id="confRef" class="text-gold font-mono"></span></h3>
+
+          <!-- Item 2 -->
+          <div class="acc-item bg-white/70 rounded-2xl border border-slate-200/80 overflow-hidden">
+            <button type="button" class="acc-trigger w-full px-5 py-4 flex items-center justify-between gap-3 text-left">
+              <div class="flex items-center gap-3">
+                <span class="w-7 h-7 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center shrink-0 text-xs font-bold">02</span>
+                <span class="text-sm font-semibold text-slate-900">2-Hour Advance Notice Guardrail</span>
+              </div>
+              <span class="acc-icon w-6 h-6 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center text-xs shrink-0">+</span>
+            </button>
+            <div class="acc-body hidden px-5 pb-4 pt-0 text-xs sm:text-sm text-slate-600 leading-relaxed">
+              Online reservations require at least <strong id="advanceNoticeText">2 hours</strong> advance notice so your vehicle is freshly detailed and staged on time. Need an urgent pickup? Call <a href="tel:6154406254" class="text-gold-dark font-semibold">(615) 440-6254</a> directly.
+            </div>
+          </div>
+
+          <!-- Item 3 -->
+          <div class="acc-item bg-white/70 rounded-2xl border border-slate-200/80 overflow-hidden">
+            <button type="button" class="acc-trigger w-full px-5 py-4 flex items-center justify-between gap-3 text-left">
+              <div class="flex items-center gap-3">
+                <span class="w-7 h-7 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center shrink-0 text-xs font-bold">03</span>
+                <span class="text-sm font-semibold text-slate-900">No Deposit · Request &amp; Pay In-Person</span>
+              </div>
+              <span class="acc-icon w-6 h-6 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center text-xs shrink-0">+</span>
+            </button>
+            <div class="acc-body hidden px-5 pb-4 pt-0 text-xs sm:text-sm text-slate-600 leading-relaxed">
+              <span id="policyPayText">Request &amp; Pay Later / In-Person — no deposit or card on file required.</span> Receive your full fare estimate upfront before confirming.
+            </div>
           </div>
         </div>
-        <span class="px-3 py-1 rounded-full bg-gold/15 border border-gold/30 text-gold-light text-xs font-medium">Pay Later / In-Person</span>
       </div>
 
-      <div id="confDetails" class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm"></div>
-
-      <div class="p-4 rounded-xl bg-obsidian border border-white/10 text-xs text-gray-300 space-y-1.5">
-        <p class="font-semibold text-white">Dispatch &amp; Calendar Sync</p>
-        <p id="confDispatchNote">Our dispatch team has been notified via Email &amp; SMS. You can also download your calendar invitation below.</p>
+      <!-- Right: Studio Showcase Card -->
+      <div class="lg:col-span-6 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <p class="text-xs sm:text-sm text-slate-500 max-w-md">
+            Every reservation is backed by direct SMS &amp; Email dispatch with instant calendar (.ics) sync.
+          </p>
+          <a href="#reserve" class="px-4 py-2 rounded-full bg-obsidian hover:bg-charcoal text-gold-light text-xs font-semibold transition">
+            Reserve Now
+          </a>
+        </div>
+        <div class="rounded-3xl overflow-hidden bg-obsidian border border-slate-200 shadow-xl">
+          <img src="/assets/suburban-hero.jpg" alt="2025 Black Chevrolet Suburban outside luxury hotel in Nashville" class="w-full h-72 sm:h-80 object-cover" />
+        </div>
       </div>
+    </div>
+  </section>
 
-      <div class="flex flex-wrap gap-3">
-        <a id="confIcsLink" href="#" class="px-5 py-3 rounded-xl bg-gold hover:bg-gold-light text-obsidian font-semibold text-sm inline-flex items-center gap-2 transition">
-          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-          Download Calendar Invite (.ics)
+  <!-- ===================================================================== -->
+  <!-- SECTION 3: FLAGSHIP FLEET (White, Left Vehicle + Right 2 Cards)       -->
+  <!-- ===================================================================== -->
+  <section id="fleet" class="bg-white py-16 sm:py-20">
+    <div id="fleetContainer" class="max-w-6xl mx-auto px-4 sm:px-6"></div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- SECTION 4: FLAT BNA ROUTES & 5 SERVICES (Soft Ice Split Layout)       -->
+  <!-- ===================================================================== -->
+  <section id="bna-routes" class="bg-ice py-16 sm:py-20 border-y border-slate-200/70">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
+      <!-- Left: Clickable Flat BNA Zone Pills -->
+      <div class="lg:col-span-5 space-y-5">
+        <div>
+          <h2 class="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 leading-tight">
+            <span class="text-gold-dark">Plan Your Next Ride</span> — Flat BNA Airport Rates
+          </h2>
+          <p class="text-xs sm:text-sm text-slate-500 mt-1.5">
+            Tap any route below to pre-fill the booking estimator with your flat airport rate.
+          </p>
+        </div>
+
+        <div id="ratesZonesTable" class="space-y-2.5"></div>
+
+        <a href="#reserve" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-obsidian hover:bg-charcoal text-gold-light text-xs font-semibold transition">
+          Customize Your Itinerary →
         </a>
-        <button type="button" id="bookAnotherBtn" class="px-5 py-3 rounded-xl bg-obsidian border border-white/15 hover:border-gold/50 text-white font-medium text-sm transition">
-          Book Another Trip
-        </button>
       </div>
-    </div>
 
-    <!-- Booking Form + Sticky Live Summary -->
-    <form id="bookingForm" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start" novalidate>
-      <div class="lg:col-span-8 space-y-6">
-
-        <!-- Step 1: Service & Pricing Mode -->
-        <div class="bg-charcoal border border-white/10 rounded-2xl p-5 sm:p-6 space-y-5">
-          <div class="flex items-center justify-between gap-2">
-            <h3 class="text-sm font-semibold uppercase tracking-wider text-gold">1. Service &amp; Pricing</h3>
-            <span class="text-[11px] text-gray-400">Live estimate updates automatically</span>
+      <!-- Right: Services & Standard Pricing Preview Card -->
+      <div class="lg:col-span-7 bg-white rounded-3xl border border-slate-200/90 shadow-lg p-6 sm:p-7 space-y-6">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-4">
+          <div>
+            <p class="text-[11px] font-bold uppercase tracking-wider text-gold-dark">Services Offered · 24/7 by Reservation</p>
+            <h3 class="text-lg font-bold text-slate-900 mt-0.5">Tailored Executive Chauffeur Options</h3>
           </div>
-
-          <div class="grid grid-cols-2 sm:grid-cols-5 gap-2" id="serviceTypeButtons">
-            <button type="button" data-service="airport_transfer" class="svc-btn px-3 py-2.5 rounded-xl border border-gold bg-gold/15 text-gold-light text-xs font-semibold text-center transition">Airport (BNA)</button>
-            <button type="button" data-service="point_to_point" class="svc-btn px-3 py-2.5 rounded-xl border border-white/15 bg-obsidian text-gray-300 hover:border-gold/50 text-xs font-medium text-center transition">Point-to-Point</button>
-            <button type="button" data-service="hourly_charter" class="svc-btn px-3 py-2.5 rounded-xl border border-white/15 bg-obsidian text-gray-300 hover:border-gold/50 text-xs font-medium text-center transition">Hourly Charter</button>
-            <button type="button" data-service="corporate" class="svc-btn px-3 py-2.5 rounded-xl border border-white/15 bg-obsidian text-gray-300 hover:border-gold/50 text-xs font-medium text-center transition">Corporate</button>
-            <button type="button" data-service="event" class="svc-btn px-3 py-2.5 rounded-xl border border-white/15 bg-obsidian text-gray-300 hover:border-gold/50 text-xs font-medium text-center transition">Events / Night Out</button>
-          </div>
-
-          <!-- Pricing Mode Selector -->
-          <div class="space-y-2">
-            <label class="block text-xs font-medium text-gray-300">Pricing Method</label>
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5" id="pricingModeButtons">
-              <button type="button" data-mode="flat_zone" class="mode-btn p-3 rounded-xl border border-gold bg-gold/15 text-left transition">
-                <p class="text-xs font-semibold text-gold-light">Flat BNA Zone</p>
-                <p class="text-[11px] text-gray-300 mt-0.5">$40 – $85 flat airport rate</p>
-              </button>
-              <button type="button" data-mode="distance" class="mode-btn p-3 rounded-xl border border-white/15 bg-obsidian hover:border-gold/50 text-left transition">
-                <p class="text-xs font-semibold text-white">Distance-Based</p>
-                <p id="modeP2PSub" class="text-[11px] text-gray-400 mt-0.5">$25 base + $3/mi ($50 min)</p>
-              </button>
-              <button type="button" data-mode="hourly" class="mode-btn p-3 rounded-xl border border-white/15 bg-obsidian hover:border-gold/50 text-left transition">
-                <p class="text-xs font-semibold text-white">Hourly Charter</p>
-                <p id="modeHourlySub" class="text-[11px] text-gray-400 mt-0.5">$65/hr (2-hour min)</p>
-              </button>
-            </div>
-          </div>
-
-          <!-- Conditional: Flat BNA Zones -->
-          <div id="flatZoneSection" class="space-y-2.5">
-            <label class="block text-xs font-medium text-gray-300">Select Flat Airport Route (BNA)</label>
-            <div id="flatZoneGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
-          </div>
-
-          <!-- Conditional: Distance Miles -->
-          <div id="distanceSection" class="hidden space-y-3">
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
-              <div class="space-y-1.5">
-                <label for="distanceMiles" class="block text-xs font-medium text-gray-300">Estimated Trip Distance (Miles) <span class="text-gold">*</span></label>
-                <input type="number" id="distanceMiles" min="1" max="500" step="0.5" value="15" class="w-full px-4 py-3 rounded-xl bg-obsidian border border-white/15 text-white focus:outline-none focus:border-gold" />
-              </div>
-              <div id="googleMapsLookupWrap" class="hidden">
-                <button type="button" id="calcDistanceBtn" class="w-full px-4 py-3 rounded-xl bg-obsidian border border-gold/40 hover:bg-gold/10 text-gold-light text-xs font-semibold transition">
-                  Auto-Calculate Miles from Addresses
-                </button>
-              </div>
-            </div>
-            <div class="flex flex-wrap gap-2 text-[11px]">
-              <span class="text-gray-400 py-1">Quick presets:</span>
-              <button type="button" data-miles="10" class="preset-miles px-2.5 py-1 rounded-lg bg-obsidian border border-white/10 hover:border-gold/50 text-gray-300">Downtown (~10 mi)</button>
-              <button type="button" data-miles="21" class="preset-miles px-2.5 py-1 rounded-lg bg-obsidian border border-white/10 hover:border-gold/50 text-gray-300">Franklin (~21 mi)</button>
-              <button type="button" data-miles="34" class="preset-miles px-2.5 py-1 rounded-lg bg-obsidian border border-white/10 hover:border-gold/50 text-gray-300">Murfreesboro (~34 mi)</button>
-              <button type="button" data-miles="48" class="preset-miles px-2.5 py-1 rounded-lg bg-obsidian border border-white/10 hover:border-gold/50 text-gray-300">Clarksville (~48 mi)</button>
-            </div>
-          </div>
-
-          <!-- Conditional: Hourly Charter -->
-          <div id="hourlySection" class="hidden space-y-2">
-            <label for="durationHours" class="block text-xs font-medium text-gray-300">Charter Duration (Hours · <span id="hourlyMinLabel">2</span>-hour minimum) <span class="text-gold">*</span></label>
-            <div class="flex items-center gap-3">
-              <input type="number" id="durationHours" min="2" max="24" step="0.5" value="3" class="w-36 px-4 py-3 rounded-xl bg-obsidian border border-white/15 text-white focus:outline-none focus:border-gold" />
-              <div class="flex flex-wrap gap-1.5 text-xs">
-                <button type="button" data-hours="2" class="preset-hours px-3 py-2 rounded-lg bg-obsidian border border-white/15 hover:border-gold/50 text-gray-300">2 hrs</button>
-                <button type="button" data-hours="4" class="preset-hours px-3 py-2 rounded-lg bg-obsidian border border-white/15 hover:border-gold/50 text-gray-300">4 hrs</button>
-                <button type="button" data-hours="6" class="preset-hours px-3 py-2 rounded-lg bg-obsidian border border-white/15 hover:border-gold/50 text-gray-300">6 hrs</button>
-                <button type="button" data-hours="8" class="preset-hours px-3 py-2 rounded-lg bg-obsidian border border-white/15 hover:border-gold/50 text-gray-300">8 hrs</button>
-              </div>
-            </div>
-          </div>
+          <span class="px-3 py-1 rounded-full bg-slate-100 text-slate-700 text-[11px] font-semibold">Nashville &amp; 6-Hr Radius</span>
         </div>
 
-        <!-- Step 2: Trip Details & 2-Hour Guardrail -->
-        <div class="bg-charcoal border border-white/10 rounded-2xl p-5 sm:p-6 space-y-4">
-          <h3 class="text-sm font-semibold uppercase tracking-wider text-gold">2. Trip Details</h3>
-
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div class="space-y-1.5">
-              <label for="pickupAddress" class="block text-xs font-medium text-gray-300">Pickup Address / Hotel / Terminal <span class="text-gold">*</span></label>
-              <input type="text" id="pickupAddress" required placeholder="e.g., BNA Airport or 2800 Opryland Dr, Nashville" class="w-full px-4 py-3 rounded-xl bg-obsidian border border-white/15 text-white placeholder-gray-500 focus:outline-none focus:border-gold" />
-            </div>
-            <div class="space-y-1.5">
-              <label for="dropoffAddress" class="block text-xs font-medium text-gray-300">Drop-off Address <span id="dropoffReqStar" class="text-gold">*</span></label>
-              <input type="text" id="dropoffAddress" placeholder="e.g., Downtown Nashville or Franklin, TN" class="w-full px-4 py-3 rounded-xl bg-obsidian border border-white/15 text-white placeholder-gray-500 focus:outline-none focus:border-gold" />
-            </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+          <div class="p-3.5 rounded-2xl bg-ice border border-slate-200/60">
+            <p class="font-bold text-slate-900">Airport Transfers (BNA)</p>
+            <p class="text-slate-500 mt-1">Flat zone pricing · Curbside or Meet &amp; Greet · 45-min complimentary wait.</p>
           </div>
-
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div class="space-y-1.5 sm:col-span-1">
-              <label for="pickupDatetime" class="block text-xs font-medium text-gray-300">Pickup Date &amp; Time <span class="text-gold">*</span></label>
-              <input type="datetime-local" id="pickupDatetime" required class="w-full px-3.5 py-3 rounded-xl bg-obsidian border border-white/15 text-white focus:outline-none focus:border-gold" />
-              <p id="noticeWarning" class="hidden text-[11px] text-amber-400"></p>
-            </div>
-            <div class="space-y-1.5">
-              <label for="passengers" class="block text-xs font-medium text-gray-300">Passengers (Max 7)</label>
-              <select id="passengers" class="w-full px-4 py-3 rounded-xl bg-obsidian border border-white/15 text-white focus:outline-none focus:border-gold">
-                <option value="1">1 Passenger</option>
-                <option value="2" selected>2 Passengers</option>
-                <option value="3">3 Passengers</option>
-                <option value="4">4 Passengers</option>
-                <option value="5">5 Passengers</option>
-                <option value="6">6 Passengers</option>
-                <option value="7">7 Passengers</option>
-              </select>
-            </div>
-            <div class="space-y-1.5">
-              <label for="luggage" class="block text-xs font-medium text-gray-300">Luggage Pieces</label>
-              <select id="luggage" class="w-full px-4 py-3 rounded-xl bg-obsidian border border-white/15 text-white focus:outline-none focus:border-gold">
-                <option value="0">0 Bags</option>
-                <option value="1">1 Bag</option>
-                <option value="2" selected>2 Bags</option>
-                <option value="3">3 Bags</option>
-                <option value="4">4 Bags</option>
-                <option value="5">5 Bags</option>
-                <option value="6">6 Bags</option>
-              </select>
-            </div>
+          <div class="p-3.5 rounded-2xl bg-ice border border-slate-200/60">
+            <p class="font-bold text-slate-900">Point-to-Point</p>
+            <p class="text-slate-500 mt-1"><span id="rateBaseVal">$25</span> base + <span id="rateMileVal">$3.00/mi</span> (<span id="rateMinVal">$50</span> min fare).</p>
           </div>
-
-          <!-- Airport-specific fields -->
-          <div id="airportFields" class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-white/10">
-            <div class="space-y-1.5">
-              <label for="flightNumber" class="block text-xs font-medium text-gray-300">Airline &amp; Flight Number (Optional)</label>
-              <input type="text" id="flightNumber" placeholder="e.g., DL 1428 or AA 2045" class="w-full px-4 py-3 rounded-xl bg-obsidian border border-white/15 text-white placeholder-gray-500 focus:outline-none focus:border-gold" />
-            </div>
-            <div class="space-y-1.5">
-              <label for="airportPickupStyle" class="block text-xs font-medium text-gray-300">BNA Airport Pickup Style</label>
-              <select id="airportPickupStyle" class="w-full px-4 py-3 rounded-xl bg-obsidian border border-white/15 text-white focus:outline-none focus:border-gold">
-                <option value="curbside">Curbside Pickup (Fastest Exit)</option>
-                <option value="meet_and_greet">Meet &amp; Greet (Inside Terminal)</option>
-              </select>
-            </div>
+          <div class="p-3.5 rounded-2xl bg-ice border border-slate-200/60">
+            <p class="font-bold text-slate-900">Hourly Charter</p>
+            <p class="text-slate-500 mt-1"><span id="rateHourlyVal">$65/hr (2-hr min)</span> · Dedicated as-directed standby chauffeur.</p>
           </div>
-        </div>
-
-        <!-- Step 3: Passenger Info -->
-        <div class="bg-charcoal border border-white/10 rounded-2xl p-5 sm:p-6 space-y-4">
-          <h3 class="text-sm font-semibold uppercase tracking-wider text-gold">3. Passenger Contact</h3>
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div class="space-y-1.5">
-              <label for="customerName" class="block text-xs font-medium text-gray-300">Full Name <span class="text-gold">*</span></label>
-              <input type="text" id="customerName" required placeholder="Jordan Taylor" class="w-full px-4 py-3 rounded-xl bg-obsidian border border-white/15 text-white placeholder-gray-500 focus:outline-none focus:border-gold" />
-            </div>
-            <div class="space-y-1.5">
-              <label for="customerEmail" class="block text-xs font-medium text-gray-300">Email (for .ics Invite) <span class="text-gold">*</span></label>
-              <input type="email" id="customerEmail" required placeholder="you@company.com" class="w-full px-4 py-3 rounded-xl bg-obsidian border border-white/15 text-white placeholder-gray-500 focus:outline-none focus:border-gold" />
-            </div>
-            <div class="space-y-1.5">
-              <label for="customerPhone" class="block text-xs font-medium text-gray-300">Mobile Phone (SMS Alerts) <span class="text-gold">*</span></label>
-              <input type="tel" id="customerPhone" required placeholder="(615) 555-0199" class="w-full px-4 py-3 rounded-xl bg-obsidian border border-white/15 text-white placeholder-gray-500 focus:outline-none focus:border-gold" />
-            </div>
-          </div>
-          <div class="space-y-1.5">
-            <label for="specialRequests" class="block text-xs font-medium text-gray-300">Special Requests / Notes (Optional)</label>
-            <textarea id="specialRequests" rows="2" placeholder="Child seat, multiple stops, quiet cabin preference, corporate billing contact..." class="w-full px-4 py-3 rounded-xl bg-obsidian border border-white/15 text-white placeholder-gray-500 focus:outline-none focus:border-gold resize-y"></textarea>
+          <div class="p-3.5 rounded-2xl bg-ice border border-slate-200/60">
+            <p class="font-bold text-slate-900">Corporate &amp; Events / Nights Out</p>
+            <p class="text-slate-500 mt-1">Executive roadshows, concerts, Broadway, weddings &amp; VIP evenings.</p>
           </div>
         </div>
       </div>
+    </div>
+  </section>
 
-      <!-- Sticky Summary & Voucher Card -->
-      <aside class="lg:col-span-4 lg:sticky lg:top-24 space-y-4">
-        <div class="bg-charcoal border border-gold/40 rounded-2xl p-5 sm:p-6 space-y-5 shadow-2xl">
-          <div class="flex items-center justify-between border-b border-white/10 pb-3">
+  <!-- ===================================================================== -->
+  <!-- SECTION 5: FULL SMART FARE ESTIMATOR & RESERVATION ENGINE (#reserve)  -->
+  <!-- ===================================================================== -->
+  <section id="reserve" class="bg-white py-16 sm:py-20">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6">
+      <div class="flex flex-wrap items-end justify-between gap-4 mb-8">
+        <div>
+          <p class="text-xs font-bold uppercase tracking-[0.18em] text-gold-dark">Live Fare Calculator &amp; Dispatch</p>
+          <h2 class="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 mt-1">Complete Your Reservation Request</h2>
+        </div>
+        <p class="text-xs text-slate-500 max-w-md">
+          Instant email, calendar (.ics), and SMS dispatch upon submission. Pay conveniently in-person—no deposit required.
+        </p>
+      </div>
+
+      <!-- Confirmation View -->
+      <div id="bookingConfirmation" class="hidden bg-obsidian text-white border border-gold/40 rounded-3xl p-6 sm:p-8 space-y-6 shadow-2xl">
+        <div class="flex flex-wrap items-start justify-between gap-4 border-b border-white/10 pb-5">
+          <div class="flex items-center gap-3.5">
+            <div class="w-12 h-12 rounded-full bg-emerald-500/15 border border-emerald-400/40 flex items-center justify-center shrink-0">
+              <svg class="w-6 h-6 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="20 6 9 17 4 12"></polyline></svg>
+            </div>
             <div>
-              <p class="text-[11px] uppercase tracking-wider text-gold font-semibold">Estimated Fare</p>
-              <p id="summaryVehicle" class="text-xs text-gray-300 mt-0.5">2025 Black Chevrolet Suburban</p>
+              <p class="text-xs uppercase tracking-widest text-emerald-400 font-semibold">Reservation Request Sent</p>
+              <h3 class="text-xl sm:text-2xl font-bold text-white mt-0.5">Reference <span id="confRef" class="text-gold font-mono"></span></h3>
             </div>
-            <span class="px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-emerald-400 text-[10px] font-semibold uppercase">No Deposit</span>
           </div>
+          <span class="px-3 py-1 rounded-full bg-gold/15 border border-gold/30 text-gold-light text-xs font-medium">Pay Later / In-Person</span>
+        </div>
 
-          <div id="estimateLineItems" class="space-y-2 text-xs text-gray-300"></div>
+        <div id="confDetails" class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm"></div>
 
-          <!-- Promo Code -->
-          <div class="pt-3 border-t border-white/10 space-y-2">
-            <label for="voucherCode" class="block text-[11px] uppercase tracking-wider text-gray-400">Promo / Voucher Code</label>
-            <div class="flex gap-2">
-              <input type="text" id="voucherCode" placeholder="Enter code" class="flex-1 min-w-0 px-3 py-2.5 rounded-xl bg-obsidian border border-white/15 text-xs uppercase text-white placeholder-gray-500 focus:outline-none focus:border-gold" />
-              <button type="button" id="applyVoucherBtn" class="px-3.5 py-2.5 rounded-xl bg-obsidian border border-gold/40 hover:bg-gold/15 text-gold-light text-xs font-semibold transition">Apply</button>
-            </div>
-            <p id="voucherFeedback" class="hidden text-[11px]"></p>
-          </div>
+        <div class="p-4 rounded-xl bg-charcoal border border-white/10 text-xs text-slate-300 space-y-1">
+          <p class="font-semibold text-white">Dispatch &amp; Calendar Sync</p>
+          <p id="confDispatchNote">Our dispatch team has been notified via Email &amp; SMS. Download your calendar invitation below.</p>
+        </div>
 
-          <!-- Total -->
-          <div class="pt-3 border-t border-white/15 flex items-baseline justify-between">
-            <span class="text-xs uppercase tracking-wider text-gray-400 font-medium">Estimated Total</span>
-            <span id="estimateTotalDisplay" class="text-2xl font-bold text-gold">$40.00</span>
-          </div>
-
-          <p id="bookingError" class="hidden text-xs text-red-400 bg-red-500/10 border border-red-500/30 rounded-xl px-3.5 py-2.5"></p>
-
-          <button type="submit" id="submitBookingBtn" class="w-full py-3.5 px-5 rounded-xl bg-gold hover:bg-gold-light text-obsidian font-semibold text-sm transition shadow-lg shadow-gold/20 active:scale-[0.99]">
-            Request Reservation · Pay Later
+        <div class="flex flex-wrap gap-3">
+          <a id="confIcsLink" href="#" class="px-5 py-3 rounded-xl bg-gold hover:bg-gold-light text-obsidian font-semibold text-sm inline-flex items-center gap-2 transition">
+            Download Calendar Invite (.ics)
+          </a>
+          <button type="button" id="bookAnotherBtn" class="px-5 py-3 rounded-xl bg-charcoal border border-white/15 hover:border-gold/50 text-white font-medium text-sm transition">
+            Book Another Trip
           </button>
+        </div>
+      </div>
 
-          <div class="space-y-1.5 text-[11px] text-gray-400 pt-1">
-            <p id="summaryCancelPolicy">• Free cancellation up to 24 hours prior.</p>
-            <p id="summaryWaitPolicy">• 15 min complimentary wait (45 min for BNA airport pickups).</p>
-            <p id="summaryPaymentPolicy">• Pay in-person at pickup — no card on file required.</p>
+      <!-- Booking Form + Sticky Dark Summary Card -->
+      <form id="bookingForm" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start" novalidate>
+        <div class="lg:col-span-8 space-y-5">
+
+          <!-- Step 1: Service & Pricing -->
+          <div class="bg-ice border border-slate-200/90 rounded-2xl p-5 sm:p-6 space-y-5">
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="text-xs font-bold uppercase tracking-wider text-gold-dark">1. Service &amp; Pricing</h3>
+              <span class="text-[11px] text-slate-500">Live estimate updates automatically</span>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-5 gap-2" id="serviceTypeButtons">
+              <button type="button" data-service="airport_transfer" class="svc-btn px-3 py-2.5 rounded-xl border text-xs text-center transition">Airport (BNA)</button>
+              <button type="button" data-service="point_to_point" class="svc-btn px-3 py-2.5 rounded-xl border text-xs text-center transition">Point-to-Point</button>
+              <button type="button" data-service="hourly_charter" class="svc-btn px-3 py-2.5 rounded-xl border text-xs text-center transition">Hourly Charter</button>
+              <button type="button" data-service="corporate" class="svc-btn px-3 py-2.5 rounded-xl border text-xs text-center transition">Corporate</button>
+              <button type="button" data-service="event" class="svc-btn px-3 py-2.5 rounded-xl border text-xs text-center transition">Events / Night Out</button>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5" id="pricingModeButtons">
+              <button type="button" data-mode="flat_zone" class="mode-btn p-3 rounded-xl border text-left transition">
+                <p class="text-xs font-bold">Flat BNA Zone</p>
+                <p class="text-[11px] opacity-80 mt-0.5">$40 – $85 flat airport rate</p>
+              </button>
+              <button type="button" data-mode="distance" class="mode-btn p-3 rounded-xl border text-left transition">
+                <p class="text-xs font-bold">Distance-Based</p>
+                <p id="modeP2PSub" class="text-[11px] opacity-80 mt-0.5">$25 base + $3/mi ($50 min)</p>
+              </button>
+              <button type="button" data-mode="hourly" class="mode-btn p-3 rounded-xl border text-left transition">
+                <p class="text-xs font-bold">Hourly Charter</p>
+                <p id="modeHourlySub" class="text-[11px] opacity-80 mt-0.5">$65/hr (2-hour min)</p>
+              </button>
+            </div>
+
+            <div id="flatZoneSection" class="space-y-2.5">
+              <label class="block text-xs font-semibold text-slate-700">Select Flat Airport Route (BNA)</label>
+              <div id="flatZoneGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+            </div>
+
+            <div id="distanceSection" class="hidden space-y-3">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
+                <div class="space-y-1.5">
+                  <label for="distanceMiles" class="block text-xs font-semibold text-slate-700">Estimated Distance (Miles) <span class="text-gold-dark">*</span></label>
+                  <input type="number" id="distanceMiles" min="1" max="500" step="0.5" value="15" class="w-full px-4 py-2.5 rounded-xl bg-white border border-slate-300 text-slate-900 focus:outline-none focus:border-gold-dark" />
+                </div>
+                <div id="googleMapsLookupWrap" class="hidden">
+                  <button type="button" id="calcDistanceBtn" class="w-full px-4 py-2.5 rounded-xl bg-obsidian text-gold-light text-xs font-semibold transition">
+                    Auto-Calculate Miles from Addresses
+                  </button>
+                </div>
+              </div>
+              <div class="flex flex-wrap gap-2 text-[11px]">
+                <span class="text-slate-500 py-1">Quick presets:</span>
+                <button type="button" data-miles="10" class="preset-miles px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:border-gold-dark text-slate-700">Downtown (~10 mi)</button>
+                <button type="button" data-miles="21" class="preset-miles px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:border-gold-dark text-slate-700">Franklin (~21 mi)</button>
+                <button type="button" data-miles="34" class="preset-miles px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:border-gold-dark text-slate-700">Murfreesboro (~34 mi)</button>
+                <button type="button" data-miles="48" class="preset-miles px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:border-gold-dark text-slate-700">Clarksville (~48 mi)</button>
+              </div>
+            </div>
+
+            <div id="hourlySection" class="hidden space-y-2">
+              <label for="durationHours" class="block text-xs font-semibold text-slate-700">Charter Duration (Hours · <span id="hourlyMinLabel">2</span>-hour min)</label>
+              <div class="flex flex-wrap items-center gap-3">
+                <input type="number" id="durationHours" min="2" max="24" step="0.5" value="3" class="w-32 px-4 py-2.5 rounded-xl bg-white border border-slate-300 text-slate-900 focus:outline-none focus:border-gold-dark" />
+                <div class="flex flex-wrap gap-1.5 text-xs">
+                  <button type="button" data-hours="2" class="preset-hours px-3 py-2 rounded-lg bg-white border border-slate-200 hover:border-gold-dark text-slate-700">2 hrs</button>
+                  <button type="button" data-hours="4" class="preset-hours px-3 py-2 rounded-lg bg-white border border-slate-200 hover:border-gold-dark text-slate-700">4 hrs</button>
+                  <button type="button" data-hours="6" class="preset-hours px-3 py-2 rounded-lg bg-white border border-slate-200 hover:border-gold-dark text-slate-700">6 hrs</button>
+                  <button type="button" data-hours="8" class="preset-hours px-3 py-2 rounded-lg bg-white border border-slate-200 hover:border-gold-dark text-slate-700">8 hrs</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Step 2: Trip Details -->
+          <div class="bg-ice border border-slate-200/90 rounded-2xl p-5 sm:p-6 space-y-4">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-gold-dark">2. Trip Details</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div class="space-y-1.5">
+                <label for="pickupAddress" class="block text-xs font-semibold text-slate-700">Pickup Address / Terminal <span class="text-gold-dark">*</span></label>
+                <input type="text" id="pickupAddress" required placeholder="e.g., BNA Airport or 2800 Opryland Dr" class="w-full px-4 py-2.5 rounded-xl bg-white border border-slate-300 text-slate-900 placeholder-slate-400 focus:outline-none focus:border-gold-dark" />
+              </div>
+              <div class="space-y-1.5">
+                <label for="dropoffAddress" class="block text-xs font-semibold text-slate-700">Drop-off Address <span id="dropoffReqStar" class="text-gold-dark">*</span></label>
+                <input type="text" id="dropoffAddress" placeholder="e.g., Downtown Nashville or Franklin, TN" class="w-full px-4 py-2.5 rounded-xl bg-white border border-slate-300 text-slate-900 placeholder-slate-400 focus:outline-none focus:border-gold-dark" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div class="space-y-1.5">
+                <label for="pickupDatetime" class="block text-xs font-semibold text-slate-700">Pickup Date &amp; Time <span class="text-gold-dark">*</span></label>
+                <input type="datetime-local" id="pickupDatetime" required class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-300 text-slate-900 focus:outline-none focus:border-gold-dark" />
+                <p id="noticeWarning" class="hidden text-[11px] text-amber-700 font-medium"></p>
+              </div>
+              <div class="space-y-1.5">
+                <label for="passengers" class="block text-xs font-semibold text-slate-700">Passengers (Max 7)</label>
+                <select id="passengers" class="w-full px-4 py-2.5 rounded-xl bg-white border border-slate-300 text-slate-900 focus:outline-none focus:border-gold-dark">
+                  <option value="1">1 Passenger</option>
+                  <option value="2" selected>2 Passengers</option>
+                  <option value="3">3 Passengers</option>
+                  <option value="4">4 Passengers</option>
+                  <option value="5">5 Passengers</option>
+                  <option value="6">6 Passengers</option>
+                  <option value="7">7 Passengers</option>
+                </select>
+              </div>
+              <div class="space-y-1.5">
+                <label for="luggage" class="block text-xs font-semibold text-slate-700">Luggage Pieces</label>
+                <select id="luggage" class="w-full px-4 py-2.5 rounded-xl bg-white border border-slate-300 text-slate-900 focus:outline-none focus:border-gold-dark">
+                  <option value="0">0 Bags</option>
+                  <option value="1">1 Bag</option>
+                  <option value="2" selected>2 Bags</option>
+                  <option value="3">3 Bags</option>
+                  <option value="4">4 Bags</option>
+                  <option value="5">5 Bags</option>
+                  <option value="6">6 Bags</option>
+                </select>
+              </div>
+            </div>
+
+            <div id="airportFields" class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-3 border-t border-slate-200">
+              <div class="space-y-1.5">
+                <label for="flightNumber" class="block text-xs font-semibold text-slate-700">Airline &amp; Flight Number (Optional)</label>
+                <input type="text" id="flightNumber" placeholder="e.g., DL 1428 or AA 2045" class="w-full px-4 py-2.5 rounded-xl bg-white border border-slate-300 text-slate-900 placeholder-slate-400 focus:outline-none focus:border-gold-dark" />
+              </div>
+              <div class="space-y-1.5">
+                <label for="airportPickupStyle" class="block text-xs font-semibold text-slate-700">BNA Airport Pickup Style</label>
+                <select id="airportPickupStyle" class="w-full px-4 py-2.5 rounded-xl bg-white border border-slate-300 text-slate-900 focus:outline-none focus:border-gold-dark">
+                  <option value="curbside">Curbside Pickup (Fastest Exit)</option>
+                  <option value="meet_and_greet">Meet &amp; Greet (Inside Terminal)</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- Step 3: Passenger Contact -->
+          <div class="bg-ice border border-slate-200/90 rounded-2xl p-5 sm:p-6 space-y-4">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-gold-dark">3. Passenger Contact</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div class="space-y-1.5">
+                <label for="customerName" class="block text-xs font-semibold text-slate-700">Full Name <span class="text-gold-dark">*</span></label>
+                <input type="text" id="customerName" required placeholder="Jordan Taylor" class="w-full px-4 py-2.5 rounded-xl bg-white border border-slate-300 text-slate-900 placeholder-slate-400 focus:outline-none focus:border-gold-dark" />
+              </div>
+              <div class="space-y-1.5">
+                <label for="customerEmail" class="block text-xs font-semibold text-slate-700">Email (.ics Invite) <span class="text-gold-dark">*</span></label>
+                <input type="email" id="customerEmail" required placeholder="you@company.com" class="w-full px-4 py-2.5 rounded-xl bg-white border border-slate-300 text-slate-900 placeholder-slate-400 focus:outline-none focus:border-gold-dark" />
+              </div>
+              <div class="space-y-1.5">
+                <label for="customerPhone" class="block text-xs font-semibold text-slate-700">Mobile (SMS Alerts) <span class="text-gold-dark">*</span></label>
+                <input type="tel" id="customerPhone" required placeholder="(615) 555-0199" class="w-full px-4 py-2.5 rounded-xl bg-white border border-slate-300 text-slate-900 placeholder-slate-400 focus:outline-none focus:border-gold-dark" />
+              </div>
+            </div>
+            <div class="space-y-1.5">
+              <label for="specialRequests" class="block text-xs font-semibold text-slate-700">Special Requests / Notes (Optional)</label>
+              <textarea id="specialRequests" rows="2" placeholder="Child seat, multiple stops, quiet cabin preference..." class="w-full px-4 py-2.5 rounded-xl bg-white border border-slate-300 text-slate-900 placeholder-slate-400 focus:outline-none focus:border-gold-dark resize-y"></textarea>
+            </div>
           </div>
         </div>
-      </aside>
-    </form>
-  </section>
 
-  <!-- Fleet Showcase -->
-  <section id="fleet" class="border-t border-white/10 bg-charcoal/40">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-16 sm:py-20 space-y-8">
-      <div>
-        <p class="text-xs font-semibold uppercase tracking-[0.2em] text-gold">Flagship Fleet</p>
-        <h2 class="font-serif text-2xl sm:text-3xl font-semibold text-white mt-1">Executive Comfort, Zero Compromise</h2>
-      </div>
-      <div id="fleetContainer" class="grid grid-cols-1 gap-6"></div>
+        <!-- Sticky Obsidian Fare Summary Card -->
+        <aside class="lg:col-span-4 lg:sticky lg:top-6">
+          <div class="bg-obsidian text-white border border-gold/40 rounded-3xl p-6 space-y-5 shadow-2xl">
+            <div class="flex items-center justify-between border-b border-white/10 pb-3">
+              <div>
+                <p class="text-[11px] uppercase tracking-wider text-gold font-semibold">Estimated Fare</p>
+                <p id="summaryVehicle" class="text-xs text-slate-300 mt-0.5">2025 Black Chevrolet Suburban</p>
+              </div>
+              <span class="px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 text-[10px] font-semibold uppercase">No Deposit</span>
+            </div>
+
+            <div id="estimateLineItems" class="space-y-2 text-xs text-slate-300"></div>
+
+            <div class="pt-3 border-t border-white/10 space-y-2">
+              <label for="voucherCode" class="block text-[11px] uppercase tracking-wider text-slate-400">Promo / Voucher Code</label>
+              <div class="flex gap-2">
+                <input type="text" id="voucherCode" placeholder="Enter code" class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-charcoal border border-white/15 text-xs uppercase text-white placeholder-slate-500 focus:outline-none focus:border-gold" />
+                <button type="button" id="applyVoucherBtn" class="px-3.5 py-2 rounded-xl bg-charcoal border border-gold/40 hover:bg-gold/15 text-gold-light text-xs font-semibold transition">Apply</button>
+              </div>
+              <p id="voucherFeedback" class="hidden text-[11px]"></p>
+            </div>
+
+            <div class="pt-3 border-t border-white/15 flex items-baseline justify-between">
+              <span class="text-xs uppercase tracking-wider text-slate-400 font-medium">Estimated Total</span>
+              <span id="estimateTotalDisplay" class="text-2xl font-bold text-gold">$40.00</span>
+            </div>
+
+            <p id="bookingError" class="hidden text-xs text-red-300 bg-red-500/15 border border-red-400/40 rounded-xl px-3.5 py-2.5"></p>
+
+            <button type="submit" id="submitBookingBtn" class="w-full py-3.5 px-5 rounded-xl bg-gold hover:bg-gold-light text-obsidian font-bold text-sm transition shadow-lg shadow-gold/20">
+              Request Reservation · Pay Later
+            </button>
+
+            <div class="space-y-1 text-[11px] text-slate-400">
+              <p id="summaryCancelPolicy">• Free cancellation up to 24 hours prior.</p>
+              <p id="summaryWaitPolicy">• 15 min wait (45 min for BNA airport pickups).</p>
+              <p id="summaryPaymentPolicy">• Pay in-person — no card on file required.</p>
+            </div>
+          </div>
+        </aside>
+      </form>
     </div>
   </section>
 
-  <!-- Services & 6-Hour Radius Coverage -->
-  <section id="services" class="border-t border-white/10">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-16 sm:py-20 space-y-10">
+  <!-- ===================================================================== -->
+  <!-- SECTION 6: 6-HOUR RADIUS DESTINATIONS GRID (Matches Reference Bottom) -->
+  <!-- ===================================================================== -->
+  <section id="destinations" class="bg-ice py-16 sm:py-20 border-t border-slate-200/70">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 space-y-8">
       <div class="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p class="text-xs font-semibold uppercase tracking-[0.2em] text-gold">Chauffeur Services</p>
-          <h2 class="font-serif text-2xl sm:text-3xl font-semibold text-white mt-1">Tailored for Every Itinerary</h2>
+          <h2 class="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">
+            Discover our top <span class="text-gold-dark">6-Hour Radius</span> destinations.
+          </h2>
+          <p id="serviceAreaSummary" class="text-xs sm:text-sm text-slate-500 mt-1">
+            Based in Nashville, serving anywhere within a 6-hour radius — 24/7 by reservation.
+          </p>
         </div>
-        <p id="serviceAreaSummary" class="text-xs sm:text-sm text-gray-400 max-w-md">Based in Nashville, serving anywhere within a 6-hour radius — 24/7 by reservation.</p>
+        <a href="#reserve" class="px-4 py-2 rounded-full bg-obsidian hover:bg-charcoal text-gold-light text-xs font-semibold transition">
+          Custom Route Quote →
+        </a>
       </div>
 
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-        <div class="p-6 rounded-2xl bg-charcoal border border-white/10 hover:border-gold/40 transition space-y-2.5">
-          <p class="text-xs font-semibold uppercase tracking-wider text-gold">01 · Airport Transfers</p>
-          <h3 class="text-base font-semibold text-white">BNA Curbside &amp; Meet &amp; Greet</h3>
-          <p class="text-xs text-gray-400 leading-relaxed">Flat zone pricing to and from Nashville International Airport with 45 minutes complimentary wait time and your choice of Curbside or Meet &amp; Greet pickup.</p>
-        </div>
-        <div class="p-6 rounded-2xl bg-charcoal border border-white/10 hover:border-gold/40 transition space-y-2.5">
-          <p class="text-xs font-semibold uppercase tracking-wider text-gold">02 · Point-to-Point</p>
-          <h3 class="text-base font-semibold text-white">Direct Door-to-Door Transfers</h3>
-          <p class="text-xs text-gray-400 leading-relaxed">Seamless private rides across Nashville, Franklin, Brentwood, Hendersonville, or long-distance regional transfers anywhere within a 6-hour drive.</p>
-        </div>
-        <div class="p-6 rounded-2xl bg-charcoal border border-white/10 hover:border-gold/40 transition space-y-2.5">
-          <p class="text-xs font-semibold uppercase tracking-wider text-gold">03 · Hourly Charter</p>
-          <h3 class="text-base font-semibold text-white">Dedicated As-Directed Chauffeur</h3>
-          <p class="text-xs text-gray-400 leading-relaxed">Keep your private 2025 Suburban on standby for multi-stop schedules, roadshows, music industry sessions, or flexible itineraries (2-hour minimum).</p>
-        </div>
-        <div class="p-6 rounded-2xl bg-charcoal border border-white/10 hover:border-gold/40 transition space-y-2.5">
-          <p class="text-xs font-semibold uppercase tracking-wider text-gold">04 · Corporate &amp; Executive</p>
-          <h3 class="text-base font-semibold text-white">Quiet, Punctual Business Travel</h3>
-          <p class="text-xs text-gray-400 leading-relaxed">Discreet cabin environment, high-speed device charging, and dependable calendar-synced dispatch for executives, visiting VIPs, and leadership teams.</p>
-        </div>
-        <div class="p-6 rounded-2xl bg-charcoal border border-white/10 hover:border-gold/40 transition space-y-2.5">
-          <p class="text-xs font-semibold uppercase tracking-wider text-gold">05 · Events &amp; Nights Out</p>
-          <h3 class="text-base font-semibold text-white">Concerts, Galas &amp; Private Evenings</h3>
-          <p class="text-xs text-gray-400 leading-relaxed">Arrive effortlessly at Broadway, Bridgestone Arena, Ryman Auditorium, Nissan Stadium, weddings, and private dinners without parking or rideshare delays.</p>
-        </div>
-        <div class="p-6 rounded-2xl bg-gradient-to-br from-charcoal to-obsidian border border-gold/30 space-y-2.5">
-          <p class="text-xs font-semibold uppercase tracking-wider text-gold">Regional Reach · 6-Hr Radius</p>
-          <h3 class="text-base font-semibold text-white">Beyond Middle Tennessee</h3>
-          <p class="text-xs text-gray-300 leading-relaxed">Regularly serving Franklin, Brentwood, Murfreesboro, Clarksville, Chattanooga, Knoxville, Memphis, Louisville, Huntsville, and Atlanta.</p>
-        </div>
-      </div>
+      <div id="regionalDestinationsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
     </div>
   </section>
 
-  <!-- Transparent Rates & Policies -->
-  <section id="rates" class="border-t border-white/10 bg-charcoal/40">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-16 sm:py-20 space-y-8">
-      <div>
-        <p class="text-xs font-semibold uppercase tracking-[0.2em] text-gold">Transparent Pricing</p>
-        <h2 class="font-serif text-2xl sm:text-3xl font-semibold text-white mt-1">Rates &amp; Booking Policies</h2>
-      </div>
-
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <div class="lg:col-span-7 bg-charcoal border border-white/10 rounded-2xl p-6 space-y-4">
-          <h3 class="text-sm font-semibold uppercase tracking-wider text-gold">Flat BNA Airport Zone Rates</h3>
-          <div id="ratesZonesTable" class="divide-y divide-white/10 text-sm"></div>
-        </div>
-        <div class="lg:col-span-5 space-y-4">
-          <div class="bg-charcoal border border-white/10 rounded-2xl p-6 space-y-3">
-            <h3 class="text-sm font-semibold uppercase tracking-wider text-gold">Standard Rates</h3>
-            <div class="space-y-2 text-sm text-gray-300">
-              <div class="flex justify-between"><span>Point-to-Point Base</span><span id="rateBaseVal" class="font-semibold text-white">$25.00</span></div>
-              <div class="flex justify-between"><span>Per-Mile Rate</span><span id="rateMileVal" class="font-semibold text-white">$3.00 / mi</span></div>
-              <div class="flex justify-between"><span>Minimum Fare</span><span id="rateMinVal" class="font-semibold text-white">$50.00</span></div>
-              <div class="flex justify-between pt-2 border-t border-white/10"><span>Hourly Charter</span><span id="rateHourlyVal" class="font-semibold text-gold">$65.00 / hr (2-hr min)</span></div>
-            </div>
-          </div>
-          <div class="bg-obsidian border border-white/10 rounded-2xl p-5 space-y-2 text-xs text-gray-300 leading-relaxed">
-            <p class="font-semibold text-white uppercase tracking-wider text-[11px]">Booking Policies</p>
-            <p id="policyCancelText">Free cancellation up to 24 hours prior to scheduled pickup.</p>
-            <p id="policyWaitText">15 minutes complimentary wait time (45 minutes for airport pickups).</p>
-            <p id="policyPayText">Request &amp; Pay Later / In-Person — no deposit required.</p>
-          </div>
-        </div>
-      </div>
+  <!-- ===================================================================== -->
+  <!-- SECTION 7: EXECUTIVE BIO / ABOUT BLACKSLATE (Clean White Editorial)   -->
+  <!-- ===================================================================== -->
+  <section id="about" class="bg-white py-16 sm:py-20 border-t border-slate-100">
+    <div class="max-w-4xl mx-auto px-4 sm:px-6 text-center space-y-4">
+      <p class="text-xs font-bold uppercase tracking-[0.2em] text-gold-dark">About BlackSlate Transportation</p>
+      <h2 class="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">Personal, Discreet, Nashville-Born Service</h2>
+      <p id="executiveBioText" class="text-sm sm:text-base text-slate-600 leading-relaxed"></p>
     </div>
   </section>
 
-  <!-- Executive Bio / About -->
-  <section id="about" class="border-t border-white/10">
-    <div class="max-w-4xl mx-auto px-4 sm:px-6 py-16 sm:py-20 text-center space-y-5">
-      <p class="text-xs font-semibold uppercase tracking-[0.2em] text-gold">About BlackSlate Transportation</p>
-      <h2 class="font-serif text-2xl sm:text-3xl font-semibold text-white">Personal, Discreet, Nashville-Born Service</h2>
-      <p id="executiveBioText" class="text-sm sm:text-base text-gray-300 leading-relaxed"></p>
-      <div class="pt-3 flex flex-wrap items-center justify-center gap-4 text-xs text-gray-400">
-        <a id="aboutPhoneLink" href="tel:6154406254" class="text-gold hover:text-gold-light font-medium">(615) 440-6254</a>
-        <span>·</span>
-        <a id="aboutEmailLink" href="mailto:BlackSlate615@icloud.com" class="text-gold hover:text-gold-light font-medium">BlackSlate615@icloud.com</a>
-        <span>·</span>
-        <span>Nashville, Tennessee</span>
+  <!-- ===================================================================== -->
+  <!-- FOOTER (Deep Obsidian-Navy Multi-Column Footer matching Reference)    -->
+  <!-- ===================================================================== -->
+  <footer class="bg-deepnavy text-slate-300 border-t border-white/10">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-12 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 text-xs">
+      <div class="space-y-3">
+        <p class="text-sm font-bold tracking-[0.16em] uppercase text-white">BlackSlate <span class="text-gold">Transportation</span></p>
+        <p class="text-slate-400 leading-relaxed">
+          Private executive chauffeur service based in Nashville, TN. 2025 Black Chevrolet Suburban · 24/7 by reservation.
+        </p>
+      </div>
+      <div class="space-y-2">
+        <p class="font-semibold uppercase tracking-wider text-gold-light">Navigation</p>
+        <ul class="space-y-1.5 text-slate-400">
+          <li><a href="#how-it-works" class="hover:text-white transition">How It Works</a></li>
+          <li><a href="#policies" class="hover:text-white transition">Policies &amp; Wait Time</a></li>
+          <li><a href="#fleet" class="hover:text-white transition">2025 Suburban Fleet</a></li>
+          <li><a href="#bna-routes" class="hover:text-white transition">Flat BNA Rates</a></li>
+        </ul>
+      </div>
+      <div class="space-y-2">
+        <p class="font-semibold uppercase tracking-wider text-gold-light">Direct Dispatch</p>
+        <ul class="space-y-1.5 text-slate-400">
+          <li><a id="aboutPhoneLink" href="tel:6154406254" class="hover:text-gold-light transition">(615) 440-6254</a></li>
+          <li><a id="aboutEmailLink" href="mailto:BlackSlate615@icloud.com" class="hover:text-gold-light transition">BlackSlate615@icloud.com</a></li>
+          <li>Nashville, Tennessee · 6-Hour Radius</li>
+        </ul>
+      </div>
+      <div class="space-y-2">
+        <p class="font-semibold uppercase tracking-wider text-gold-light">Portal</p>
+        <ul class="space-y-1.5 text-slate-400">
+          <li><a href="#reserve" class="hover:text-white transition">Book a Reservation</a></li>
+          <li><a href="/admin" class="hover:text-gold-light transition">Admin &amp; Dispatch Login</a></li>
+        </ul>
       </div>
     </div>
-  </section>
-
-  <!-- Footer -->
-  <footer class="border-t border-white/10 bg-obsidian py-10">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 flex flex-wrap items-center justify-between gap-4 text-xs text-gray-500">
-      <div>
-        <p class="text-gray-300 font-semibold tracking-wider uppercase">BlackSlate Transportation</p>
-        <p class="mt-1">Nashville, TN · 24/7 by Reservation · All rights reserved.</p>
-      </div>
-      <div class="flex items-center gap-5">
-        <a href="#reserve" class="hover:text-gold transition">Reserve</a>
-        <a href="#rates" class="hover:text-gold transition">Rates</a>
-        <a href="/admin" class="hover:text-gold transition">Admin Portal</a>
-      </div>
+    <div class="border-t border-white/10 py-5 text-center text-[11px] text-slate-500">
+      © 2026 BlackSlate Transportation · Nashville, TN · All rights reserved.
     </div>
   </footer>
 
