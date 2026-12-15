@@ -1888,7 +1888,22 @@
     viewMonth: new Date().getMonth(),
     selectedDate: null, // Date (local midnight)
     selectedSlotIso: null, // 'YYYY-MM-DDTHH:MM'
+    activePeriod: 'afternoon', // 'night' (0-5) | 'morning' (6-11) | 'afternoon' (12-17) | 'evening' (18-23)
   };
+
+  const DT_PERIOD_RANGES = {
+    night: [0, 12],      // 12:00 AM – 5:30 AM (slot indices 0..11)
+    morning: [12, 24],   // 6:00 AM – 11:30 AM (slot indices 12..23)
+    afternoon: [24, 36], // 12:00 PM – 5:30 PM (slot indices 24..35)
+    evening: [36, 48],   // 6:00 PM – 11:30 PM (slot indices 36..47)
+  };
+
+  function periodForHour(h) {
+    if (h < 6) return 'night';
+    if (h < 12) return 'morning';
+    if (h < 18) return 'afternoon';
+    return 'evening';
+  }
 
   function getDtMinAllowedMs(target) {
     const minHours = state.config?.pricing?.min_advance_notice_hours ?? 2;
@@ -1973,12 +1988,12 @@
         dtState.selectedDate = new Date(dtState.viewYear, dtState.viewMonth, d, 0, 0, 0, 0);
         dtState.selectedSlotIso = null;
         renderDtCalendar();
-        renderDtTimeSlots();
+        renderDtTimeSlots(true);
       });
     });
   }
 
-  function renderDtTimeSlots() {
+  function renderDtTimeSlots(autoJumpPeriod = false) {
     const grid = $('dtTimeSlotsGrid');
     const dateLabel = $('dtSelectedDateLabel');
     const confirmBtn = $('confirmDtPickerBtn');
@@ -1992,8 +2007,10 @@
       dateLabel.textContent = d.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' });
     }
 
-    let firstOpenIso = null;
-    let html = '';
+    // Evaluate all 48 half-hour slots for the day so we know per-period open counts
+    const allSlots = [];
+    const periodOpenCounts = { night: 0, morning: 0, afternoon: 0, evening: 0 };
+    let firstOpenSlot = null;
 
     for (let idx = 0; idx < 48; idx++) {
       const h = Math.floor(idx / 2);
@@ -2002,49 +2019,77 @@
       const slotMs = slotDate.getTime();
       const iso = toLocalDatetimeInputValue(slotDate);
       const label = slotDate.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-
       const isTooSoon = slotMs < minAllowedMs;
       const conflict = isTooSoon ? null : findBusyConflict(slotMs, durMs);
       const isDisabled = isTooSoon || Boolean(conflict);
+      const period = periodForHour(h);
 
-      if (!isDisabled && !firstOpenIso) firstOpenIso = iso;
+      const item = { idx, h, iso, label, isTooSoon, conflict, isDisabled, period };
+      allSlots.push(item);
 
-      const isSelected = !isDisabled && dtState.selectedSlotIso === iso;
-      if (isDisabled) {
-        const tip = isTooSoon
-          ? 'Minimum notice required'
-          : conflict.kind === 'blackout'
-          ? 'Unavailable'
-          : 'Already reserved';
-        html += `<button type="button" disabled title="${tip}" class="py-2 px-1.5 rounded-xl bg-white/[0.025] border border-white/5 text-slate-600 text-[11px] font-medium tabular-nums line-through cursor-not-allowed">${label}</button>`;
-      } else {
-        const cls = isSelected
-          ? 'bg-gold text-obsidian font-bold border-gold shadow-md shadow-gold/25'
-          : 'bg-white/[0.07] hover:bg-gold/20 hover:border-gold/60 text-white border-white/15 font-medium';
-        html += `<button type="button" data-dt-slot="${iso}" class="dt-slot-btn py-2 px-1.5 rounded-xl border text-[11px] tabular-nums transition ${cls}">${label}</button>`;
+      if (!isDisabled) {
+        periodOpenCounts[period]++;
+        if (!firstOpenSlot) firstOpenSlot = item;
       }
     }
 
-    // Auto-select first open slot on the chosen date if nothing valid is selected
-    if (!dtState.selectedSlotIso && firstOpenIso) {
-      dtState.selectedSlotIso = firstOpenIso;
-      return renderDtTimeSlots();
+    // Auto-select first open slot if nothing valid is currently selected on this day
+    const existingValid = allSlots.find((s) => !s.isDisabled && s.iso === dtState.selectedSlotIso);
+    if (!existingValid && firstOpenSlot) {
+      dtState.selectedSlotIso = firstOpenSlot.iso;
+      dtState.activePeriod = firstOpenSlot.period;
+    } else if (autoJumpPeriod && existingValid) {
+      dtState.activePeriod = existingValid.period;
     }
 
-    grid.innerHTML = html;
+    // Style the 4 period tabs (active = obsidian+gold, empty period = muted)
+    document.querySelectorAll('.dt-period-btn').forEach((btn) => {
+      const p = btn.dataset.dtPeriod;
+      const isActive = p === dtState.activePeriod;
+      const hasOpen = periodOpenCounts[p] > 0;
+      btn.className = `dt-period-btn py-1.5 rounded-lg text-[11px] transition ${
+        isActive
+          ? 'bg-obsidian text-gold-light font-semibold border border-gold/40 shadow-sm'
+          : hasOpen
+          ? 'text-slate-300 hover:text-white font-medium border border-transparent'
+          : 'text-slate-600 font-medium border border-transparent hover:text-slate-400'
+      }`;
+    });
+
+    const [startIdx, endIdx] = DT_PERIOD_RANGES[dtState.activePeriod] || [24, 36];
+    const visibleSlots = allSlots.slice(startIdx, endIdx);
+
+    grid.innerHTML = visibleSlots
+      .map((s) => {
+        const isSelected = !s.isDisabled && dtState.selectedSlotIso === s.iso;
+        if (s.isDisabled) {
+          const reasonTag = s.isTooSoon ? 'Notice' : s.conflict?.kind === 'blackout' ? 'Closed' : 'Booked';
+          return `<button type="button" disabled title="${s.isTooSoon ? '2-hour advance notice required' : 'Already reserved'}" class="h-10 px-3 rounded-xl bg-white/[0.02] border border-white/[0.05] text-slate-600 text-xs tabular-nums cursor-not-allowed flex items-center justify-between gap-1.5">
+            <span class="line-through">${s.label}</span>
+            <span class="text-[9px] uppercase tracking-wider text-slate-600/80">${reasonTag}</span>
+          </button>`;
+        }
+        if (isSelected) {
+          return `<button type="button" data-dt-slot="${s.iso}" class="dt-slot-btn h-10 px-3 rounded-xl bg-gold text-obsidian border border-gold font-bold text-xs tabular-nums shadow-md shadow-gold/25 flex items-center justify-between gap-1.5 transition">
+            <span>${s.label}</span>
+            <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+          </button>`;
+        }
+        return `<button type="button" data-dt-slot="${s.iso}" class="dt-slot-btn h-10 px-3 rounded-xl bg-white/[0.045] hover:bg-gold/15 border border-white/10 hover:border-gold/55 text-slate-100 hover:text-white font-medium text-xs tabular-nums flex items-center justify-between gap-1.5 transition">
+          <span>${s.label}</span>
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400/70"></span>
+        </button>`;
+      })
+      .join('');
+
     if (confirmBtn) confirmBtn.disabled = !dtState.selectedSlotIso;
 
     grid.querySelectorAll('.dt-slot-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
         dtState.selectedSlotIso = btn.dataset.dtSlot;
-        renderDtTimeSlots();
+        renderDtTimeSlots(false);
       });
     });
-
-    const activeEl = grid.querySelector(`[data-dt-slot="${dtState.selectedSlotIso}"]`);
-    if (activeEl) {
-      activeEl.scrollIntoView({ block: 'nearest' });
-    }
   }
 
   async function openDtPicker(target) {
@@ -2075,10 +2120,11 @@
       snappedMs >= minAllowedMs && !findBusyConflict(snappedMs, durMs)
         ? toLocalDatetimeInputValue(snapped)
         : null;
+    dtState.activePeriod = periodForHour(snapped.getHours());
 
     $('dtPickerModal')?.classList.remove('hidden');
     renderDtCalendar();
-    renderDtTimeSlots();
+    renderDtTimeSlots(true);
 
     // Refresh live availability in background so modal always reflects latest confirmed rides
     try {
@@ -2089,11 +2135,18 @@
           state.config.busy_slots = fresh.busy_slots || [];
           state.config.active_fleet_count = fresh.active_fleet_count || 1;
           renderDtCalendar();
-          renderDtTimeSlots();
+          renderDtTimeSlots(false);
         }
       }
     } catch {}
   }
+
+  document.querySelectorAll('.dt-period-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      dtState.activePeriod = btn.dataset.dtPeriod;
+      renderDtTimeSlots(false);
+    });
+  });
 
   $('pickupDatetimeBtn')?.addEventListener('click', () => openDtPicker('pickup'));
   $('returnDatetimeBtn')?.addEventListener('click', () => openDtPicker('return'));
