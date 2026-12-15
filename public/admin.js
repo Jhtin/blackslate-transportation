@@ -208,8 +208,20 @@
             <div>
               <p class="text-gray-400">Schedule &amp; Route</p>
               <p class="font-medium text-white">${esc(new Date(b.pickup_datetime).toLocaleString())}</p>
-              <p>From: ${esc(b.pickup_address)}</p>
-              ${b.dropoff_address ? `<p>To: ${esc(b.dropoff_address)}</p>` : ''}
+              <p>From: ${esc(b.pickup_address)}${
+                b.pickup_lat != null && b.pickup_lng != null
+                  ? ` <a href="https://maps.google.com/?q=${b.pickup_lat},${b.pickup_lng}" target="_blank" class="text-gold-light underline ml-1">[GPS Pin]</a>`
+                  : ''
+              }</p>
+              ${
+                b.dropoff_address
+                  ? `<p>To: ${esc(b.dropoff_address)}${
+                      b.dropoff_lat != null && b.dropoff_lng != null
+                        ? ` <a href="https://maps.google.com/?q=${b.dropoff_lat},${b.dropoff_lng}" target="_blank" class="text-emerald-300 underline ml-1">[GPS Pin]</a>`
+                        : ''
+                    }</p>`
+                  : ''
+              }
               ${b.flat_zone_name ? `<p class="text-gold-light">Zone: ${esc(b.flat_zone_name)}</p>` : ''}
             </div>
             <div>

@@ -77,10 +77,18 @@ function buildBookingEmailHtml(
           <tr><td style="padding:6px 0;color:#9CA3AF;width:40%;">Pickup Time</td><td style="padding:6px 0;color:#FFFFFF;font-weight:600;">${pickupFormatted}</td></tr>
           <tr><td style="padding:6px 0;color:#9CA3AF;">Service</td><td style="padding:6px 0;color:#FFFFFF;">${serviceLabel}</td></tr>
           <tr><td style="padding:6px 0;color:#9CA3AF;">Vehicle</td><td style="padding:6px 0;color:#FFFFFF;">${booking.vehicle_name}</td></tr>
-          <tr><td style="padding:6px 0;color:#9CA3AF;">Pickup</td><td style="padding:6px 0;color:#FFFFFF;">${booking.pickup_address}</td></tr>
+          <tr><td style="padding:6px 0;color:#9CA3AF;">Pickup</td><td style="padding:6px 0;color:#FFFFFF;">${booking.pickup_address}${
+            booking.pickup_lat != null && booking.pickup_lng != null
+              ? ` <a href="https://maps.google.com/?q=${booking.pickup_lat.toFixed(6)},${booking.pickup_lng.toFixed(6)}" style="color:#DEC48C;text-decoration:underline;font-size:12px;">[Open GPS Pin]</a>`
+              : ''
+          }</td></tr>
           ${
             booking.dropoff_address
-              ? `<tr><td style="padding:6px 0;color:#9CA3AF;">Drop-off</td><td style="padding:6px 0;color:#FFFFFF;">${booking.dropoff_address}</td></tr>`
+              ? `<tr><td style="padding:6px 0;color:#9CA3AF;">Drop-off</td><td style="padding:6px 0;color:#FFFFFF;">${booking.dropoff_address}${
+                  booking.dropoff_lat != null && booking.dropoff_lng != null
+                    ? ` <a href="https://maps.google.com/?q=${booking.dropoff_lat.toFixed(6)},${booking.dropoff_lng.toFixed(6)}" style="color:#DEC48C;text-decoration:underline;font-size:12px;">[Open GPS Pin]</a>`
+                    : ''
+                }</td></tr>`
               : ''
           }
           ${
@@ -288,6 +296,9 @@ export async function dispatchBookingNotifications(
       `${booking.customer_name} (${booking.customer_phone})`,
       `When: ${pickupReadable}`,
       `Route: ${routeSummary}`,
+      booking.pickup_lat != null && booking.pickup_lng != null
+        ? `Pickup Pin: https://maps.google.com/?q=${booking.pickup_lat.toFixed(5)},${booking.pickup_lng.toFixed(5)}`
+        : null,
       booking.flight_number ? `Flight: ${booking.flight_number}` : null,
       `Est: $${booking.estimated_total.toFixed(2)} (Pay In-Person)`,
     ]

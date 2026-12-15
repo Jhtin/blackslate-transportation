@@ -6,6 +6,10 @@
     voucherCode: '',
     lastEstimate: null,
     step: 1,
+    pins: {
+      pickup: null, // { lat, lng }
+      dropoff: null,
+    },
   };
 
   const REGIONAL_DESTINATIONS = [
@@ -579,6 +583,10 @@
       flat_zone_id: state.pricingMode === 'flat_zone' ? state.flatZoneId : null,
       pickup_address: $('pickupAddress').value.trim(),
       dropoff_address: $('dropoffAddress').value.trim() || null,
+      pickup_lat: state.pins.pickup?.lat ?? null,
+      pickup_lng: state.pins.pickup?.lng ?? null,
+      dropoff_lat: state.pins.dropoff?.lat ?? null,
+      dropoff_lng: state.pins.dropoff?.lng ?? null,
       distance_miles: state.pricingMode === 'distance' ? Number($('distanceMiles').value) : null,
       duration_hours: state.pricingMode === 'hourly' ? Number($('durationHours').value) : null,
       pickup_datetime: pickupIso,
@@ -647,11 +655,228 @@
   $('bookAnotherBtn').addEventListener('click', () => {
     $('bookingForm').reset();
     state.voucherCode = '';
+    state.pins.pickup = null;
+    state.pins.dropoff = null;
+    $('pickupPinBadge')?.classList.add('hidden');
+    $('dropoffPinBadge')?.classList.add('hidden');
     setStep(1);
     setDefaultPickupTime(state.config?.pricing?.min_advance_notice_hours ?? 2);
     $('bookingConfirmation').classList.add('hidden');
     $('bookingForm').classList.remove('hidden');
     refreshEstimate();
+  });
+
+  // =========================================================================
+  // $0 INTERACTIVE LEAFLET PIN-ON-MAP MODAL (OpenStreetMap + OSRM Routing)
+  // =========================================================================
+  let mapInstance = null;
+  let activePinTarget = 'pickup';
+  let pickupMarker = null;
+  let dropoffMarker = null;
+  let routePolyline = null;
+
+  function makePinIcon(colorHex, label) {
+    return L.divIcon({
+      className: 'bs-map-pin',
+      html: `<div style="display:flex;flex-direction:column;align-items:center;transform:translate(-50%,-100%);">
+        <div style="background:${colorHex};color:#090B10;font-weight:700;font-size:10px;padding:3px 8px;border-radius:999px;border:2px solid #090B10;box-shadow:0 6px 16px rgba(0,0,0,0.45);white-space:nowrap;">${label}</div>
+        <div style="width:10px;height:10px;background:${colorHex};border:2px solid #090B10;border-radius:999px;margin-top:2px;"></div>
+      </div>`,
+      iconSize: [0, 0],
+      iconAnchor: [0, 0],
+    });
+  }
+
+  function updatePinBadges() {
+    const pb = $('pickupPinBadge');
+    const db = $('dropoffPinBadge');
+    if (state.pins.pickup) {
+      pb.textContent = `✓ GPS Pin attached (${state.pins.pickup.lat.toFixed(5)}, ${state.pins.pickup.lng.toFixed(5)})`;
+      pb.classList.remove('hidden');
+    } else {
+      pb.classList.add('hidden');
+    }
+    if (state.pins.dropoff) {
+      db.textContent = `✓ GPS Pin attached (${state.pins.dropoff.lat.toFixed(5)}, ${state.pins.dropoff.lng.toFixed(5)})`;
+      db.classList.remove('hidden');
+    } else {
+      db.classList.add('hidden');
+    }
+  }
+
+  function setMapTarget(target) {
+    activePinTarget = target;
+    const pBtn = $('mapTargetPickup');
+    const dBtn = $('mapTargetDropoff');
+    if (target === 'pickup') {
+      pBtn.className = 'px-3 py-1.5 rounded-lg bg-gold text-obsidian font-semibold transition';
+      dBtn.className = 'px-3 py-1.5 rounded-lg text-slate-300 hover:text-white font-medium transition';
+      $('mapStatusPill').textContent = 'Tap anywhere on the map to drop your Pickup pin';
+    } else {
+      dBtn.className = 'px-3 py-1.5 rounded-lg bg-emerald-400 text-obsidian font-semibold transition';
+      pBtn.className = 'px-3 py-1.5 rounded-lg text-slate-300 hover:text-white font-medium transition';
+      $('mapStatusPill').textContent = 'Tap anywhere on the map to drop your Drop-off pin';
+    }
+  }
+
+  async function reverseGeocode(lat, lng) {
+    try {
+      const res = await fetch(
+        `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lng)}`,
+        { headers: { Accept: 'application/json' } }
+      );
+      if (!res.ok) return null;
+      const data = await res.json();
+      if (data.display_name) {
+        return data.display_name.split(',').slice(0, 3).join(',').trim();
+      }
+    } catch {
+      // Fallback to coordinates
+    }
+    return `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+  }
+
+  function haversineMiles(a, b) {
+    const R = 3958.8;
+    const toRad = (deg) => (deg * Math.PI) / 180;
+    const dLat = toRad(b.lat - a.lat);
+    const dLng = toRad(b.lng - a.lng);
+    const x =
+      Math.sin(dLat / 2) ** 2 +
+      Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.sin(dLng / 2) ** 2;
+    return Math.round(R * 2 * Math.atan2(Math.sqrt(x), Math.sqrt(1 - x)) * 1.22 * 10) / 10;
+  }
+
+  async function updatePinnedRoute() {
+    if (!mapInstance) return;
+    if (routePolyline) {
+      mapInstance.removeLayer(routePolyline);
+      routePolyline = null;
+    }
+    const p = state.pins.pickup;
+    const d = state.pins.dropoff;
+    if (!p || !d) {
+      $('mapRouteSummary').innerHTML = p
+        ? `<p class="text-gold-light">Pickup pinned (${p.lat.toFixed(4)}, ${p.lng.toFixed(4)}). Optional: switch to Drop-off pin to auto-calculate miles.</p>`
+        : d
+        ? `<p class="text-emerald-300">Drop-off pinned (${d.lat.toFixed(4)}, ${d.lng.toFixed(4)}).</p>`
+        : `<p>Tap map to drop pin. Pins attach exact GPS navigation links for your chauffeur.</p>`;
+      return;
+    }
+
+    let miles = haversineMiles(p, d);
+    let minsText = '';
+    try {
+      const res = await fetch(
+        `https://router.project-osrm.org/route/v1/driving/${p.lng},${p.lat};${d.lng},${d.lat}?overview=full&geometries=geojson`
+      );
+      if (res.ok) {
+        const data = await res.json();
+        const route = data.routes?.[0];
+        if (route) {
+          miles = Math.round((route.distance / 1609.344) * 10) / 10;
+          const mins = Math.round(route.duration / 60);
+          minsText = ` (~${mins} min drive)`;
+          const coords = route.geometry.coordinates.map(([lng, lat]) => [lat, lng]);
+          routePolyline = L.polyline(coords, { color: '#C8A96A', weight: 4, opacity: 0.9 }).addTo(mapInstance);
+          mapInstance.fitBounds(routePolyline.getBounds(), { padding: [36, 36] });
+        }
+      }
+    } catch {
+      // keep Haversine fallback
+    }
+
+    $('distanceMiles').value = Math.max(1, miles);
+    $('mapRouteSummary').innerHTML = `<p class="text-gold-light font-semibold">Route: ${miles} miles${minsText} — distance synced to fare estimator</p>`;
+    refreshEstimate();
+  }
+
+  async function placePin(target, lat, lng) {
+    state.pins[target] = { lat, lng };
+    const isPickup = target === 'pickup';
+    const existing = isPickup ? pickupMarker : dropoffMarker;
+    if (existing) {
+      existing.setLatLng([lat, lng]);
+    } else {
+      const m = L.marker([lat, lng], {
+        draggable: true,
+        icon: makePinIcon(isPickup ? '#C8A96A' : '#34D399', isPickup ? 'PICKUP' : 'DROP-OFF'),
+      }).addTo(mapInstance);
+      m.on('dragend', async () => {
+        const pos = m.getLatLng();
+        await placePin(target, pos.lat, pos.lng);
+      });
+      if (isPickup) pickupMarker = m;
+      else dropoffMarker = m;
+    }
+
+    updatePinBadges();
+    const addr = await reverseGeocode(lat, lng);
+    if (addr) {
+      if (isPickup) $('pickupAddress').value = addr;
+      else $('dropoffAddress').value = addr;
+    }
+    await updatePinnedRoute();
+  }
+
+  function openMapModal(target) {
+    $('mapModal').classList.remove('hidden');
+    setMapTarget(target || 'pickup');
+
+    if (!mapInstance && typeof L !== 'undefined') {
+      mapInstance = L.map('leafletMap', { zoomControl: true }).setView([36.1627, -86.7816], 11);
+      L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+        attribution: '&copy; OpenStreetMap &copy; CARTO',
+        maxZoom: 19,
+      }).addTo(mapInstance);
+
+      mapInstance.on('click', (e) => {
+        placePin(activePinTarget, e.latlng.lat, e.latlng.lng);
+      });
+    }
+    setTimeout(() => mapInstance?.invalidateSize(), 120);
+  }
+
+  document.querySelectorAll('.open-map-btn').forEach((btn) => {
+    btn.addEventListener('click', () => openMapModal(btn.dataset.openMap));
+  });
+
+  $('closeMapModalBtn')?.addEventListener('click', () => $('mapModal').classList.add('hidden'));
+  $('confirmMapPinsBtn')?.addEventListener('click', () => $('mapModal').classList.add('hidden'));
+  $('mapTargetPickup')?.addEventListener('click', () => setMapTarget('pickup'));
+  $('mapTargetDropoff')?.addEventListener('click', () => setMapTarget('dropoff'));
+
+  $('clearPinsBtn')?.addEventListener('click', () => {
+    state.pins.pickup = null;
+    state.pins.dropoff = null;
+    if (pickupMarker) { mapInstance.removeLayer(pickupMarker); pickupMarker = null; }
+    if (dropoffMarker) { mapInstance.removeLayer(dropoffMarker); dropoffMarker = null; }
+    if (routePolyline) { mapInstance.removeLayer(routePolyline); routePolyline = null; }
+    updatePinBadges();
+    updatePinnedRoute();
+  });
+
+  document.querySelectorAll('.map-jump').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const [lat, lng] = btn.dataset.jump.split(',').map(Number);
+      mapInstance?.setView([lat, lng], 14);
+      placePin(activePinTarget, lat, lng);
+    });
+  });
+
+  $('useMyLocationBtn')?.addEventListener('click', () => {
+    if (!navigator.geolocation) {
+      alert('Geolocation is not supported on this device.');
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const { latitude, longitude } = pos.coords;
+        mapInstance?.setView([latitude, longitude], 15);
+        placePin(activePinTarget, latitude, longitude);
+      },
+      () => alert('Could not access GPS location. Tap directly on the map instead.')
+    );
   });
 
   init();

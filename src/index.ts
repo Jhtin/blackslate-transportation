@@ -196,6 +196,10 @@ export default {
           flat_zone_id?: number | null;
           pickup_address?: string;
           dropoff_address?: string | null;
+          pickup_lat?: number | null;
+          pickup_lng?: number | null;
+          dropoff_lat?: number | null;
+          dropoff_lng?: number | null;
           distance_miles?: number | null;
           duration_hours?: number | null;
           pickup_datetime?: string;
@@ -289,16 +293,22 @@ export default {
         const referenceCode = generateBookingReference();
         const pickupIso = noticeCheck.parsedDate.toISOString();
 
+        const toCoord = (v: unknown): number | null => {
+          const n = Number(v);
+          return v !== null && v !== undefined && v !== '' && Number.isFinite(n) && Math.abs(n) <= 180 ? n : null;
+        };
+
         const insertResult = await env.DB.prepare(
           `INSERT INTO bookings (
             reference_code, status, service_type, pricing_mode,
             flat_zone_id, flat_zone_name, pickup_address, dropoff_address,
+            pickup_lat, pickup_lng, dropoff_lat, dropoff_lng,
             distance_miles, duration_hours, pickup_datetime,
             airport_code, flight_number, airport_pickup_style,
             vehicle_id, vehicle_name, passengers, luggage,
             customer_name, customer_email, customer_phone, special_requests,
             voucher_code, subtotal, discount_amount, estimated_total, payment_method
-          ) VALUES (?, 'pending', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pay_later_in_person')`
+          ) VALUES (?, 'pending', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pay_later_in_person')`
         )
           .bind(
             referenceCode,
@@ -308,6 +318,10 @@ export default {
             est.breakdown.flat_zone_name,
             body.pickup_address.trim(),
             body.dropoff_address?.trim() || null,
+            toCoord(body.pickup_lat),
+            toCoord(body.pickup_lng),
+            toCoord(body.dropoff_lat),
+            toCoord(body.dropoff_lng),
             body.pricing_mode === 'distance' ? Number(body.distance_miles) : null,
             body.pricing_mode === 'hourly' ? Number(body.duration_hours) : null,
             pickupIso,

@@ -92,6 +92,10 @@ export interface BookingRecord {
   flat_zone_name: string | null;
   pickup_address: string;
   dropoff_address: string | null;
+  pickup_lat: number | null;
+  pickup_lng: number | null;
+  dropoff_lat: number | null;
+  dropoff_lng: number | null;
   distance_miles: number | null;
   duration_hours: number | null;
   pickup_datetime: string;

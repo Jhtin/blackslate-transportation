@@ -10,6 +10,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
@@ -535,15 +537,29 @@
               </select>
             </div>
 
-            <!-- Addresses -->
+            <!-- Addresses (with optional $0 Pin on Map) -->
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div class="space-y-1.5">
-                <label for="pickupAddress" class="block text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-600">Pickup Address / Terminal <span class="text-gold-dark">*</span></label>
+                <div class="flex items-center justify-between gap-2">
+                  <label for="pickupAddress" class="block text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-600">Pickup Address / Terminal <span class="text-gold-dark">*</span></label>
+                  <button type="button" data-open-map="pickup" class="open-map-btn inline-flex items-center gap-1 text-[11px] font-semibold text-gold-dark hover:text-obsidian transition">
+                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+                    <span>Pin on Map</span>
+                  </button>
+                </div>
                 <input type="text" id="pickupAddress" required placeholder="e.g., BNA Airport or 2800 Opryland Dr" class="w-full min-h-[48px] px-4 py-3 rounded-xl bg-alabaster border border-stone-200 text-sm text-obsidian placeholder-slate-400 focus:outline-none focus:bg-white focus:border-gold-dark transition" />
+                <p id="pickupPinBadge" class="hidden text-[11px] text-emerald-700 font-medium"></p>
               </div>
               <div class="space-y-1.5">
-                <label for="dropoffAddress" class="block text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-600">Drop-off Address <span id="dropoffReqStar" class="text-gold-dark">*</span></label>
+                <div class="flex items-center justify-between gap-2">
+                  <label for="dropoffAddress" class="block text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-600">Drop-off Address <span id="dropoffReqStar" class="text-gold-dark">*</span></label>
+                  <button type="button" data-open-map="dropoff" class="open-map-btn inline-flex items-center gap-1 text-[11px] font-semibold text-gold-dark hover:text-obsidian transition">
+                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+                    <span>Pin on Map</span>
+                  </button>
+                </div>
                 <input type="text" id="dropoffAddress" placeholder="e.g., Downtown Nashville or Franklin, TN" class="w-full min-h-[48px] px-4 py-3 rounded-xl bg-alabaster border border-stone-200 text-sm text-obsidian placeholder-slate-400 focus:outline-none focus:bg-white focus:border-gold-dark transition" />
+                <p id="dropoffPinBadge" class="hidden text-[11px] text-emerald-700 font-medium"></p>
               </div>
             </div>
 
@@ -782,6 +798,57 @@
       © 2026 BlackSlate Transportation · Nashville, Tennessee · All rights reserved.
     </div>
   </footer>
+
+  <!-- ===================================================================== -->
+  <!-- INTERACTIVE PIN-ON-MAP MODAL ($0 Leaflet + OpenStreetMap + OSRM)      -->
+  <!-- ===================================================================== -->
+  <div id="mapModal" class="hidden fixed inset-0 z-[60] bg-obsidian/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6">
+    <div class="w-full max-w-3xl bg-obsidian text-white border border-gold/40 rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh]">
+      <div class="px-5 py-4 border-b border-white/10 flex items-center justify-between gap-3">
+        <div>
+          <p class="text-[10px] font-semibold uppercase tracking-[0.22em] text-gold">Exact GPS Dispatch</p>
+          <h3 class="font-serif text-xl sm:text-2xl font-semibold text-white">Pin Your Pickup or Drop-off</h3>
+        </div>
+        <button type="button" id="closeMapModalBtn" aria-label="Close Map" class="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white text-sm transition">✕</button>
+      </div>
+
+      <!-- Pin Mode Switch + Quick Landmarks -->
+      <div class="px-5 py-3 bg-graphite border-b border-white/10 flex flex-wrap items-center justify-between gap-2.5 text-xs">
+        <div class="flex items-center gap-1.5 bg-obsidian p-1 rounded-xl border border-white/10">
+          <button type="button" id="mapTargetPickup" class="px-3 py-1.5 rounded-lg bg-gold text-obsidian font-semibold transition">Set Pickup Pin</button>
+          <button type="button" id="mapTargetDropoff" class="px-3 py-1.5 rounded-lg text-slate-300 hover:text-white font-medium transition">Set Drop-off Pin</button>
+        </div>
+        <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
+          <button type="button" data-jump="36.1263,-86.6774" class="map-jump px-2.5 py-1 rounded-lg bg-obsidian border border-white/15 hover:border-gold/50 text-slate-200">BNA Airport</button>
+          <button type="button" data-jump="36.1627,-86.7816" class="map-jump px-2.5 py-1 rounded-lg bg-obsidian border border-white/15 hover:border-gold/50 text-slate-200">Downtown</button>
+          <button type="button" data-jump="36.2116,-86.6943" class="map-jump px-2.5 py-1 rounded-lg bg-obsidian border border-white/15 hover:border-gold/50 text-slate-200">Gaylord</button>
+          <button type="button" data-jump="35.9251,-86.8689" class="map-jump px-2.5 py-1 rounded-lg bg-obsidian border border-white/15 hover:border-gold/50 text-slate-200">Franklin</button>
+          <button type="button" id="useMyLocationBtn" class="px-2.5 py-1 rounded-lg bg-gold/15 border border-gold/40 text-gold-light hover:bg-gold/25 font-medium">Use My GPS</button>
+        </div>
+      </div>
+
+      <!-- Map Canvas -->
+      <div class="relative flex-1 min-h-[300px] sm:min-h-[380px] bg-slate-900">
+        <div id="leafletMap" class="w-full h-full min-h-[300px] sm:min-h-[380px] z-0"></div>
+        <div id="mapStatusPill" class="pointer-events-none absolute top-3 left-1/2 -translate-x-1/2 z-[400] px-3.5 py-1.5 rounded-full bg-obsidian/90 border border-gold/40 text-[11px] text-gold-light shadow-lg whitespace-nowrap">
+          Tap anywhere on the map to drop your Pickup pin
+        </div>
+      </div>
+
+      <!-- Footer Summary & Confirm -->
+      <div class="px-5 py-4 bg-graphite border-t border-white/10 flex flex-wrap items-center justify-between gap-3">
+        <div id="mapRouteSummary" class="text-xs text-slate-300 space-y-0.5 min-w-0">
+          <p>Tap map to drop pin. Pins attach exact GPS navigation links for your chauffeur.</p>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button type="button" id="clearPinsBtn" class="px-3.5 py-2.5 rounded-xl border border-white/15 hover:border-red-400/50 text-slate-300 hover:text-red-300 text-xs font-medium transition">Clear Pins</button>
+          <button type="button" id="confirmMapPinsBtn" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-gold-light via-gold to-gold-dark text-obsidian font-semibold text-xs uppercase tracking-wider transition shadow-lg">
+            Confirm Pin(s)
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <script src="/app.js"></script>
 </body>

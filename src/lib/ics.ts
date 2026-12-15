@@ -41,7 +41,13 @@ export function generateBookingIcs(booking: BookingRecord, settings: SiteSetting
     `Vehicle: ${booking.vehicle_name}`,
     `Passengers: ${booking.passengers} | Luggage: ${booking.luggage}`,
     `Pickup: ${booking.pickup_address}`,
+    booking.pickup_lat != null && booking.pickup_lng != null
+      ? `Pickup GPS Map: https://maps.google.com/?q=${booking.pickup_lat.toFixed(6)},${booking.pickup_lng.toFixed(6)}`
+      : null,
     booking.dropoff_address ? `Drop-off: ${booking.dropoff_address}` : null,
+    booking.dropoff_lat != null && booking.dropoff_lng != null
+      ? `Drop-off GPS Map: https://maps.google.com/?q=${booking.dropoff_lat.toFixed(6)},${booking.dropoff_lng.toFixed(6)}`
+      : null,
     booking.flat_zone_name ? `Flat Zone: ${booking.flat_zone_name}` : null,
     booking.flight_number ? `Flight #: ${booking.flight_number}` : null,
     booking.airport_pickup_style
