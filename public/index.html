@@ -862,6 +862,15 @@
               </div>
             </div>
 
+            <!-- Live Fleet Availability Status Bar (Zero-PII anonymous busy windows) -->
+            <div id="availabilityPanel" class="hidden rounded-xl border px-3.5 py-2.5 text-xs transition">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div id="availabilityBadge" class="inline-flex items-center gap-2 font-semibold"></div>
+                <span id="availabilityFleetNote" class="text-[11px] text-slate-500"></span>
+              </div>
+              <div id="availabilityDaySlots" class="hidden mt-2 pt-2 border-t border-black/5 flex flex-wrap items-center gap-1.5 text-[11px]"></div>
+            </div>
+
             <!-- Optional Round-Trip Toggle (BNA Airport & Point-to-Point) -->
             <div id="roundTripWrap" class="pt-3 border-t border-stone-100 space-y-3">
               <label class="inline-flex items-center gap-2.5 text-xs font-semibold text-obsidian cursor-pointer">
@@ -872,6 +881,7 @@
                 <div class="space-y-1.5">
                   <label for="returnDatetime" class="block text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-600">Return Pickup Date &amp; Time <span class="text-gold-dark">*</span></label>
                   <input type="datetime-local" id="returnDatetime" class="w-full min-h-[48px] px-3.5 py-3 rounded-xl bg-alabaster border border-stone-200 text-sm text-obsidian focus:outline-none focus:bg-white focus:border-gold-dark transition" />
+                  <p id="returnAvailabilityHint" class="hidden text-[11px] font-medium"></p>
                 </div>
                 <div class="flex items-end pb-2 text-xs text-slate-500">
                   Both outbound &amp; return reservations will be dispatched with separate `.ics` invites.

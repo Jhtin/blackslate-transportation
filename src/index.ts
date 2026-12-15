@@ -1,4 +1,8 @@
 import {
+  checkTimeSlotAvailability,
+  computePublicBusySlots,
+} from './lib/availability';
+import {
   clearSessionCookie,
   createSessionCookie,
   isAuthenticatedAdmin,
@@ -97,6 +101,24 @@ async function getUpcomingBlackouts(db: D1Database): Promise<BlackoutSlot[]> {
   }
 }
 
+async function getUpcomingConfirmedBookings(
+  db: D1Database
+): Promise<Array<Pick<BookingRecord, 'pickup_datetime' | 'pricing_mode' | 'duration_hours' | 'distance_miles'>>> {
+  try {
+    const res = await db
+      .prepare(
+        `SELECT pickup_datetime, pricing_mode, duration_hours, distance_miles
+         FROM bookings
+         WHERE status = 'confirmed' AND pickup_datetime >= datetime('now', '-1 day')
+         ORDER BY pickup_datetime ASC`
+      )
+      .all<Pick<BookingRecord, 'pickup_datetime' | 'pricing_mode' | 'duration_hours' | 'distance_miles'>>();
+    return res.results || [];
+  } catch {
+    return [];
+  }
+}
+
 function csvCell(val: unknown): string {
   const s = String(val ?? '');
   if (/[",\r\n]/.test(s)) {
@@ -174,13 +196,16 @@ export default {
       }
 
       if (pathname === '/api/config' && method === 'GET') {
-        const [settings, pricing, zones, fleet, blackouts] = await Promise.all([
+        const [settings, pricing, zones, fleet, blackouts, confirmedBookings] = await Promise.all([
           getSettings(env.DB),
           getPricing(env.DB),
           getFlatZones(env.DB, true),
           getFleet(env.DB, true),
           getUpcomingBlackouts(env.DB),
+          getUpcomingConfirmedBookings(env.DB),
         ]);
+        const activeFleetCount = Math.max(1, fleet.length);
+        const busySlots = computePublicBusySlots(confirmedBookings, blackouts, activeFleetCount);
         return json({
           settings: sanitizePublicSettings(settings),
           pricing,
@@ -189,17 +214,34 @@ export default {
             ...v,
             amenities: safeParseJsonArray(v.amenities_json),
           })),
+          active_fleet_count: activeFleetCount,
           blackouts: blackouts.map((b) => ({
             id: b.id,
             start_datetime: b.start_datetime,
             end_datetime: b.end_datetime,
             reason: b.reason,
           })),
+          busy_slots: busySlots,
           features: {
             google_maps_enabled: Boolean(env.GOOGLE_MAPS_API_KEY),
             sms_enabled: settings.sms_enabled === 1,
             email_enabled: settings.email_enabled === 1,
           },
+        });
+      }
+
+      if (pathname === '/api/availability' && method === 'GET') {
+        const [fleet, blackouts, confirmedBookings] = await Promise.all([
+          getFleet(env.DB, true),
+          getUpcomingBlackouts(env.DB),
+          getUpcomingConfirmedBookings(env.DB),
+        ]);
+        const activeFleetCount = Math.max(1, fleet.length);
+        const busySlots = computePublicBusySlots(confirmedBookings, blackouts, activeFleetCount);
+        return json({
+          ok: true,
+          active_fleet_count: activeFleetCount,
+          busy_slots: busySlots,
         });
       }
 
@@ -371,22 +413,52 @@ export default {
           return json({ ok: false, error: noticeCheck.error }, 400);
         }
 
-        // Enforce Chauffeur Blackout / Unavailable windows
-        const blackouts = await getUpcomingBlackouts(env.DB);
-        const reqMs = noticeCheck.parsedDate.getTime();
-        const conflict = blackouts.find((slot) => {
-          const sMs = new Date(slot.start_datetime).getTime();
-          const eMs = new Date(slot.end_datetime).getTime();
-          return Number.isFinite(sMs) && Number.isFinite(eMs) && reqMs >= sMs && reqMs <= eMs;
+        // Enforce Fleet-Aware Availability Guard (manual blackouts + confirmed bookings)
+        const [blackouts, confirmedBookings] = await Promise.all([
+          getUpcomingBlackouts(env.DB),
+          getUpcomingConfirmedBookings(env.DB),
+        ]);
+        const activeFleetCount = Math.max(1, fleet.length);
+
+        const outboundAvail = checkTimeSlotAvailability({
+          pickupDate: noticeCheck.parsedDate,
+          pricingMode: body.pricing_mode,
+          durationHours: body.duration_hours,
+          distanceMiles: body.distance_miles,
+          confirmedBookings,
+          blackouts,
+          activeFleetCount,
+          publicPhone: settings.public_phone,
         });
-        if (conflict) {
-          return json(
-            {
-              ok: false,
-              error: `Selected pickup time is unavailable (${conflict.reason}). Please select another time or call ${settings.public_phone}.`,
-            },
-            409
-          );
+        if (!outboundAvail.available) {
+          return json({ ok: false, error: outboundAvail.error }, 409);
+        }
+
+        // Pre-validate Round-Trip return leg availability before inserting outbound
+        if (body.round_trip && body.return_datetime && body.pricing_mode !== 'hourly') {
+          const retDate = new Date(body.return_datetime);
+          if (Number.isNaN(retDate.getTime()) || retDate.getTime() <= noticeCheck.parsedDate.getTime()) {
+            return json({ ok: false, error: 'Return pickup date & time must be after your outbound pickup.' }, 400);
+          }
+          const returnAvail = checkTimeSlotAvailability({
+            pickupDate: retDate,
+            pricingMode: body.pricing_mode,
+            durationHours: body.duration_hours,
+            distanceMiles: body.distance_miles,
+            confirmedBookings,
+            blackouts,
+            activeFleetCount,
+            publicPhone: settings.public_phone,
+          });
+          if (!returnAvail.available) {
+            return json(
+              {
+                ok: false,
+                error: `Return leg conflict: ${returnAvail.error}`,
+              },
+              409
+            );
+          }
         }
 
         const est = calculateEstimate(
@@ -515,21 +587,6 @@ export default {
         if (body.round_trip && body.return_datetime && body.pricing_mode !== 'hourly') {
           const retDate = new Date(body.return_datetime);
           if (!Number.isNaN(retDate.getTime()) && retDate.getTime() > noticeCheck.parsedDate.getTime()) {
-            const retConflict = blackouts.find((slot) => {
-              const sMs = new Date(slot.start_datetime).getTime();
-              const eMs = new Date(slot.end_datetime).getTime();
-              return Number.isFinite(sMs) && Number.isFinite(eMs) && retDate.getTime() >= sMs && retDate.getTime() <= eMs;
-            });
-            if (retConflict) {
-              return json(
-                {
-                  ok: false,
-                  error: `Return pickup time is unavailable (${retConflict.reason}). Outbound ${referenceCode} was saved—please call ${settings.public_phone} to adjust your return leg.`,
-                },
-                409
-              );
-            }
-
             const retRef = generateBookingReference();
             const retIso = retDate.toISOString();
             const retPickup = body.dropoff_address?.trim() || body.pickup_address.trim();

@@ -69,10 +69,139 @@
     }
   }
 
+  function getEstimatedTripDurationMs() {
+    if (state.pricingMode === 'hourly') {
+      const hrs = Math.max(2, Math.min(24, Number($('durationHours')?.value) || 2));
+      return hrs * 60 * 60 * 1000;
+    }
+    if (state.pricingMode === 'flat_zone') {
+      return 90 * 60 * 1000;
+    }
+    const mi = Math.max(1, Number($('distanceMiles')?.value) || 15);
+    const mins = Math.max(60, Math.min(420, Math.round((mi / 35) * 60)));
+    return mins * 60 * 1000;
+  }
+
+  function findBusyConflict(startMs, durMs) {
+    const endMs = startMs + durMs;
+    const slots = state.config?.busy_slots || [];
+    for (const slot of slots) {
+      const s = new Date(slot.start_datetime).getTime();
+      const e = new Date(slot.end_datetime).getTime();
+      if (Number.isFinite(s) && Number.isFinite(e) && startMs < e && endMs > s) {
+        return slot;
+      }
+    }
+    return null;
+  }
+
+  function formatTimeWindow(startIso, endIso) {
+    const s = new Date(startIso);
+    const e = new Date(endIso);
+    if (Number.isNaN(s.getTime()) || Number.isNaN(e.getTime())) return '';
+    const sameDay = s.toDateString() === e.toDateString();
+    const tOpts = { hour: 'numeric', minute: '2-digit' };
+    if (sameDay) {
+      return `${s.toLocaleTimeString([], tOpts)} – ${e.toLocaleTimeString([], tOpts)}`;
+    }
+    const dtOpts = { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' };
+    return `${s.toLocaleString([], dtOpts)} – ${e.toLocaleString([], dtOpts)}`;
+  }
+
+  function renderAvailabilityIndicator() {
+    const panel = $('availabilityPanel');
+    const badge = $('availabilityBadge');
+    const fleetNote = $('availabilityFleetNote');
+    const daySlotsEl = $('availabilityDaySlots');
+    if (!panel || !badge) return;
+
+    const val = $('pickupDatetime')?.value;
+    if (!val) {
+      panel.classList.add('hidden');
+      return;
+    }
+    const chosenDate = new Date(val);
+    const chosenMs = chosenDate.getTime();
+    if (Number.isNaN(chosenMs)) {
+      panel.classList.add('hidden');
+      return;
+    }
+
+    const durMs = getEstimatedTripDurationMs();
+    const conflict = findBusyConflict(chosenMs, durMs);
+    const fleetCount = state.config?.active_fleet_count || 1;
+    const vehicleLabel = fleetCount === 1 ? '2025 Suburban' : `${fleetCount}-Vehicle Fleet`;
+
+    panel.classList.remove('hidden');
+    if (conflict) {
+      panel.className = 'rounded-xl border border-rose-200 bg-rose-50/90 px-3.5 py-2.5 text-xs text-rose-900 transition';
+      const label = conflict.kind === 'blackout' ? 'Unavailable' : 'Already Reserved';
+      badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-rose-500 shrink-0"></span><span>${label}: ${escapeHtml(formatTimeWindow(conflict.start_datetime, conflict.end_datetime))}</span>`;
+      if (fleetNote) fleetNote.textContent = 'Select an open time slot';
+    } else {
+      panel.className = 'rounded-xl border border-emerald-200/80 bg-emerald-50/70 px-3.5 py-2.5 text-xs text-emerald-900 transition';
+      badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span><span>${escapeHtml(vehicleLabel)} available for this time</span>`;
+      if (fleetNote) fleetNote.textContent = 'Live dispatch schedule';
+    }
+
+    // Show any anonymous busy windows on the same calendar day so customers can pick around them
+    const dayStart = new Date(chosenDate.getFullYear(), chosenDate.getMonth(), chosenDate.getDate(), 0, 0, 0, 0).getTime();
+    const dayEnd = dayStart + 24 * 60 * 60 * 1000;
+    const dayBusy = (state.config?.busy_slots || []).filter((slot) => {
+      const s = new Date(slot.start_datetime).getTime();
+      const e = new Date(slot.end_datetime).getTime();
+      return Number.isFinite(s) && Number.isFinite(e) && s < dayEnd && e > dayStart;
+    });
+
+    if (daySlotsEl) {
+      if (dayBusy.length > 0) {
+        const dayStr = chosenDate.toLocaleDateString([], { month: 'short', day: 'numeric' });
+        const pills = dayBusy
+          .map(
+            (slot) =>
+              `<span class="inline-flex items-center px-2 py-0.5 rounded-md bg-white/80 border border-stone-200 text-slate-700 font-medium tabular-nums">${escapeHtml(
+                formatTimeWindow(slot.start_datetime, slot.end_datetime)
+              )}</span>`
+          )
+          .join('');
+        daySlotsEl.innerHTML = `<span class="text-slate-600 font-medium">Booked on ${escapeHtml(dayStr)}:</span>${pills}`;
+        daySlotsEl.classList.remove('hidden');
+      } else {
+        daySlotsEl.classList.add('hidden');
+        daySlotsEl.innerHTML = '';
+      }
+    }
+
+    // Also evaluate return leg if Round-Trip is checked
+    const retHint = $('returnAvailabilityHint');
+    if (retHint && $('roundTripCheck')?.checked && state.pricingMode !== 'hourly') {
+      const retVal = $('returnDatetime')?.value || '';
+      const retMs = retVal ? new Date(retVal).getTime() : Number.NaN;
+      if (Number.isFinite(retMs)) {
+        const retConflict = findBusyConflict(retMs, durMs);
+        if (retConflict) {
+          retHint.textContent = `Return time unavailable (${formatTimeWindow(retConflict.start_datetime, retConflict.end_datetime)}).`;
+          retHint.className = 'text-[11px] font-medium text-rose-700';
+          retHint.classList.remove('hidden');
+        } else {
+          retHint.textContent = '✓ Return time available';
+          retHint.className = 'text-[11px] font-medium text-emerald-700';
+          retHint.classList.remove('hidden');
+        }
+      } else {
+        retHint.classList.add('hidden');
+      }
+    } else if (retHint) {
+      retHint.classList.add('hidden');
+    }
+  }
+
   function checkNoticeGuardrail() {
     const minHours = state.config?.pricing?.min_advance_notice_hours ?? 2;
     const val = $('pickupDatetime').value;
     const warn = $('noticeWarning');
+    renderAvailabilityIndicator();
+
     if (!val) {
       warn.classList.add('hidden');
       return true;
@@ -85,15 +214,14 @@
       return false;
     }
 
-    // Check against chauffeur blackout / unavailable windows
-    const blackouts = state.config?.blackouts || [];
-    const hit = blackouts.find((b) => {
-      const s = new Date(b.start_datetime).getTime();
-      const e = new Date(b.end_datetime).getTime();
-      return chosen >= s && chosen <= e;
-    });
-    if (hit) {
-      warn.textContent = `Selected time is unavailable (${hit.reason}). Please choose another time or call ${state.config?.settings?.public_phone || '(615) 440-6254'}.`;
+    // Check against fleet-aware confirmed bookings + manual blackout windows
+    const conflict = findBusyConflict(chosen, getEstimatedTripDurationMs());
+    if (conflict) {
+      const rangeStr = formatTimeWindow(conflict.start_datetime, conflict.end_datetime);
+      warn.textContent =
+        conflict.kind === 'blackout'
+          ? `Selected time is unavailable (${rangeStr}). Please choose another time or call ${state.config?.settings?.public_phone || '(615) 440-6254'}.`
+          : `Our chauffeur is already reserved during ${rangeStr}. Please choose an open time or call ${state.config?.settings?.public_phone || '(615) 440-6254'}.`;
       warn.classList.remove('hidden');
       return false;
     }
@@ -183,10 +311,10 @@
         $('returnDatetime')?.focus();
         return false;
       }
-      const blackouts = state.config?.blackouts || [];
-      const retHit = blackouts.find((b) => retMs >= new Date(b.start_datetime).getTime() && retMs <= new Date(b.end_datetime).getTime());
+      const retHit = findBusyConflict(retMs, getEstimatedTripDurationMs());
       if (retHit) {
-        err.textContent = `Return pickup time is unavailable (${retHit.reason}). Please choose another return time.`;
+        const rangeStr = formatTimeWindow(retHit.start_datetime, retHit.end_datetime);
+        err.textContent = `Return pickup time conflicts with an existing reservation (${rangeStr}). Please choose another return time.`;
         err.classList.remove('hidden');
         return false;
       }
@@ -560,6 +688,7 @@
     syncModeVisibility();
     syncQuickBarFields();
     applyBnaDirectionAutofill();
+    renderAvailabilityIndicator();
     await refreshEstimate();
   }
 
@@ -814,6 +943,7 @@
       } else {
         await refreshEstimate();
       }
+      renderAvailabilityIndicator();
     });
   });
 
@@ -923,9 +1053,18 @@
     refreshEstimate();
   });
 
-  $('distanceMiles').addEventListener('input', refreshEstimate);
-  $('durationHours').addEventListener('change', refreshEstimate);
+  $('distanceMiles').addEventListener('input', () => {
+    refreshEstimate();
+    renderAvailabilityIndicator();
+  });
+  $('durationHours').addEventListener('change', () => {
+    refreshEstimate();
+    renderAvailabilityIndicator();
+  });
   $('pickupDatetime').addEventListener('change', checkNoticeGuardrail);
+  $('pickupDatetime').addEventListener('input', checkNoticeGuardrail);
+  $('returnDatetime')?.addEventListener('change', renderAvailabilityIndicator);
+  $('returnDatetime')?.addEventListener('input', renderAvailabilityIndicator);
 
   $('roundTripCheck')?.addEventListener('change', (e) => {
     const checked = e.target.checked;
@@ -938,6 +1077,7 @@
       }
     }
     refreshEstimate();
+    renderAvailabilityIndicator();
   });
 
   $('bookForOtherCheck')?.addEventListener('change', (e) => {

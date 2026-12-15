@@ -19,6 +19,7 @@
 | 9 | 2026-12-16 | **One-Click CSV Accounting Export** (`GET /api/admin/bookings/export.csv` button in Admin Bookings toolbar) | Not in Phase 1 scope | **Complimentary Value-Add** (\$0/mo) | `d600d71` |
 | 10 | 2026-12-16 | **Customer Concierge Suite (Round-Trip Booking, Save Chauffeur `.vcf`, Executive Assistant Mode, Share Itinerary, Executive FAQ)** | Single-leg booking form | **Complimentary Value-Add** (\$0/mo) | `46dc418` |
 | 11 | 2026-12-16 | **Daily Operations Polish (Smart BNA Direction Toggle, PWA Home Screen App, `+ New Phone Booking` Modal, `Next Upcoming Pickup` Card)** | Standard web form & admin list | **Complimentary Value-Add** (\$0/mo) | Pending commit |
+| 12 | 2026-12-16 | **Fleet-Aware Automatic Double-Booking Guard & Live Customer Availability Indicator** (`src/lib/availability.ts`, `GET /api/availability`, zero-PII anonymous busy windows + 30-min turnaround buffer + `HTTP 409` enforcement + Step 1 live status bar) | Manual blackout slots only | **Complimentary Value-Add** (\$0/mo) | Pending commit |
 
 ---
 
@@ -71,6 +72,13 @@
   - **Quick `+ New Phone Booking` Modal:** `POST /api/admin/bookings` + modal in `/admin` allowing Kyle to log phone/text bookings (bypassing the 2-hr public guardrail) directly onto his Dispatch Calendar, Charts, and CSV Export with optional rider `.ics`/SMS confirmation.
   - **Next Upcoming Pickup Card:** Highlighted chauffeur quick-action card at the top of Admin Overview (`Call`, `Open GPS`, `Text: En Route`, `Text: Arrived`, `Complete`).
 - **Why it is out of scope:** Mobile chauffeur workflow & booking speed enhancements beyond the \$450 Phase 1 package, delivered at \$0/mo ongoing cost as complimentary value-adds.
+
+### 12. Fleet-Aware Automatic Double-Booking Guard & Live Customer Availability Indicator (`2026-12-16`)
+- **What was built:**
+  - **Fleet-Aware Availability Engine (`src/lib/availability.ts`):** Computes occupied time windows for all `confirmed` bookings (using booked hourly duration, 90-min BNA window, or mileage-based P2P duration) plus a 30-minute chauffeur turnaround buffer, evaluated via sweep-line against the active fleet count (`fleet.length`, scaling automatically as Kyle adds vehicles).
+  - **Backend `HTTP 409` Guard (`POST /api/bookings`) & Anonymous Feed (`GET /api/availability`, `/api/config`):** Exposes zero-PII busy windows (`start_datetime`, `end_datetime`, `kind`) and blocks both outbound and round-trip return conflicts before writing to D1.
+  - **Live Customer Availability Bar (`public/index.html`, `public/app.js`):** Displays real-time green/rose availability status under Pickup Date & Time, lists anonymous booked windows for the chosen date (`Booked on Dec 16: ...`), checks Round-Trip return slots, and blocks Step 1 progression on conflict.
+- **Why it is out of scope:** Automated fleet-capacity scheduling and live customer availability UX were not part of the \$450 Phase 1 package; delivered at \$0/mo ongoing cost as a complimentary value-add.
 
 ---
 
