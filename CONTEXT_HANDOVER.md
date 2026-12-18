@@ -14,6 +14,10 @@
 
 ## 0. Quick-Start on Another Device (Morning Resume)
 
+### Branch & Auto-Deploy Workflow (Cloudflare Workers Builds)
+- **`main` branch = Live Production** (`https://blackslate-transportation.builtbyjstin.workers.dev`) — every push/merge to `main` deploys live automatically once Workers Builds is connected in Cloudflare.
+- **`dev` branch = Safe Preview Sandbox** — switch to `git checkout dev` whenever testing experimental UI/feature changes so real clients never see half-finished edits; merge `dev` → `main` when ready to go live.
+
 ```powershell
 # 1. Clone (first time) or pull latest main
 git clone https://github.com/Jhtin/blackslate-transportation.git
