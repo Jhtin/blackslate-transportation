@@ -17,7 +17,7 @@
     {
       "binding": "DB",
       "database_name": "blackslate-db",
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "0aa0d184-8033-4013-b1e0-7984e280dfb9",
       "migrations_dir": "migrations"
     }
   ],

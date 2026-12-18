@@ -1,6 +1,11 @@
 # BlackSlate Transportation — Context & Turnover Notes
 
-**Last Updated:** December 16, 2026  
+**Last Updated:** December 19, 2026  
+**Live Production URL:** https://blackslate-transportation.builtbyjstin.workers.dev  
+**Live Admin Portal:** https://blackslate-transportation.builtbyjstin.workers.dev/admin  
+**Live Rider Status Lookup:** https://blackslate-transportation.builtbyjstin.workers.dev/track  
+**Live Business Card Refresh:** https://blackslate-transportation.builtbyjstin.workers.dev/business-card  
+**Cloudflare D1 Database:** `blackslate-db` (`0aa0d184-8033-4013-b1e0-7984e280dfb9`, region `ENAM`)  
 **Repository:** https://github.com/Jhtin/blackslate-transportation (`main`)  
 **Local Directory:** `C:\Users\Jtin\.gemini\antigravity\scratch\blackslate-transportation`  
 **Prepared by:** Built by Jstin.
