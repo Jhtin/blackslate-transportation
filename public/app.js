@@ -405,6 +405,8 @@
     return true;
   }
 
+  let publicZonesPage = 1;
+
   function renderFlatZones() {
     const zones = state.config?.flat_zones || [];
     if (!state.flatZoneId && zones.length > 0) {
@@ -422,8 +424,12 @@
     sel.innerHTML = optsHtml;
     if ($('quickBnaZone')) $('quickBnaZone').innerHTML = optsHtml;
 
-    // Clickable route pills in #bna-routes
-    $('ratesZonesTable').innerHTML = zones
+    // Clickable route pills in #bna-routes (auto-paginates cleanly when >5 zones exist)
+    const ui = window.BlackSlateUI;
+    const paged = ui ? ui.paginateItems(zones, publicZonesPage, 5) : { slice: zones, totalItems: zones.length, page: 1 };
+    publicZonesPage = paged.page;
+
+    $('ratesZonesTable').innerHTML = paged.slice
       .map(
         (z) => `
       <button type="button" data-pick-zone="${z.id}" class="pick-zone-pill bs-elev-pill w-full px-5 py-4 rounded-2xl bg-graphite border border-white/10 hover:border-gold/55 flex items-center justify-between gap-3 text-left transition group">
@@ -440,6 +446,18 @@
       </button>`
       )
       .join('');
+
+    ui?.renderPagination($('publicZonesPager'), {
+      totalItems: paged.totalItems,
+      page: paged.page,
+      pageSize: 5,
+      pageSizes: [],
+      hideWhenSinglePage: true,
+      onChange: ({ page }) => {
+        publicZonesPage = page;
+        renderFlatZones();
+      },
+    });
 
     document.querySelectorAll('.pick-zone-pill').forEach((btn) => {
       btn.addEventListener('click', () => {

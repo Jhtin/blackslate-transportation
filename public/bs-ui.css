@@ -23,6 +23,20 @@
 }
 .bs-no-scrollbar::-webkit-scrollbar { display: none; }
 
+/* Reusable Executive Sortable Table Headers & Pagination */
+.bs-sort-th {
+  cursor: pointer;
+  user-select: none;
+  white-space: nowrap;
+  transition: color 0.18s ease;
+}
+.bs-sort-th:hover {
+  color: #E3CC9A;
+}
+.bs-sort-th.is-sorted {
+  color: #E3CC9A;
+}
+
 /* Sculptural Dark-Mode Elevation & Ambient Gold Shadows */
 .bs-elev-card {
   position: relative;

@@ -864,7 +864,7 @@ export default {
                ORDER BY day DESC LIMIT 14`
             ).all(),
             env.DB.prepare(
-              `SELECT * FROM dispatch_logs ORDER BY id DESC LIMIT 20`
+              `SELECT * FROM dispatch_logs ORDER BY id DESC LIMIT 500`
             ).all(),
             env.DB.prepare(
               `SELECT COUNT(*) AS active_vouchers, COALESCE(SUM(uses_count), 0) AS total_redemptions
@@ -937,7 +937,7 @@ export default {
 
         // --- BLACKOUT DATES / UNAVAILABLE SLOTS ---
         if (pathname === '/api/admin/blackouts' && method === 'GET') {
-          const res = await env.DB.prepare('SELECT * FROM blackout_slots ORDER BY start_datetime ASC LIMIT 200').all<BlackoutSlot>();
+          const res = await env.DB.prepare('SELECT * FROM blackout_slots ORDER BY start_datetime ASC LIMIT 500').all<BlackoutSlot>();
           return json({ ok: true, blackouts: res.results || [] });
         }
 
@@ -1058,7 +1058,7 @@ export default {
           }
 
           const where = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
-          const stmt = env.DB.prepare(`SELECT * FROM bookings ${where} ORDER BY created_at DESC LIMIT 200`);
+          const stmt = env.DB.prepare(`SELECT * FROM bookings ${where} ORDER BY created_at DESC LIMIT 1000`);
           const res = await stmt.bind(...params).all<BookingRecord>();
           return json({ ok: true, bookings: res.results || [] });
         }
@@ -1392,7 +1392,7 @@ export default {
         }
 
         if (pathname === '/api/admin/dispatch-logs' && method === 'GET') {
-          const res = await env.DB.prepare('SELECT * FROM dispatch_logs ORDER BY id DESC LIMIT 100').all();
+          const res = await env.DB.prepare('SELECT * FROM dispatch_logs ORDER BY id DESC LIMIT 500').all();
           return json({ ok: true, logs: res.results || [] });
         }
 

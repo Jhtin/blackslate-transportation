@@ -10,6 +10,34 @@
   let calBookingsCache = [];
   let calBlackoutsCache = [];
 
+  // Shared Table Sorting & Pagination State across Admin Portal
+  let recentLogsCache = [];
+  const logsSort = { key: 'created_at', dir: 'desc' };
+  let logsPage = 1;
+  let logsPageSize = 10;
+
+  let bookingsCache = [];
+  let bkViewMode = 'cards'; // 'cards' | 'table'
+  const bkSort = { key: 'created_at', dir: 'desc' };
+  let bkPage = 1;
+  let bkPageSize = 10;
+
+  let calAgendaPage = 1;
+  let blackoutsPage = 1;
+
+  let fleetCache = [];
+  let fleetPage = 1;
+
+  let zonesCache = [];
+  const zonesSort = { key: 'flat_rate', dir: 'asc' };
+  let zonesPage = 1;
+  let zonesPageSize = 10;
+
+  let vouchersCache = [];
+  const vouchersSort = { key: 'code', dir: 'asc' };
+  let vouchersPage = 1;
+  let vouchersPageSize = 10;
+
   function buildQuickSmsHref(phone, message) {
     const digits = String(phone || '').replace(/\D/g, '');
     const normalized = digits.length === 10 ? `+1${digits}` : digits ? `+${digits}` : '';
@@ -294,12 +322,45 @@
       },
     });
 
-    const logs = data.recent_logs || [];
-    $('recentLogsBody').innerHTML = logs.length
-      ? logs
+    recentLogsCache = data.recent_logs || [];
+    renderRecentLogsTable();
+  }
+
+  function renderRecentLogsTable() {
+    const ui = window.BlackSlateUI;
+    const headEl = $('recentLogsHead');
+    const bodyEl = $('recentLogsBody');
+    if (!headEl || !bodyEl) return;
+
+    const cols = [
+      { key: 'created_at', label: 'Time' },
+      { key: 'booking_ref', label: 'Ref' },
+      { key: 'channel', label: 'Channel' },
+      { key: 'recipient', label: 'Recipient' },
+      { key: 'status', label: 'Status' },
+      { key: 'detail', label: 'Detail' },
+    ];
+
+    headEl.innerHTML = `<tr class="border-b border-white/10 text-slate-400 uppercase text-[10px] tracking-wider">${cols
+      .map((c) => ui.sortHeaderHtml({ key: c.key, label: c.label, activeKey: logsSort.key, activeDir: logsSort.dir }))
+      .join('')}</tr>`;
+
+    ui.bindSortHeaders(headEl, logsSort, () => {
+      logsPage = 1;
+      renderRecentLogsTable();
+    });
+
+    const sorted = ui.sortItems(recentLogsCache, logsSort.key, logsSort.dir, {
+      created_at: { get: (r) => r.created_at, type: 'date' },
+    });
+    const paged = ui.paginateItems(sorted, logsPage, logsPageSize);
+    logsPage = paged.page;
+
+    bodyEl.innerHTML = paged.slice.length
+      ? paged.slice
           .map(
             (l) => `
-        <tr>
+        <tr class="hover:bg-white/[0.03] transition">
           <td class="py-2.5 pr-3 whitespace-nowrap text-slate-400 tabular-nums">${esc(l.created_at)}</td>
           <td class="py-2.5 pr-3 font-mono text-gold-light">${esc(l.booking_ref)}</td>
           <td class="py-2.5 pr-3"><span class="px-2 py-0.5 rounded-md text-[10px] font-semibold uppercase ${
@@ -312,6 +373,18 @@
           )
           .join('')
       : '<tr><td colspan="6" class="py-6 text-center text-slate-500">No dispatch activity recorded yet.</td></tr>';
+
+    ui.renderPagination($('recentLogsPager'), {
+      totalItems: paged.totalItems,
+      page: paged.page,
+      pageSize: paged.pageSize,
+      pageSizes: [10, 25, 50],
+      onChange: ({ page, pageSize }) => {
+        logsPage = page;
+        logsPageSize = pageSize;
+        renderRecentLogsTable();
+      },
+    });
   }
 
   function updateStatusPills() {
@@ -332,27 +405,169 @@
     if (q) params.set('q', q);
 
     const data = await api('/api/admin/bookings?' + params.toString());
-    const list = data.bookings || [];
+    bookingsCache = data.bookings || [];
+    renderBookingsView();
+  }
+
+  function syncBookingSortControls() {
+    const sel = $('bookingSortSelect');
+    if (sel && sel.value !== bkSort.key) {
+      sel.value = bkSort.key;
+      window.BlackSlateUI?.syncSelects();
+    }
+    const dirIcon = $('bookingSortDirIcon');
+    if (dirIcon) {
+      dirIcon.innerHTML =
+        bkSort.dir === 'asc'
+          ? '<path d="m3 8 4-4 4 4"/><path d="M7 4v16"/><path d="M11 12h4"/><path d="M11 16h7"/><path d="M11 20h10"/>'
+          : '<path d="m3 16 4 4 4-4"/><path d="M7 20V4"/><path d="M11 4h10"/><path d="M11 8h7"/><path d="M11 12h4"/>';
+    }
+    const cardsBtn = $('bkViewCardsBtn');
+    const tableBtn = $('bkViewTableBtn');
+    if (cardsBtn && tableBtn) {
+      cardsBtn.className = `w-8 h-8 rounded-lg flex items-center justify-center transition ${
+        bkViewMode === 'cards' ? 'bg-gold text-obsidian shadow-sm' : 'text-slate-400 hover:text-white'
+      }`;
+      tableBtn.className = `w-8 h-8 rounded-lg flex items-center justify-center transition ${
+        bkViewMode === 'table' ? 'bg-gold text-obsidian shadow-sm' : 'text-slate-400 hover:text-white'
+      }`;
+    }
+  }
+
+  function renderBookingsView() {
+    const ui = window.BlackSlateUI;
     const container = $('bookingsList');
-    if (!list.length) {
+    const pagerEl = $('bookingsPager');
+    if (!container) return;
+
+    syncBookingSortControls();
+
+    if (!bookingsCache.length) {
       container.innerHTML =
         '<div class="p-10 text-center text-xs text-slate-400 bg-graphite rounded-2xl border border-white/10">No reservations match this filter.</div>';
+      pagerEl?.classList.add('hidden');
       return;
     }
 
-    container.innerHTML = list
-      .map((b) => {
-        const statusColor =
-          b.status === 'confirmed'
-            ? 'bg-emerald-500/15 text-emerald-300 border-emerald-400/40'
-            : b.status === 'completed'
-            ? 'bg-blue-500/15 text-blue-300 border-blue-400/40'
-            : b.status === 'cancelled'
-            ? 'bg-red-500/15 text-red-300 border-red-400/40'
-            : 'bg-amber-500/15 text-amber-300 border-amber-400/40';
+    const sorted = ui.sortItems(bookingsCache, bkSort.key, bkSort.dir, {
+      pickup_datetime: { get: (b) => b.pickup_datetime, type: 'date' },
+      created_at: { get: (b) => b.created_at, type: 'date' },
+      estimated_total: { get: (b) => Number(b.estimated_total || 0), type: 'number' },
+      customer_name: (b) => b.customer_name || '',
+      service_type: (b) => b.service_type || '',
+      status: (b) => b.status || '',
+      reference_code: (b) => b.reference_code || '',
+    });
 
-        return `
-        <div class="p-5 sm:p-6 rounded-2xl bg-graphite border border-white/10 space-y-4">
+    const paged = ui.paginateItems(sorted, bkPage, bkPageSize);
+    bkPage = paged.page;
+
+    const statusBadgeCls = (st) =>
+      st === 'confirmed'
+        ? 'bg-emerald-500/15 text-emerald-300 border-emerald-400/40'
+        : st === 'completed'
+        ? 'bg-blue-500/15 text-blue-300 border-blue-400/40'
+        : st === 'cancelled'
+        ? 'bg-red-500/15 text-red-300 border-red-400/40'
+        : 'bg-amber-500/15 text-amber-300 border-amber-400/40';
+
+    if (bkViewMode === 'table') {
+      const cols = [
+        { key: 'reference_code', label: 'Ref' },
+        { key: 'pickup_datetime', label: 'Pickup Date' },
+        { key: 'customer_name', label: 'Passenger' },
+        { key: 'service_type', label: 'Service & Route' },
+        { key: 'status', label: 'Status' },
+        { key: 'estimated_total', label: 'Total', align: 'right' },
+      ];
+      container.innerHTML = `
+        <div class="bs-elev-card p-5 rounded-2xl bg-graphite border border-white/10 overflow-x-auto bs-dark-scroll">
+          <table id="bookingsAdminTable" class="w-full text-left text-xs border-collapse">
+            <thead>
+              <tr class="border-b border-white/10 text-slate-400 uppercase text-[10px] tracking-wider">
+                ${cols
+                  .map((c) =>
+                    ui.sortHeaderHtml({
+                      key: c.key,
+                      label: c.label,
+                      activeKey: bkSort.key,
+                      activeDir: bkSort.dir,
+                      align: c.align || 'left',
+                    })
+                  )
+                  .join('')}
+                <th class="py-2.5 pl-3 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-white/10 text-slate-300">
+              ${paged.slice
+                .map(
+                  (b) => `
+                <tr class="hover:bg-white/[0.03] transition">
+                  <td class="py-3 pr-3 font-mono font-bold text-gold-light whitespace-nowrap">${esc(b.reference_code)}</td>
+                  <td class="py-3 pr-3 whitespace-nowrap tabular-nums text-white">${esc(
+                    new Date(b.pickup_datetime).toLocaleString([], {
+                      month: 'short',
+                      day: 'numeric',
+                      year: 'numeric',
+                      hour: 'numeric',
+                      minute: '2-digit',
+                    })
+                  )}</td>
+                  <td class="py-3 pr-3">
+                    <p class="font-semibold text-white">${esc(b.customer_name)}</p>
+                    <p class="text-[11px] text-slate-400 tabular-nums">${esc(b.customer_phone)}</p>
+                  </td>
+                  <td class="py-3 pr-3 max-w-[240px]">
+                    <p class="text-[11px] uppercase tracking-wider text-gold-light/90">${esc(b.service_type.replace(/_/g, ' '))}</p>
+                    <p class="truncate text-slate-300">${esc(b.pickup_address)}${b.dropoff_address ? ' → ' + esc(b.dropoff_address) : ''}</p>
+                  </td>
+                  <td class="py-3 pr-3 whitespace-nowrap">
+                    <span class="px-2.5 py-0.5 rounded-full border text-[10px] uppercase tracking-wider font-semibold ${statusBadgeCls(
+                      b.status
+                    )}">${esc(b.status)}</span>
+                  </td>
+                  <td class="py-3 pr-3 text-right font-serif text-base font-semibold text-white tabular-nums whitespace-nowrap">${money(
+                    b.estimated_total
+                  )}</td>
+                  <td class="py-3 pl-3 text-right whitespace-nowrap">
+                    <div class="inline-flex items-center gap-1.5">
+                      ${
+                        b.status === 'pending'
+                          ? `<button data-id="${b.id}" data-status="confirmed" class="status-action px-2.5 py-1 rounded-lg bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 font-semibold">Confirm</button>`
+                          : ''
+                      }
+                      ${
+                        b.status === 'confirmed'
+                          ? `<button data-id="${b.id}" data-status="completed" class="status-action px-2.5 py-1 rounded-lg bg-blue-500/20 border border-blue-400/40 text-blue-300 font-semibold">Complete</button>`
+                          : ''
+                      }
+                      ${
+                        b.status !== 'cancelled' && b.status !== 'completed'
+                          ? `<button data-id="${b.id}" data-status="cancelled" class="status-action px-2 py-1 rounded-lg bg-red-500/15 border border-red-400/35 text-red-300">Cancel</button>`
+                          : ''
+                      }
+                      <a href="/api/bookings/${encodeURIComponent(b.reference_code)}/receipt" target="_blank" class="px-2 py-1 rounded-lg bg-obsidian border border-white/15 text-slate-200 hover:border-gold/50">PDF</a>
+                      <a href="/api/bookings/${encodeURIComponent(b.reference_code)}/ics" class="px-2 py-1 rounded-lg bg-obsidian border border-gold/40 text-gold-light">.ics</a>
+                    </div>
+                  </td>
+                </tr>`
+                )
+                .join('')}
+            </tbody>
+          </table>
+        </div>`;
+
+      ui.bindSortHeaders(container, bkSort, () => {
+        bkPage = 1;
+        renderBookingsView();
+      });
+    } else {
+      container.innerHTML = paged.slice
+        .map((b) => {
+          const statusColor = statusBadgeCls(b.status);
+          return `
+        <div class="bs-elev-card p-5 sm:p-6 rounded-2xl bg-graphite border border-white/10 space-y-4">
           <div class="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-3.5">
             <div class="flex flex-wrap items-center gap-2.5">
               <span class="font-mono text-sm font-bold text-gold-light">${esc(b.reference_code)}</span>
@@ -401,7 +616,6 @@
             </div>
           </div>
 
-          <!-- Inline Notes + Actions + One-Tap Chauffeur Quick-Text -->
           <div class="pt-3.5 border-t border-white/10 space-y-3">
             <div class="flex flex-wrap items-center gap-2 text-xs">
               <button data-id="${b.id}" data-status="confirmed" class="status-action px-3.5 py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-300 font-semibold transition">Confirm Ride</button>
@@ -417,8 +631,9 @@
             </div>
           </div>
         </div>`;
-      })
-      .join('');
+        })
+        .join('');
+    }
 
     container.querySelectorAll('.status-action').forEach((btn) => {
       btn.addEventListener('click', async () => {
@@ -446,6 +661,18 @@
         toast('Chauffeur note saved');
       });
     });
+
+    ui.renderPagination(pagerEl, {
+      totalItems: paged.totalItems,
+      page: paged.page,
+      pageSize: paged.pageSize,
+      pageSizes: [10, 25, 50],
+      onChange: ({ page, pageSize }) => {
+        bkPage = page;
+        bkPageSize = pageSize;
+        renderBookingsView();
+      },
+    });
   }
 
   async function loadCalendar() {
@@ -461,12 +688,17 @@
 
   function renderBlackoutsList() {
     const el = $('blackoutsList');
+    const pagerEl = $('blackoutsPager');
     if (!el) return;
     if (!calBlackoutsCache.length) {
       el.innerHTML = '<p class="text-[11px] text-slate-500">No unavailable windows blocked.</p>';
+      pagerEl?.classList.add('hidden');
       return;
     }
-    el.innerHTML = calBlackoutsCache
+    const paged = window.BlackSlateUI.paginateItems(calBlackoutsCache, blackoutsPage, 5);
+    blackoutsPage = paged.page;
+
+    el.innerHTML = paged.slice
       .map(
         (slot) => `
       <div class="p-2.5 rounded-xl bg-obsidian border border-red-400/25 flex items-center justify-between gap-2 text-[11px]">
@@ -485,6 +717,18 @@
         toast('Blackout removed');
         loadCalendar();
       });
+    });
+
+    window.BlackSlateUI.renderPagination(pagerEl, {
+      totalItems: paged.totalItems,
+      page: paged.page,
+      pageSize: 5,
+      pageSizes: [],
+      hideWhenSinglePage: true,
+      onChange: ({ page }) => {
+        blackoutsPage = page;
+        renderBlackoutsList();
+      },
     });
   }
 
@@ -576,11 +820,12 @@
     document.querySelectorAll('.cal-day-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
         calSelectedDateKey = btn.dataset.calDate;
+        calAgendaPage = 1;
         renderCalendar();
       });
     });
 
-    // Render Selected Day Agenda
+    // Render Selected Day Agenda (Paginated)
     const [sy, sm, sd] = calSelectedDateKey.split('-').map(Number);
     const selDate = new Date(sy, sm - 1, sd);
     const dayItems = byDate[calSelectedDateKey] || [];
@@ -596,10 +841,14 @@
     if (!dayItems.length) {
       $('calDayAgenda').innerHTML =
         '<div class="p-6 text-center rounded-xl bg-obsidian/70 border border-white/10 text-xs text-slate-400">No pickups scheduled for this date.</div>';
+      $('calAgendaPager')?.classList.add('hidden');
       return;
     }
 
-    $('calDayAgenda').innerHTML = dayItems
+    const pagedAgenda = window.BlackSlateUI.paginateItems(dayItems, calAgendaPage, 5);
+    calAgendaPage = pagedAgenda.page;
+
+    $('calDayAgenda').innerHTML = pagedAgenda.slice
       .map((b) => {
         const t = new Date(b.pickup_datetime).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
         const badge =
@@ -656,12 +905,31 @@
         loadOverview();
       });
     });
+
+    window.BlackSlateUI.renderPagination($('calAgendaPager'), {
+      totalItems: pagedAgenda.totalItems,
+      page: pagedAgenda.page,
+      pageSize: 5,
+      pageSizes: [],
+      hideWhenSinglePage: true,
+      onChange: ({ page }) => {
+        calAgendaPage = page;
+        renderCalendar();
+      },
+    });
   }
 
   async function loadFleet() {
     const data = await api('/api/admin/fleet');
-    const fleet = data.fleet || [];
-    $('fleetAdminList').innerHTML = fleet
+    fleetCache = data.fleet || [];
+    renderFleetList();
+  }
+
+  function renderFleetList() {
+    const paged = window.BlackSlateUI.paginateItems(fleetCache, fleetPage, 5);
+    fleetPage = paged.page;
+
+    $('fleetAdminList').innerHTML = paged.slice
       .map(
         (v) => `
       <form data-fleet-id="${v.id}" class="fleet-edit-form p-6 rounded-2xl bg-graphite border border-white/10 grid grid-cols-1 lg:grid-cols-12 gap-6 text-xs">
@@ -718,7 +986,7 @@
       form.addEventListener('submit', async (e) => {
         e.preventDefault();
         const fd = new FormData(form);
-        const orig = fleet.find((x) => x.id === Number(form.dataset.fleetId));
+        const orig = fleetCache.find((x) => x.id === Number(form.dataset.fleetId));
         await api(`/api/admin/fleet/${form.dataset.fleetId}`, {
           method: 'PUT',
           body: JSON.stringify({
@@ -738,6 +1006,18 @@
         loadFleet();
       });
     });
+
+    window.BlackSlateUI.renderPagination($('fleetPager'), {
+      totalItems: paged.totalItems,
+      page: paged.page,
+      pageSize: 5,
+      pageSizes: [],
+      hideWhenSinglePage: true,
+      onChange: ({ page }) => {
+        fleetPage = page;
+        renderFleetList();
+      },
+    });
   }
 
   async function loadRatesAndZones() {
@@ -750,30 +1030,90 @@
     $('cfgHourlyMin').value = p.hourly_min_hours;
     $('cfgNotice').value = p.min_advance_notice_hours;
 
-    const zones = zRes.zones || [];
-    $('zonesAdminList').innerHTML = zones
-      .map(
-        (z) => `
-      <div class="p-3.5 rounded-xl bg-obsidian border border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs">
-        <div class="min-w-0 flex-1">
-          <p class="font-semibold text-white truncate">${esc(z.name)}</p>
-          <p class="text-slate-400 truncate">${esc(z.origin_label)} · ${esc(z.direction)}</p>
-        </div>
-        <div class="flex items-center gap-2 shrink-0">
-          <span class="text-slate-500">$</span>
-          <input type="number" step="1" value="${z.flat_rate}" data-zone-rate="${z.id}" class="w-24 px-2.5 py-1.5 rounded-lg bg-graphite border border-white/15 text-white text-right font-semibold tabular-nums" />
-          <button data-save-zone="${z.id}" class="px-3.5 py-1.5 rounded-lg bg-gold text-obsidian font-semibold">Save</button>
-          <button data-del-zone="${z.id}" class="px-2.5 py-1.5 rounded-lg bg-red-500/15 text-red-300 border border-red-400/30">Delete</button>
-        </div>
-      </div>`
-      )
-      .join('');
+    zonesCache = zRes.zones || [];
+    renderZonesTable();
+  }
 
-    document.querySelectorAll('[data-save-zone]').forEach((btn) => {
+  function renderZonesTable() {
+    const ui = window.BlackSlateUI;
+    const container = $('zonesAdminList');
+    const pagerEl = $('zonesPager');
+    if (!container) return;
+
+    if (!zonesCache.length) {
+      container.innerHTML = '<p class="text-xs text-slate-500">No flat airport zones configured.</p>';
+      pagerEl?.classList.add('hidden');
+      return;
+    }
+
+    const sorted = ui.sortItems(zonesCache, zonesSort.key, zonesSort.dir, {
+      name: (z) => z.name || '',
+      origin_label: (z) => `${z.origin_label || ''} ${z.direction || ''}`,
+      flat_rate: { get: (z) => Number(z.flat_rate || 0), type: 'number' },
+    });
+
+    const paged = ui.paginateItems(sorted, zonesPage, zonesPageSize);
+    zonesPage = paged.page;
+
+    const cols = [
+      { key: 'name', label: 'Zone' },
+      { key: 'origin_label', label: 'Origin · Direction' },
+      { key: 'flat_rate', label: 'Flat Rate ($)', align: 'right' },
+    ];
+
+    container.innerHTML = `
+      <table id="zonesAdminTable" class="w-full text-left text-xs border-collapse">
+        <thead>
+          <tr class="border-b border-white/10 text-slate-400 uppercase text-[10px] tracking-wider">
+            ${cols
+              .map((c) =>
+                ui.sortHeaderHtml({
+                  key: c.key,
+                  label: c.label,
+                  activeKey: zonesSort.key,
+                  activeDir: zonesSort.dir,
+                  align: c.align || 'left',
+                })
+              )
+              .join('')}
+            <th class="py-2.5 pl-3 text-right">Actions</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-white/10 text-slate-300">
+          ${paged.slice
+            .map(
+              (z) => `
+            <tr class="hover:bg-white/[0.03] transition">
+              <td class="py-3 pr-3 font-semibold text-white whitespace-nowrap">${esc(z.name)}</td>
+              <td class="py-3 pr-3 text-slate-400">${esc(z.origin_label)} · ${esc(z.direction)}</td>
+              <td class="py-3 pr-3 text-right whitespace-nowrap">
+                <div class="inline-flex items-center gap-1.5 justify-end">
+                  <span class="text-slate-500">$</span>
+                  <input type="number" step="1" value="${z.flat_rate}" data-zone-rate="${z.id}" class="w-20 px-2.5 py-1.5 rounded-lg bg-obsidian border border-white/15 text-white text-right font-semibold tabular-nums" />
+                </div>
+              </td>
+              <td class="py-3 pl-3 text-right whitespace-nowrap">
+                <div class="inline-flex items-center gap-1.5">
+                  <button data-save-zone="${z.id}" class="px-3 py-1.5 rounded-lg bg-gold text-obsidian font-semibold">Save</button>
+                  <button data-del-zone="${z.id}" class="px-2.5 py-1.5 rounded-lg bg-red-500/15 text-red-300 border border-red-400/30">Delete</button>
+                </div>
+              </td>
+            </tr>`
+            )
+            .join('')}
+        </tbody>
+      </table>`;
+
+    ui.bindSortHeaders(container, zonesSort, () => {
+      zonesPage = 1;
+      renderZonesTable();
+    });
+
+    container.querySelectorAll('[data-save-zone]').forEach((btn) => {
       btn.addEventListener('click', async () => {
         const id = Number(btn.dataset.saveZone);
-        const z = zones.find((x) => x.id === id);
-        const rate = Number(document.querySelector(`[data-zone-rate="${id}"]`).value);
+        const z = zonesCache.find((x) => x.id === id);
+        const rate = Number(container.querySelector(`[data-zone-rate="${id}"]`).value);
         await api(`/api/admin/zones/${id}`, {
           method: 'PUT',
           body: JSON.stringify({ ...z, flat_rate: rate }),
@@ -783,7 +1123,7 @@
       });
     });
 
-    document.querySelectorAll('[data-del-zone]').forEach((btn) => {
+    container.querySelectorAll('[data-del-zone]').forEach((btn) => {
       btn.addEventListener('click', async () => {
         if (!confirm('Delete this flat zone?')) return;
         await api(`/api/admin/zones/${btn.dataset.delZone}`, { method: 'DELETE' });
@@ -791,34 +1131,108 @@
         loadRatesAndZones();
       });
     });
+
+    ui.renderPagination(pagerEl, {
+      totalItems: paged.totalItems,
+      page: paged.page,
+      pageSize: paged.pageSize,
+      pageSizes: [10, 25],
+      onChange: ({ page, pageSize }) => {
+        zonesPage = page;
+        zonesPageSize = pageSize;
+        renderZonesTable();
+      },
+    });
   }
 
   async function loadVouchers() {
     const data = await api('/api/admin/vouchers');
-    const list = data.vouchers || [];
-    $('vouchersAdminList').innerHTML = list.length
-      ? list
-          .map(
-            (v) => `
-        <div class="p-4 rounded-xl bg-obsidian border border-white/10 flex flex-wrap items-center justify-between gap-2 text-xs">
-          <div>
-            <p class="font-mono font-bold text-gold-light">${esc(v.code)} <span class="font-sans font-normal text-slate-300">(${
-              v.discount_type === 'percent' ? v.discount_value + '% off' : money(v.discount_value) + ' off'
-            })</span></p>
-            <p class="text-slate-400 mt-0.5">${esc(v.description || 'Promo code')} · Min ${money(v.min_fare)} · Used ${v.uses_count}${v.max_uses ? '/' + v.max_uses : ''}</p>
-          </div>
-          <div class="flex items-center gap-2">
-            <button data-toggle-v="${v.id}" data-active="${v.active}" class="px-3 py-1.5 rounded-lg border ${
-              v.active ? 'border-emerald-400/40 text-emerald-300 bg-emerald-500/10' : 'border-white/15 text-slate-400'
-            }">${v.active ? 'Active' : 'Paused'}</button>
-            <button data-del-v="${v.id}" class="px-2.5 py-1.5 rounded-lg bg-red-500/15 text-red-300 border border-red-400/30">Delete</button>
-          </div>
-        </div>`
-          )
-          .join('')
-      : '<p class="text-xs text-slate-500">No vouchers created yet.</p>';
+    vouchersCache = data.vouchers || [];
+    renderVouchersTable();
+  }
 
-    document.querySelectorAll('[data-toggle-v]').forEach((btn) => {
+  function renderVouchersTable() {
+    const ui = window.BlackSlateUI;
+    const container = $('vouchersAdminList');
+    const pagerEl = $('vouchersPager');
+    if (!container) return;
+
+    if (!vouchersCache.length) {
+      container.innerHTML = '<p class="text-xs text-slate-500">No vouchers created yet.</p>';
+      pagerEl?.classList.add('hidden');
+      return;
+    }
+
+    const sorted = ui.sortItems(vouchersCache, vouchersSort.key, vouchersSort.dir, {
+      code: (v) => v.code || '',
+      discount_value: { get: (v) => Number(v.discount_value || 0), type: 'number' },
+      min_fare: { get: (v) => Number(v.min_fare || 0), type: 'number' },
+      uses_count: { get: (v) => Number(v.uses_count || 0), type: 'number' },
+      active: { get: (v) => Number(v.active || 0), type: 'number' },
+    });
+
+    const paged = ui.paginateItems(sorted, vouchersPage, vouchersPageSize);
+    vouchersPage = paged.page;
+
+    const cols = [
+      { key: 'code', label: 'Code' },
+      { key: 'discount_value', label: 'Discount' },
+      { key: 'min_fare', label: 'Min Fare' },
+      { key: 'uses_count', label: 'Uses' },
+      { key: 'active', label: 'Status' },
+    ];
+
+    container.innerHTML = `
+      <table id="vouchersAdminTable" class="w-full text-left text-xs border-collapse">
+        <thead>
+          <tr class="border-b border-white/10 text-slate-400 uppercase text-[10px] tracking-wider">
+            ${cols
+              .map((c) =>
+                ui.sortHeaderHtml({
+                  key: c.key,
+                  label: c.label,
+                  activeKey: vouchersSort.key,
+                  activeDir: vouchersSort.dir,
+                })
+              )
+              .join('')}
+            <th class="py-2.5 pl-3 text-right">Actions</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-white/10 text-slate-300">
+          ${paged.slice
+            .map(
+              (v) => `
+            <tr class="hover:bg-white/[0.03] transition">
+              <td class="py-3 pr-3">
+                <p class="font-mono font-bold text-gold-light">${esc(v.code)}</p>
+                <p class="text-[11px] text-slate-400 truncate max-w-[180px]">${esc(v.description || 'Promo code')}</p>
+              </td>
+              <td class="py-3 pr-3 whitespace-nowrap text-white font-medium tabular-nums">${
+                v.discount_type === 'percent' ? v.discount_value + '% off' : money(v.discount_value) + ' off'
+              }</td>
+              <td class="py-3 pr-3 whitespace-nowrap tabular-nums text-slate-300">${money(v.min_fare)}</td>
+              <td class="py-3 pr-3 whitespace-nowrap tabular-nums text-slate-300">${v.uses_count}${v.max_uses ? '/' + v.max_uses : ''}</td>
+              <td class="py-3 pr-3 whitespace-nowrap">
+                <button data-toggle-v="${v.id}" data-active="${v.active}" class="px-2.5 py-1 rounded-lg border text-[11px] font-medium ${
+                  v.active ? 'border-emerald-400/40 text-emerald-300 bg-emerald-500/10' : 'border-white/15 text-slate-400'
+                }">${v.active ? 'Active' : 'Paused'}</button>
+              </td>
+              <td class="py-3 pl-3 text-right whitespace-nowrap">
+                <button data-del-v="${v.id}" class="px-2.5 py-1 rounded-lg bg-red-500/15 text-red-300 border border-red-400/30">Delete</button>
+              </td>
+            </tr>`
+            )
+            .join('')}
+        </tbody>
+      </table>`;
+
+    ui.bindSortHeaders(container, vouchersSort, () => {
+      vouchersPage = 1;
+      renderVouchersTable();
+    });
+
+    container.querySelectorAll('[data-toggle-v]').forEach((btn) => {
       btn.addEventListener('click', async () => {
         await api(`/api/admin/vouchers/${btn.dataset.toggleV}`, {
           method: 'PUT',
@@ -829,13 +1243,25 @@
       });
     });
 
-    document.querySelectorAll('[data-del-v]').forEach((btn) => {
+    container.querySelectorAll('[data-del-v]').forEach((btn) => {
       btn.addEventListener('click', async () => {
         if (!confirm('Delete this promo code?')) return;
         await api(`/api/admin/vouchers/${btn.dataset.delV}`, { method: 'DELETE' });
         toast('Voucher deleted');
         loadVouchers();
       });
+    });
+
+    ui.renderPagination(pagerEl, {
+      totalItems: paged.totalItems,
+      page: paged.page,
+      pageSize: paged.pageSize,
+      pageSizes: [10, 25],
+      onChange: ({ page, pageSize }) => {
+        vouchersPage = page;
+        vouchersPageSize = pageSize;
+        renderVouchersTable();
+      },
     });
   }
 
@@ -897,6 +1323,7 @@
   document.querySelectorAll('.status-pill').forEach((btn) => {
     btn.addEventListener('click', () => {
       activeStatusFilter = btn.dataset.status;
+      bkPage = 1;
       updateStatusPills();
       loadBookings();
     });
@@ -904,7 +1331,32 @@
 
   $('bookingSearch')?.addEventListener('input', () => {
     clearTimeout($('bookingSearch')._t);
-    $('bookingSearch')._t = setTimeout(loadBookings, 220);
+    $('bookingSearch')._t = setTimeout(() => {
+      bkPage = 1;
+      loadBookings();
+    }, 220);
+  });
+
+  $('bookingSortSelect')?.addEventListener('change', (e) => {
+    bkSort.key = e.target.value;
+    bkPage = 1;
+    renderBookingsView();
+  });
+
+  $('bookingSortDirBtn')?.addEventListener('click', () => {
+    bkSort.dir = bkSort.dir === 'asc' ? 'desc' : 'asc';
+    bkPage = 1;
+    renderBookingsView();
+  });
+
+  $('bkViewCardsBtn')?.addEventListener('click', () => {
+    bkViewMode = 'cards';
+    renderBookingsView();
+  });
+
+  $('bkViewTableBtn')?.addEventListener('click', () => {
+    bkViewMode = 'table';
+    renderBookingsView();
   });
 
   $('calPrevBtn')?.addEventListener('click', () => {

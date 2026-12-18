@@ -193,11 +193,194 @@
     requestAnimationFrame(tick);
   }
 
+  // =========================================================================
+  // REUSABLE EXECUTIVE TABLE SORTER & PAGINATION ENGINE
+  // =========================================================================
+  function sortItems(items, sortKey, sortDir, accessors = {}) {
+    const arr = Array.isArray(items) ? [...items] : [];
+    if (!sortKey) return arr;
+    const dir = sortDir === 'desc' ? -1 : 1;
+    const spec = accessors[sortKey];
+    const getter = typeof spec === 'function' ? spec : spec?.get || ((row) => row?.[sortKey]);
+    const type = (typeof spec === 'object' && spec?.type) || 'auto';
+
+    return arr.sort((a, b) => {
+      const va = getter(a);
+      const vb = getter(b);
+      if (va == null && vb == null) return 0;
+      if (va == null) return 1;
+      if (vb == null) return -1;
+
+      if (type === 'number' || (type === 'auto' && typeof va === 'number' && typeof vb === 'number')) {
+        return (Number(va) - Number(vb)) * dir;
+      }
+      if (type === 'date') {
+        const ta = new Date(va).getTime() || 0;
+        const tb = new Date(vb).getTime() || 0;
+        return (ta - tb) * dir;
+      }
+      return String(va).localeCompare(String(vb), undefined, { numeric: true, sensitivity: 'base' }) * dir;
+    });
+  }
+
+  function sortHeaderHtml({ key, label, activeKey, activeDir, align = 'left', className = '' }) {
+    const isActive = activeKey === key;
+    const icon = isActive
+      ? activeDir === 'asc'
+        ? '<svg class="w-3 h-3 text-gold-light shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m18 15-6-6-6 6"/></svg>'
+        : '<svg class="w-3 h-3 text-gold-light shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>'
+      : '<svg class="w-3 h-3 text-slate-600 group-hover:text-gold/70 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg>';
+    const alignCls = align === 'right' ? 'text-right justify-end' : 'text-left justify-start';
+    return `<th data-bs-sort="${escHtml(key)}" aria-sort="${isActive ? (activeDir === 'asc' ? 'ascending' : 'descending') : 'none'}" class="bs-sort-th group py-2.5 pr-3 ${isActive ? 'is-sorted' : ''} ${align === 'right' ? 'text-right' : ''} ${className}">
+      <span class="inline-flex items-center gap-1 ${alignCls}">${escHtml(label)}${icon}</span>
+    </th>`;
+  }
+
+  function bindSortHeaders(rootEl, stateObj, onChange) {
+    if (!rootEl || !stateObj) return;
+    rootEl.querySelectorAll('[data-bs-sort]').forEach((th) => {
+      th.addEventListener('click', () => {
+        const key = th.dataset.bsSort;
+        if (stateObj.key === key) {
+          stateObj.dir = stateObj.dir === 'asc' ? 'desc' : 'asc';
+        } else {
+          stateObj.key = key;
+          stateObj.dir = th.dataset.bsDefaultDir || 'asc';
+        }
+        onChange(stateObj);
+      });
+    });
+  }
+
+  function paginateItems(items, page = 1, pageSize = 10) {
+    const totalItems = Array.isArray(items) ? items.length : 0;
+    const size = Math.max(1, Number(pageSize) || 10);
+    const totalPages = Math.max(1, Math.ceil(totalItems / size));
+    const currentPage = Math.min(totalPages, Math.max(1, Number(page) || 1));
+    const startIdx = (currentPage - 1) * size;
+    const endIdx = Math.min(totalItems, startIdx + size);
+    return {
+      slice: (items || []).slice(startIdx, endIdx),
+      totalItems,
+      totalPages,
+      page: currentPage,
+      pageSize: size,
+      startItem: totalItems === 0 ? 0 : startIdx + 1,
+      endItem: endIdx,
+    };
+  }
+
+  function renderPagination(containerEl, opts = {}) {
+    if (!containerEl) return;
+    const {
+      totalItems = 0,
+      page = 1,
+      pageSize = 10,
+      pageSizes = [10, 25, 50],
+      hideWhenSinglePage = false,
+      onChange,
+    } = opts;
+
+    const size = Math.max(1, Number(pageSize) || 10);
+    const totalPages = Math.max(1, Math.ceil(totalItems / size));
+    const cur = Math.min(totalPages, Math.max(1, Number(page) || 1));
+
+    if (totalItems === 0 || (hideWhenSinglePage && totalPages <= 1)) {
+      containerEl.innerHTML = '';
+      containerEl.classList.add('hidden');
+      return;
+    }
+
+    containerEl.classList.remove('hidden');
+    const startItem = (cur - 1) * size + 1;
+    const endItem = Math.min(totalItems, cur * size);
+
+    // Build compact page button list with ellipsis
+    const pages = [];
+    if (totalPages <= 7) {
+      for (let i = 1; i <= totalPages; i++) pages.push(i);
+    } else {
+      pages.push(1);
+      if (cur > 3) pages.push('…');
+      for (let i = Math.max(2, cur - 1); i <= Math.min(totalPages - 1, cur + 1); i++) {
+        pages.push(i);
+      }
+      if (cur < totalPages - 2) pages.push('…');
+      pages.push(totalPages);
+    }
+
+    const pageBtns = pages
+      .map((p) => {
+        if (p === '…') return '<span class="px-1 text-slate-600">…</span>';
+        const active = p === cur;
+        return `<button type="button" data-bs-page="${p}" class="min-w-[28px] h-7 px-2 rounded-lg text-[11px] font-semibold tabular-nums transition ${
+          active
+            ? 'bg-gold text-obsidian shadow-sm'
+            : 'bg-obsidian border border-white/10 text-slate-300 hover:border-gold/50 hover:text-white'
+        }">${p}</button>`;
+      })
+      .join('');
+
+    const sizeSelector =
+      Array.isArray(pageSizes) && pageSizes.length > 1
+        ? `<div class="inline-flex items-center gap-1 ml-1">
+            ${pageSizes
+              .map(
+                (sz) =>
+                  `<button type="button" data-bs-size="${sz}" class="h-7 px-2 rounded-lg text-[10px] font-semibold tabular-nums transition ${
+                    sz === size
+                      ? 'bg-gold/15 border border-gold/45 text-gold-light'
+                      : 'bg-obsidian border border-white/10 text-slate-400 hover:text-white'
+                  }">${sz}/pg</button>`
+              )
+              .join('')}
+          </div>`
+        : '';
+
+    containerEl.className =
+      'flex flex-wrap items-center justify-between gap-2.5 pt-3.5 mt-3 border-t border-white/10 text-[11px] text-slate-400';
+    containerEl.innerHTML = `
+      <span class="tabular-nums">Showing <strong class="text-slate-200">${startItem}–${endItem}</strong> of <strong class="text-slate-200">${totalItems}</strong></span>
+      <div class="flex flex-wrap items-center gap-1.5">
+        <button type="button" data-bs-page="${cur - 1}" ${cur <= 1 ? 'disabled' : ''} title="Previous Page" aria-label="Previous Page" class="w-7 h-7 rounded-lg bg-obsidian border border-white/10 text-slate-300 hover:border-gold/50 hover:text-white disabled:opacity-35 disabled:cursor-not-allowed flex items-center justify-center transition">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+        </button>
+        ${pageBtns}
+        <button type="button" data-bs-page="${cur + 1}" ${cur >= totalPages ? 'disabled' : ''} title="Next Page" aria-label="Next Page" class="w-7 h-7 rounded-lg bg-obsidian border border-white/10 text-slate-300 hover:border-gold/50 hover:text-white disabled:opacity-35 disabled:cursor-not-allowed flex items-center justify-center transition">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+        </button>
+        ${sizeSelector}
+      </div>`;
+
+    containerEl.querySelectorAll('[data-bs-page]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const nextP = Number(btn.dataset.bsPage);
+        if (nextP >= 1 && nextP <= totalPages && nextP !== cur && typeof onChange === 'function') {
+          onChange({ page: nextP, pageSize: size });
+        }
+      });
+    });
+
+    containerEl.querySelectorAll('[data-bs-size]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const nextSz = Number(btn.dataset.bsSize);
+        if (nextSz > 0 && nextSz !== size && typeof onChange === 'function') {
+          onChange({ page: 1, pageSize: nextSz });
+        }
+      });
+    });
+  }
+
   window.BlackSlateUI = {
     enhanceSelects,
     syncSelects,
     closeSelects,
     initSpotlight,
     animateNumber,
+    sortItems,
+    sortHeaderHtml,
+    bindSortHeaders,
+    paginateItems,
+    renderPagination,
   };
 })();
