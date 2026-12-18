@@ -310,6 +310,7 @@ export default {
             if (voucher.active === 1 && notExpired && underLimit && combinedSub >= voucher.min_fare) {
               appliedVoucher = {
                 code: voucher.code,
+                description: voucher.description,
                 discount_type: voucher.discount_type,
                 discount_value: voucher.discount_value,
               };
