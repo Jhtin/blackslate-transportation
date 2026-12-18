@@ -255,7 +255,8 @@
             backgroundColor: 'rgba(200, 169, 106, 0.78)',
             borderColor: '#E3CC9A',
             borderWidth: 1,
-            borderRadius: 6,
+            borderRadius: 8,
+            maxBarThickness: 44,
           },
         ],
       },
@@ -699,7 +700,7 @@
             </label>
             <label class="sm:col-span-4 space-y-1">
               <span class="text-slate-400">Description</span>
-              <textarea name="description" rows="2" class="w-full px-3 py-2 rounded-xl bg-obsidian border border-white/15 text-white">${esc(v.description)}</textarea>
+              <textarea name="description" rows="4" class="w-full px-3 py-2 rounded-xl bg-obsidian border border-white/15 text-white">${esc(v.description)}</textarea>
             </label>
           </div>
           <div class="flex items-center justify-between pt-1">
@@ -753,12 +754,12 @@
     $('zonesAdminList').innerHTML = zones
       .map(
         (z) => `
-      <div class="p-3.5 rounded-xl bg-obsidian border border-white/10 flex flex-wrap items-center justify-between gap-2 text-xs">
-        <div>
-          <p class="font-semibold text-white">${esc(z.name)}</p>
-          <p class="text-slate-400">${esc(z.origin_label)} · ${esc(z.direction)}</p>
+      <div class="p-3.5 rounded-xl bg-obsidian border border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs">
+        <div class="min-w-0 flex-1">
+          <p class="font-semibold text-white truncate">${esc(z.name)}</p>
+          <p class="text-slate-400 truncate">${esc(z.origin_label)} · ${esc(z.direction)}</p>
         </div>
-        <div class="flex items-center gap-2">
+        <div class="flex items-center gap-2 shrink-0">
           <span class="text-slate-500">$</span>
           <input type="number" step="1" value="${z.flat_rate}" data-zone-rate="${z.id}" class="w-24 px-2.5 py-1.5 rounded-lg bg-graphite border border-white/15 text-white text-right font-semibold tabular-nums" />
           <button data-save-zone="${z.id}" class="px-3.5 py-1.5 rounded-lg bg-gold text-obsidian font-semibold">Save</button>

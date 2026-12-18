@@ -333,13 +333,13 @@
                 <h3 class="text-sm font-semibold text-white mt-0.5">Block Unavailable Time</h3>
               </div>
               <form id="addBlackoutForm" class="space-y-2.5">
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                  <label class="space-y-1">
-                    <span class="text-slate-400 text-[11px]">Start</span>
+                <div class="space-y-2.5">
+                  <label class="block space-y-1">
+                    <span class="text-slate-400 text-[11px]">Start Date &amp; Time</span>
                     <input type="datetime-local" id="blackoutStart" required class="w-full px-3 py-2 rounded-xl bg-obsidian border border-white/15 text-white text-xs" />
                   </label>
-                  <label class="space-y-1">
-                    <span class="text-slate-400 text-[11px]">End</span>
+                  <label class="block space-y-1">
+                    <span class="text-slate-400 text-[11px]">End Date &amp; Time</span>
                     <input type="datetime-local" id="blackoutEnd" required class="w-full px-3 py-2 rounded-xl bg-obsidian border border-white/15 text-white text-xs" />
                   </label>
                 </div>
@@ -472,13 +472,13 @@
               <input type="text" id="vDesc" placeholder="e.g., Repeat corporate client courtesy" class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian border border-white/15 text-white" />
             </label>
             <div class="grid grid-cols-2 gap-3">
-              <label class="space-y-1">
-                <span class="text-slate-400">Discount Type</span>
+              <div class="space-y-1">
+                <label for="vType" class="block text-slate-400">Discount Type</label>
                 <select id="vType" class="w-full px-3 py-2.5 rounded-xl bg-obsidian border border-white/15 text-white">
                   <option value="percent">Percent (%)</option>
                   <option value="fixed">Fixed Dollar ($)</option>
                 </select>
-              </label>
+              </div>
               <label class="space-y-1">
                 <span class="text-slate-400">Amount *</span>
                 <input type="number" step="0.5" id="vValue" required value="10" class="w-full px-3 py-2.5 rounded-xl bg-obsidian border border-white/15 text-white tabular-nums" />
@@ -532,7 +532,7 @@
               <div class="p-6 rounded-2xl bg-graphite border border-gold/30 space-y-4">
                 <div>
                   <h2 class="text-sm font-semibold text-gold-light">Private Dispatch &amp; Calendar Sync</h2>
-                  <p class="text-[11px] text-slate-400 mt-0.5">Kept strictly private—used only for receiving SMS &amp; `.ics` calendar alerts.</p>
+                  <p class="text-[11px] text-slate-400 mt-0.5">Kept strictly private—used only for receiving SMS &amp; .ics calendar alerts.</p>
                 </div>
                 <label class="block space-y-1">
                   <span class="text-slate-300">Calendar / Dispatch Sync Email</span>
@@ -569,7 +569,7 @@
                 </label>
                 <label class="space-y-1">
                   <span class="text-slate-400">Wait-Time Policy</span>
-                  <input type="text" id="setWait" class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian border border-white/15 text-white" />
+                  <textarea id="setWait" rows="2" class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian border border-white/15 text-white resize-y"></textarea>
                 </label>
               </div>
               <div class="flex justify-end pt-2">

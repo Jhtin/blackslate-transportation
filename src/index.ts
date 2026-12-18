@@ -299,20 +299,38 @@ export default {
           const singleSub = est.breakdown.subtotal;
           const combinedSub = Math.round(singleSub * 2 * 100) / 100;
           let discount = 0;
-          if (est.breakdown.voucher_applied) {
+          let appliedVoucher = est.breakdown.voucher_applied;
+          let voucherError = est.breakdown.voucher_error;
+
+          // Re-evaluate voucher against combined round-trip subtotal when single leg was below min_fare
+          if (!appliedVoucher && voucher && body.voucher_code?.trim()) {
+            const nowMs = Date.now();
+            const notExpired = !voucher.expires_at || new Date(voucher.expires_at).getTime() >= nowMs;
+            const underLimit = voucher.max_uses === null || voucher.uses_count < voucher.max_uses;
+            if (voucher.active === 1 && notExpired && underLimit && combinedSub >= voucher.min_fare) {
+              appliedVoucher = {
+                code: voucher.code,
+                discount_type: voucher.discount_type,
+                discount_value: voucher.discount_value,
+              };
+              voucherError = null;
+            }
+          }
+
+          if (appliedVoucher) {
             discount =
-              est.breakdown.voucher_applied.discount_type === 'percent'
-                ? Math.round(combinedSub * (est.breakdown.voucher_applied.discount_value / 100) * 100) / 100
-                : Math.round(Math.min(combinedSub, est.breakdown.voucher_applied.discount_value) * 100) / 100;
+              appliedVoucher.discount_type === 'percent'
+                ? Math.round(combinedSub * (appliedVoucher.discount_value / 100) * 100) / 100
+                : Math.round(Math.min(combinedSub, appliedVoucher.discount_value) * 100) / 100;
           }
           const combinedTotal = Math.round(Math.max(0, combinedSub - discount) * 100) / 100;
           const items = [
             { label: 'Outbound Leg', amount: singleSub },
             { label: 'Return Leg (Round-Trip)', amount: singleSub },
           ];
-          if (est.breakdown.voucher_applied && discount > 0) {
+          if (appliedVoucher && discount > 0) {
             items.push({
-              label: `Promo Code ${est.breakdown.voucher_applied.code}`,
+              label: `Promo Code ${appliedVoucher.code}`,
               amount: -discount,
             });
           }
@@ -323,6 +341,8 @@ export default {
               subtotal: combinedSub,
               discount_amount: discount,
               estimated_total: combinedTotal,
+              voucher_applied: appliedVoucher,
+              voucher_error: voucherError,
               line_items: items,
             },
           });

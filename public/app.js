@@ -62,7 +62,8 @@
     if (!val) return '';
     const d = new Date(val);
     if (Number.isNaN(d.getTime())) return '';
-    const datePart = d.toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' });
+    const sameYear = d.getFullYear() === new Date().getFullYear();
+    const datePart = d.toLocaleDateString([], sameYear ? { month: 'short', day: 'numeric' } : { month: 'short', day: 'numeric', year: 'numeric' });
     const timePart = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
     return `${datePart} · ${timePart}`;
   }
@@ -322,14 +323,17 @@
       p2.className = 'flex items-center gap-2 text-xs font-bold text-white';
       p2.querySelector('span').className = 'w-6 h-6 rounded-full bg-gold text-obsidian font-bold flex items-center justify-center text-[11px]';
 
-      const dt = $('pickupDatetime').value ? new Date($('pickupDatetime').value).toLocaleString() : '';
+      const dt = $('pickupDatetime').value ? formatDatetimeDisplay($('pickupDatetime').value) : '';
       const modeLabel =
         state.pricingMode === 'flat_zone'
           ? 'BNA Airport'
           : state.pricingMode === 'hourly'
           ? `Hourly (${$('durationHours').value} hrs)`
           : `Point-to-Point (${$('distanceMiles').value} mi)`;
-      $('step2TripRecap').textContent = `${modeLabel} · ${$('pickupAddress').value.trim()} · ${dt}`;
+      const pAddr = $('pickupAddress').value.trim();
+      const dAddr = $('dropoffAddress').value.trim();
+      const routeStr = dAddr ? `${pAddr} → ${dAddr}` : pAddr;
+      $('step2TripRecap').textContent = `${modeLabel} · ${routeStr} · ${dt}`;
     }
   }
 
