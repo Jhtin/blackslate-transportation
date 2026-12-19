@@ -432,14 +432,14 @@
     $('ratesZonesTable').innerHTML = paged.slice
       .map(
         (z) => `
-      <button type="button" data-pick-zone="${z.id}" class="pick-zone-pill bs-elev-pill w-full px-5 py-4 rounded-2xl bg-graphite border border-white/10 hover:border-gold/55 flex items-center justify-between gap-3 text-left transition group">
+      <button type="button" data-pick-zone="${z.id}" class="pick-zone-pill bs-elev-pill w-full px-5 py-4 rounded-2xl bg-graphite/60 border border-white/[0.07] hover:border-gold/45 flex items-center justify-between gap-3 text-left transition group">
         <div>
           <p class="text-sm font-semibold text-white">${escapeHtml(z.name)}</p>
           <p class="text-[11px] text-slate-400 mt-0.5">${escapeHtml(z.origin_label)} · ${escapeHtml(z.direction)}</p>
         </div>
         <div class="flex items-center gap-3 shrink-0">
           <span class="font-serif text-xl font-semibold text-gold-light tabular-nums">${fmtMoney(z.flat_rate)}</span>
-          <span class="w-8 h-8 rounded-full bg-obsidian border border-gold/30 group-hover:bg-gold text-gold-light group-hover:text-obsidian flex items-center justify-center transition">
+          <span class="w-8 h-8 rounded-full bg-obsidian/80 border border-white/10 group-hover:border-gold/40 group-hover:bg-gold text-gold-light group-hover:text-obsidian flex items-center justify-center transition">
             <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
           </span>
         </div>
@@ -485,52 +485,47 @@
 
     $('summaryVehicle').textContent = v.name;
     $('fleetContainer').innerHTML = `
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
         <div class="lg:col-span-6 space-y-3">
-          <div class="relative bs-elev-luxe rounded-3xl overflow-hidden bg-graphite border border-gold/30">
-            <img id="fleetMainImg" src="${escapeHtml(v.image_url)}" alt="${escapeHtml(v.name)} Exterior" class="w-full h-48 sm:h-80 object-cover transition duration-300" />
-            <div class="absolute bottom-3 left-3 right-3 flex flex-wrap gap-2">
-              <span class="px-3 py-1 rounded-full bg-obsidian/85 border border-gold/40 text-xs font-semibold text-gold-light backdrop-blur-sm">Up to ${v.max_passengers} Passengers</span>
-              <span class="px-3 py-1 rounded-full bg-obsidian/85 border border-white/20 text-xs font-medium text-white backdrop-blur-sm">Up to ${v.max_luggage} Luggage</span>
-              <span class="px-3 py-1 rounded-full bg-obsidian/85 border border-white/20 text-xs font-medium text-white backdrop-blur-sm">${escapeHtml(v.color)}</span>
-            </div>
+          <div class="relative bs-elev-luxe rounded-3xl overflow-hidden bg-graphite border border-white/[0.08]">
+            <img id="fleetMainImg" src="${escapeHtml(v.image_url)}" alt="${escapeHtml(v.name)} Exterior" class="w-full h-52 sm:h-80 object-cover transition duration-300" />
           </div>
           <div class="grid grid-cols-2 gap-3">
-            <button type="button" data-fleet-src="${escapeHtml(v.image_url)}" class="fleet-thumb group relative rounded-2xl overflow-hidden border-2 border-gold shadow-md text-left">
+            <button type="button" data-fleet-src="${escapeHtml(v.image_url)}" class="fleet-thumb group relative rounded-2xl overflow-hidden border border-gold shadow-md text-left">
               <img src="${escapeHtml(v.image_url)}" alt="2025 Suburban Exterior" class="w-full h-16 sm:h-24 object-cover group-hover:scale-105 transition" />
-              <span class="absolute bottom-1.5 left-2 px-2 py-0.5 rounded bg-obsidian/85 text-[10px] font-semibold text-white">Exterior · Nashville</span>
+              <span class="absolute bottom-1.5 left-2 px-2 py-0.5 rounded bg-obsidian/85 text-[10px] font-medium text-white">Exterior · Nashville</span>
             </button>
-            <button type="button" data-fleet-src="/assets/suburban-interior.jpg" class="fleet-thumb group relative rounded-2xl overflow-hidden border-2 border-white/10 hover:border-gold/60 shadow-md text-left">
+            <button type="button" data-fleet-src="/assets/suburban-interior.jpg" class="fleet-thumb group relative rounded-2xl overflow-hidden border border-white/10 hover:border-gold/50 shadow-md text-left">
               <img src="/assets/suburban-interior.jpg" alt="2025 Suburban Executive Interior Cabin" class="w-full h-16 sm:h-24 object-cover group-hover:scale-105 transition" />
-              <span class="absolute bottom-1.5 left-2 px-2 py-0.5 rounded bg-obsidian/85 text-[10px] font-semibold text-gold-light">Executive Cabin Interior</span>
+              <span class="absolute bottom-1.5 left-2 px-2 py-0.5 rounded bg-obsidian/85 text-[10px] font-medium text-gold-light">Executive Cabin Interior</span>
             </button>
           </div>
         </div>
         <div class="lg:col-span-6 space-y-6">
-          <div class="space-y-2.5">
-            <p class="text-[11px] font-semibold uppercase tracking-[0.26em] text-gold">Flagship Executive Fleet</p>
+          <div class="space-y-3">
+            <p class="text-[11px] font-semibold uppercase tracking-[0.26em] text-gold">Flagship Vehicle</p>
             <h2 class="font-serif text-3xl sm:text-4xl font-semibold tracking-tight text-white">
               Your Private <span class="italic text-gold-light">${escapeHtml(v.name)}</span>
             </h2>
-            <p class="text-sm text-slate-300 leading-relaxed font-light">${escapeHtml(v.description)}</p>
+            <p class="text-sm text-slate-300/90 leading-relaxed font-light">${escapeHtml(v.description)}</p>
           </div>
 
           <div class="grid grid-cols-2 gap-3 text-xs">
-            <div class="bs-elev-card p-3.5 rounded-2xl bg-graphite border border-white/10">
+            <div class="p-4 rounded-2xl bg-graphite/50 border border-white/[0.07]">
               <p class="text-[10px] uppercase tracking-[0.16em] text-gold">Capacity</p>
-              <p class="font-semibold text-white mt-0.5">${v.max_passengers} Guests · ${v.max_luggage} Bags</p>
+              <p class="font-semibold text-white mt-1">${v.max_passengers} Guests · ${v.max_luggage} Bags</p>
             </div>
-            <div class="bs-elev-card p-3.5 rounded-2xl bg-graphite border border-white/10">
+            <div class="p-4 rounded-2xl bg-graphite/50 border border-white/[0.07]">
               <p class="text-[10px] uppercase tracking-[0.16em] text-gold">Cabin</p>
-              <p class="font-semibold text-white mt-0.5">Leather · Privacy Tint</p>
+              <p class="font-semibold text-white mt-1">${escapeHtml(v.color)} · Leather</p>
             </div>
-            <div class="bs-elev-card p-3.5 rounded-2xl bg-graphite border border-white/10">
+            <div class="p-4 rounded-2xl bg-graphite/50 border border-white/[0.07]">
               <p class="text-[10px] uppercase tracking-[0.16em] text-gold">Amenities</p>
-              <p class="font-semibold text-white mt-0.5">Chilled Water · USB-C</p>
+              <p class="font-semibold text-white mt-1">Chilled Water · USB-C</p>
             </div>
-            <div class="bs-elev-card p-3.5 rounded-2xl bg-graphite border border-white/10">
+            <div class="p-4 rounded-2xl bg-graphite/50 border border-white/[0.07]">
               <p class="text-[10px] uppercase tracking-[0.16em] text-gold">Availability</p>
-              <p class="font-semibold text-white mt-0.5">24/7 by Reservation</p>
+              <p class="font-semibold text-white mt-1">24/7 by Reservation</p>
             </div>
           </div>
 
@@ -563,12 +558,12 @@
     const grid = $('regionalDestinationsGrid');
     grid.innerHTML = REGIONAL_DESTINATIONS.map(
       (d, idx) => `
-      <button type="button" data-dest-idx="${idx}" class="dest-pill bs-elev-pill px-3.5 py-3 sm:px-5 sm:py-3.5 rounded-2xl bg-graphite border border-white/10 hover:border-gold/55 flex items-center justify-between gap-2 sm:gap-3 text-left transition group">
+      <button type="button" data-dest-idx="${idx}" class="dest-pill bs-elev-pill px-3.5 py-3 sm:px-5 sm:py-3.5 rounded-2xl bg-obsidian/55 border border-white/[0.07] hover:border-gold/45 flex items-center justify-between gap-2 sm:gap-3 text-left transition group">
         <div class="min-w-0">
           <span class="block text-[11px] sm:text-sm font-semibold text-white truncate">${escapeHtml(d.label)}</span>
           <span class="block text-[10px] sm:text-[11px] text-slate-400 tabular-nums mt-0.5">~${d.miles} mi</span>
         </div>
-        <span class="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-obsidian border border-gold/30 group-hover:bg-gold text-gold-light group-hover:text-obsidian flex items-center justify-center shrink-0 transition">
+        <span class="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-graphite border border-white/10 group-hover:border-gold/40 group-hover:bg-gold text-gold-light group-hover:text-obsidian flex items-center justify-center shrink-0 transition">
           <svg class="w-3 h-3 sm:w-3.5 sm:h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="9 18 15 12 9 6"/></svg>
         </span>
       </button>`
