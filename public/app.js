@@ -1028,6 +1028,7 @@
           detailText = `${dir === 'arriving' ? 'BNA → ' + zone.origin_label : zone.origin_label + ' → BNA'} · Flat Airport Rate`;
         }
       } else if (mode === 'distance') {
+        clearBnaAutofillIfLeavingFlatZone();
         const pickup = $('quickPickup').value.trim();
         const dropoff = $('quickDropoff').value.trim();
         if (pickup) $('pickupAddress').value = pickup;
@@ -1064,6 +1065,7 @@
           detailText = 'Enter both Pickup & Destination for exact road mileage';
         }
       } else if (mode === 'hourly') {
+        clearBnaAutofillIfLeavingFlatZone();
         const pickup = $('quickPickup').value.trim();
         const hrs = $('quickHours').value;
         if (pickup) $('pickupAddress').value = pickup;
@@ -1073,7 +1075,7 @@
 
       setStep(1);
       syncModeVisibility();
-      if (mode === 'flat_zone') applyBnaDirectionAutofill();
+      syncBnaAddressLocks();
       await refreshEstimate();
 
       if (state.lastEstimate) {
@@ -1122,9 +1124,24 @@
     await refreshEstimate();
   }
 
+  function clearBnaAutofillIfLeavingFlatZone() {
+    const BNA_LABEL = 'Nashville International Airport (BNA)';
+    const GAYLORD_LABEL = 'Gaylord Opryland Resort, 2800 Opryland Dr, Nashville, TN';
+    const isBnaPreset = (v) => v === BNA_LABEL || v === GAYLORD_LABEL;
+    const isBnaPin = (p) =>
+      p && Math.abs(p.lat - BNA_ANCHOR.lat) < 0.0002 && Math.abs(p.lng - BNA_ANCHOR.lng) < 0.0002;
+
+    if (isBnaPreset($('pickupAddress').value.trim())) $('pickupAddress').value = '';
+    if (isBnaPreset($('dropoffAddress').value.trim())) $('dropoffAddress').value = '';
+    if (isBnaPin(state.pins.pickup)) state.pins.pickup = null;
+    if (isBnaPin(state.pins.dropoff)) state.pins.dropoff = null;
+    updatePinBadges();
+  }
+
   document.querySelectorAll('.mode-btn').forEach((btn) => {
     btn.addEventListener('click', async () => {
       state.pricingMode = btn.dataset.mode;
+      if (state.pricingMode !== 'flat_zone') clearBnaAutofillIfLeavingFlatZone();
       syncModeVisibility();
       syncBnaAddressLocks();
       if (state.pricingMode === 'distance') {
