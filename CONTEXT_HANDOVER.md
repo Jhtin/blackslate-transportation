@@ -1,6 +1,6 @@
 # BlackSlate Transportation — Context & Turnover Notes
 
-**Last Updated:** December 19, 2026  
+**Last Updated:** December 20, 2026  
 **Live Production URL:** https://blackslate-transportation.builtbyjstin.workers.dev  
 **Live Admin Portal:** https://blackslate-transportation.builtbyjstin.workers.dev/admin  
 **Live Rider Status Lookup:** https://blackslate-transportation.builtbyjstin.workers.dev/track  
@@ -92,12 +92,12 @@ npx.cmd wrangler dev --port 8787 --local
 - `src/lib/receipt.ts` — Branded Corporate Printable / PDF Trip Receipt HTML renderer
 - `src/lib/dispatch.ts` — Resend & Twilio adapters with dry-run fallback and `dispatch_logs` persistence
 - `public/bs-ui.css` & `public/bs-ui.js` — **Shared BlackSlate Executive UI Design System** (sculptural dark elevation shadows, recessed inputs, hairline dark scrollbars, `.btn-gold-sheen`, pure-CSS Compass loader, Obsidian & Gold custom dropdowns `BlackSlateUI.enhanceSelects()`, rolling counters `BlackSlateUI.animateNumber()`, universal table column sorters `sortItems`/`sortHeaderHtml`, and pagination `paginateItems`/`renderPagination`)
-- `public/index.html` & `public/app.js` — All-Obsidian Midnight public customer website in **Minimalist Executive** layout with **prioritized customer section flow**: Full-screen VIP Nashville skyline hero + Quick-Booking Bar → **1. Flagship Vehicle (`#fleet`)** (uncluttered Suburban exterior/cabin gallery + hairline spec grid) → **2. Flat BNA Zone Rates & Service Rates (`#bna-routes`)** (paginated clickable flat-rate pills + P2P/Hourly pricing) → **3. Reserve Your Chauffeur (`#reserve`)** (2-step wizard with Round-Trip, Executive Assistant mode, auto multi-vehicle selector, Hourly drive-time guardrail, Concierge 24-Hr Timeline Date-Time modal, Dark Pin-on-Map modal) → **4. How It Works (`#how-it-works`)** → **5. Chauffeur Standards (`#policies`)** → **6. Regional 6-Hour Coverage (`#destinations`)** → **7. About (`#about`)** & **8. FAQ (`#faq`)** + sticky mobile concierge bottom bar
+- `public/index.html` & `public/app.js` — All-Obsidian Midnight public customer website in **Minimalist Executive** layout with full-width header navbar (`w-full`) and **prioritized customer section flow**: Full-screen VIP Nashville skyline hero + Quick-Booking Bar (cleanly clearing BNA locks/pins and restoring Pickup `Pin on Map` when switching to Point-to-Point or Hourly) → **1. Flagship Vehicle (`#fleet`)** (uncluttered Suburban exterior/cabin gallery + hairline spec grid) → **2. Flat BNA Zone Rates & Service Rates (`#bna-routes`)** (paginated clickable flat-rate pills + P2P/Hourly pricing) → **3. Reserve Your Chauffeur (`#reserve`)** (2-step wizard with Round-Trip, Executive Assistant mode, auto multi-vehicle selector, Hourly drive-time guardrail, Concierge 24-Hr Timeline Date-Time modal, Dark Pin-on-Map modal) → **4. How It Works (`#how-it-works`)** → **5. Chauffeur Standards (`#policies`)** → **6. Regional 6-Hour Coverage (`#destinations`)** → **7. About (`#about`)** & **8. FAQ (`#faq`)** + sticky mobile concierge bottom bar
 - `public/admin.html` & `public/admin.js` — Executive Admin Portal (`/admin`) with desktop sidebar, iOS-style mobile 5-tab fixed bottom bar + `More` sheet, Next Upcoming Pickup card, Bookings Card/Sortable Table switcher with pagination, Dispatch Calendar + Blackout blocker, `+ New Phone Booking` modal, CSV export, universal column sorters & pagination across all Admin tables, and shared Obsidian dropdowns
 - `public/track.html` — Self-service Rider Status Lookup (`/track`)
-- `public/business-card.html` — Print-ready 3.5"×2" Front & Back Business Card with Lucide stroke icons and live Direct Booking QR code (`/business-card`)
+- `public/business-card.html` — Print-ready **Single-Sided 3.5"×2" Business Card** combining the BlackSlate brand header, Kyle's name/contact with Lucide stroke icons, and live Direct Booking QR code (vehicle info removed per client feedback `89eccf2`) (`/business-card`)
 - `deliverables/PHASE1_BRAND_DELIVERABLES.md` — 3 Executive Bio options, `.com` domain ideas, and ready-to-send client review message
-- `OUT_OF_SCOPE_LOG.md` — Living log of all 13 complimentary value-add upgrades & future paid upsell roadmap
+- `OUT_OF_SCOPE_LOG.md` — Living log of all 15 complimentary value-add upgrades & future paid upsell roadmap
 - `public/assets/` — `logo.png` (transparent compass monogram), `vip-skyline-hero.jpg` (active full-screen hero), `suburban-studio-profile.jpg`, `suburban-hero.jpg`, `suburban-interior.jpg`, `suburban-bna-curbside.jpg`
 
 ---
