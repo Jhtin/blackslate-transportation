@@ -14,9 +14,9 @@
 
 ## 0. Quick-Start on Another Device (Morning Resume)
 
-### Branch & Auto-Deploy Workflow (Cloudflare Workers Builds)
-- **`main` branch = Live Production** (`https://blackslate-transportation.builtbyjstin.workers.dev`) — every push/merge to `main` deploys live automatically once Workers Builds is connected in Cloudflare.
-- **`dev` branch = Safe Preview Sandbox** — switch to `git checkout dev` whenever testing experimental UI/feature changes so real clients never see half-finished edits; merge `dev` → `main` when ready to go live.
+### Branch & Auto-Deploy Workflow (Cloudflare Workers Builds — Connected)
+- **`main` branch = Live Production** (`https://blackslate-transportation.builtbyjstin.workers.dev`) — every push/merge to `main` automatically triggers Cloudflare Workers Builds (`npx wrangler deploy`).
+- **`dev` branch = Safe Preview Sandbox** — non-production branch builds are enabled, so pushing to `dev` generates a private Cloudflare preview URL without touching the live site; fast-forward/merge `dev` → `main` when ready to go live.
 
 ```powershell
 # 1. Clone (first time) or pull latest main
@@ -91,11 +91,11 @@ npx.cmd wrangler dev --port 8787 --local
 - `src/lib/ics.ts` — RFC 5545 `.ics` calendar invite builder with 30-min VALARM reminder + GPS links
 - `src/lib/receipt.ts` — Branded Corporate Printable / PDF Trip Receipt HTML renderer
 - `src/lib/dispatch.ts` — Resend & Twilio adapters with dry-run fallback and `dispatch_logs` persistence
-- `public/bs-ui.css` & `public/bs-ui.js` — **Shared BlackSlate Executive UI Design System** (sculptural dark elevation shadows, recessed inputs, hairline dark scrollbars, `.btn-gold-sheen`, pure-CSS Compass loader, Obsidian & Gold custom dropdowns `BlackSlateUI.enhanceSelects()`, rolling counters `BlackSlateUI.animateNumber()`)
-- `public/index.html` & `public/app.js` — All-Obsidian Midnight public customer website (full-screen VIP Nashville skyline hero with seamless bottom fade, Hero Quick-Booking Bar, horizontal mobile Experience swipe strip, collapsed Policy Accordion + Why BlackSlate, interactive Suburban Exterior/Interior gallery, clickable BNA flat-rate pills, calm 2-step booking wizard with Round-Trip, Executive Assistant mode, auto-appearing multi-vehicle selector, Hourly drive-time guardrail, Concierge 24-Hr Timeline & Frameless Ledger Date-Time modal, Dark Executive Pin-on-Map modal, compact 2-col Regional Destinations, About Bio, collapsible FAQ, and context-aware sticky mobile concierge bottom bar)
-- `public/admin.html` & `public/admin.js` — Executive Admin Portal (`/admin`) with desktop sidebar, iOS-style mobile 5-tab fixed bottom bar + `More` sheet, Next Upcoming Pickup card, Dispatch Calendar + Blackout blocker, `+ New Phone Booking` modal, CSV export, and shared Obsidian dropdowns
+- `public/bs-ui.css` & `public/bs-ui.js` — **Shared BlackSlate Executive UI Design System** (sculptural dark elevation shadows, recessed inputs, hairline dark scrollbars, `.btn-gold-sheen`, pure-CSS Compass loader, Obsidian & Gold custom dropdowns `BlackSlateUI.enhanceSelects()`, rolling counters `BlackSlateUI.animateNumber()`, universal table column sorters `sortItems`/`sortHeaderHtml`, and pagination `paginateItems`/`renderPagination`)
+- `public/index.html` & `public/app.js` — All-Obsidian Midnight public customer website in **Minimalist Executive** layout with **prioritized customer section flow**: Full-screen VIP Nashville skyline hero + Quick-Booking Bar → **1. Flagship Vehicle (`#fleet`)** (uncluttered Suburban exterior/cabin gallery + hairline spec grid) → **2. Flat BNA Zone Rates & Service Rates (`#bna-routes`)** (paginated clickable flat-rate pills + P2P/Hourly pricing) → **3. Reserve Your Chauffeur (`#reserve`)** (2-step wizard with Round-Trip, Executive Assistant mode, auto multi-vehicle selector, Hourly drive-time guardrail, Concierge 24-Hr Timeline Date-Time modal, Dark Pin-on-Map modal) → **4. How It Works (`#how-it-works`)** → **5. Chauffeur Standards (`#policies`)** → **6. Regional 6-Hour Coverage (`#destinations`)** → **7. About (`#about`)** & **8. FAQ (`#faq`)** + sticky mobile concierge bottom bar
+- `public/admin.html` & `public/admin.js` — Executive Admin Portal (`/admin`) with desktop sidebar, iOS-style mobile 5-tab fixed bottom bar + `More` sheet, Next Upcoming Pickup card, Bookings Card/Sortable Table switcher with pagination, Dispatch Calendar + Blackout blocker, `+ New Phone Booking` modal, CSV export, universal column sorters & pagination across all Admin tables, and shared Obsidian dropdowns
 - `public/track.html` — Self-service Rider Status Lookup (`/track`)
-- `public/business-card.html` — Print-ready 3.5"×2" Front & Back Business Card with live Direct Booking QR code (`/business-card`)
+- `public/business-card.html` — Print-ready 3.5"×2" Front & Back Business Card with Lucide stroke icons and live Direct Booking QR code (`/business-card`)
 - `deliverables/PHASE1_BRAND_DELIVERABLES.md` — 3 Executive Bio options, `.com` domain ideas, and ready-to-send client review message
 - `OUT_OF_SCOPE_LOG.md` — Living log of all 13 complimentary value-add upgrades & future paid upsell roadmap
 - `public/assets/` — `logo.png` (transparent compass monogram), `vip-skyline-hero.jpg` (active full-screen hero), `suburban-studio-profile.jpg`, `suburban-hero.jpg`, `suburban-interior.jpg`, `suburban-bna-curbside.jpg`
@@ -136,16 +136,15 @@ npx.cmd wrangler dev --port 8787 --local
 
 ## 4. Production Launch & Remaining Phase 1 Checklist
 
-### Deployment Steps (Ready When Kyle Approves Mockup)
-1. `npx.cmd wrangler d1 create blackslate-db` → paste `database_id` into `wrangler.jsonc`
-2. `npm.cmd run db:migrate:remote`
-3. Set production secrets via `npx.cmd wrangler secret put`: `ADMIN_PASSWORD`, `SESSION_SECRET`, `RESEND_API_KEY`, `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM_NUMBER` (optional: `TWILIO_MESSAGING_SERVICE_SID`, `GOOGLE_MAPS_API_KEY`)
-4. Update `APP_URL` and `RESEND_FROM_EMAIL` in `wrangler.jsonc` once Kyle's `.com` domain is registered & verified in Resend
-5. `npm.cmd run deploy`
+### Completed Live Infrastructure
+- [x] **Remote D1 Database & Migrations:** `blackslate-db` (`0aa0d184-8033-4013-b1e0-7984e280dfb9`, region `ENAM`) created and migrations `0001`–`0003` applied.
+- [x] **Live Cloudflare Worker Deployed:** `https://blackslate-transportation.builtbyjstin.workers.dev` (Admin: `/admin`, Rider Lookup: `/track`, Business Card: `/business-card`).
+- [x] **GitHub Auto-Deploy Connected:** `Jhtin/blackslate-transportation` (`main` → Production, non-production branches → Preview).
+- [x] **Mockup & Minimalist Executive UI Finalized:** Prioritized customer flow (`Fleet → Rates → Reserve → How It Works → Standards → Regional → About → FAQ`), universal sorters & pagination, and Lucide-icon business card pushed (`6c2dd85`).
+- [x] **Brand Deliverables Drafted:** 3 Executive Bio options + `.com` domain shortlist ready in `deliverables/PHASE1_BRAND_DELIVERABLES.md`.
 
-### Client Approval & Launch Items
-- [x] **Mockup UI/UX Finalized:** Customer site (`/`), Admin Portal (`/admin`), Rider Lookup (`/track`), and Business Card (`/business-card`) ready for Kyle's review
-- [x] **Brand Deliverables Drafted:** 3 Executive Bio options + `.com` domain shortlist ready in `deliverables/PHASE1_BRAND_DELIVERABLES.md`
-- [ ] **Client Mockup Review:** Send mockup & review message to Kyle for bio, domain, luggage count, and design sign-off
-- [ ] **Domain Registration & Production Deploy:** Register Kyle's chosen `.com` ($20/yr), deploy Cloudflare Worker + remote D1, verify Resend DNS
-- [ ] **Twilio A2P 10DLC Registration:** Submit US 10DLC brand & campaign registration for live SMS delivery
+### Remaining Items Before Client Handoff
+- [ ] **Production Secrets Verification:** Confirm `ADMIN_PASSWORD`, `SESSION_SECRET`, `RESEND_API_KEY`, `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM_NUMBER` are all set in Cloudflare Worker Variables & Secrets (`npx.cmd wrangler secret put ...`).
+- [ ] **Client Mockup Review:** Send live preview link & review message to Kyle for bio, domain, luggage count, and design sign-off.
+- [ ] **Custom `.com` Domain & Resend DNS:** Purchase Kyle's chosen `.com` (e.g., Hostinger or Cloudflare Registrar), attach Custom Domain in Cloudflare Workers Settings, update `APP_URL` & `RESEND_FROM_EMAIL` in `wrangler.jsonc`, and verify SPF/DKIM in Resend.
+- [ ] **Twilio A2P 10DLC Registration:** Submit US 10DLC brand & campaign registration for live SMS delivery.
