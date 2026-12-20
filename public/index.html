@@ -615,10 +615,7 @@
                     <span class="w-px flex-1 min-h-[26px] my-1.5 bg-gradient-to-b from-gold/65 via-white/15 to-emerald-400/65"></span>
                   </div>
                   <div class="min-w-0 flex-1 relative space-y-1">
-                    <div class="flex items-center justify-between gap-2">
-                      <label for="pickupAddress" class="block text-[10px] font-semibold uppercase tracking-[0.16em] text-gold-light/90">Pickup Address / Terminal <span class="text-gold">*</span></label>
-                      <button type="button" data-open-map="pickup" class="open-map-btn text-[10px] font-medium text-slate-400 hover:text-gold-light transition">Pin Pickup</button>
-                    </div>
+                    <label for="pickupAddress" class="block text-[10px] font-semibold uppercase tracking-[0.16em] text-gold-light/90">Pickup Address / Terminal <span class="text-gold">*</span></label>
                     <input type="text" id="pickupAddress" required autocomplete="off" placeholder="Search airport, hotel, or street address..." class="w-full min-h-[46px] px-3.5 py-2.5 rounded-xl bg-[#0B0E15] border border-white/15 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-gold transition" />
                     <div id="pickupAddressList" class="hidden absolute left-0 right-0 top-full mt-1 z-40 bg-obsidian border border-gold/35 rounded-xl shadow-2xl overflow-hidden text-xs divide-y divide-white/10"></div>
                     <p id="pickupPinBadge" class="hidden text-[11px] text-emerald-400 font-medium"></p>
@@ -631,10 +628,7 @@
                     <span class="w-5 h-5 rounded-full bg-emerald-400 text-obsidian text-[10px] font-bold flex items-center justify-center shadow-[0_0_10px_rgba(52,211,153,0.4)]">B</span>
                   </div>
                   <div class="min-w-0 flex-1 relative space-y-1">
-                    <div class="flex items-center justify-between gap-2">
-                      <label for="dropoffAddress" class="block text-[10px] font-semibold uppercase tracking-[0.16em] text-emerald-300/90">Drop-off Destination <span id="dropoffReqStar" class="text-gold">*</span></label>
-                      <button type="button" data-open-map="dropoff" class="open-map-btn text-[10px] font-medium text-slate-400 hover:text-emerald-300 transition">Pin Drop-off</button>
-                    </div>
+                    <label for="dropoffAddress" class="block text-[10px] font-semibold uppercase tracking-[0.16em] text-emerald-300/90">Drop-off Destination <span id="dropoffReqStar" class="text-gold">*</span></label>
                     <input type="text" id="dropoffAddress" autocomplete="off" placeholder="Search destination, venue, or city..." class="w-full min-h-[46px] px-3.5 py-2.5 rounded-xl bg-[#0B0E15] border border-white/15 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-gold transition" />
                     <div id="dropoffAddressList" class="hidden absolute left-0 right-0 top-full mt-1 z-40 bg-obsidian border border-gold/35 rounded-xl shadow-2xl overflow-hidden text-xs divide-y divide-white/10"></div>
                     <p id="dropoffPinBadge" class="hidden text-[11px] text-emerald-400 font-medium"></p>
