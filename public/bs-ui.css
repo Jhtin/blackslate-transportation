@@ -3,18 +3,21 @@
    Used across Customer (/), Reservation Lookup (/track), and Admin (/admin)
    ========================================================================== */
 
-/* Hairline dark executive scrollbar (eliminates harsh OS white scrollbars) */
-.bs-dark-scroll {
-  scrollbar-width: thin;
-  scrollbar-color: rgba(200, 169, 106, 0.35) transparent;
-}
+/* Hairline dark executive scrollbar (eliminates harsh OS white scrollbars & arrows) */
 .bs-dark-scroll::-webkit-scrollbar { width: 4px; height: 4px; }
+.bs-dark-scroll::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
 .bs-dark-scroll::-webkit-scrollbar-track { background: transparent; }
 .bs-dark-scroll::-webkit-scrollbar-thumb {
-  background: rgba(200, 169, 106, 0.32);
+  background: rgba(200, 169, 106, 0.34);
   border-radius: 9999px;
 }
-.bs-dark-scroll::-webkit-scrollbar-thumb:hover { background: rgba(200, 169, 106, 0.6); }
+.bs-dark-scroll::-webkit-scrollbar-thumb:hover { background: rgba(200, 169, 106, 0.65); }
+@supports (-moz-appearance: none) {
+  .bs-dark-scroll {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(200, 169, 106, 0.35) transparent;
+  }
+}
 
 /* Clean hidden scrollbar for mobile horizontal snap-swipe strips */
 .bs-no-scrollbar {

@@ -2029,14 +2029,15 @@
     viewMonth: new Date().getMonth(),
     selectedDate: null, // Date (local midnight)
     selectedSlotIso: null, // 'YYYY-MM-DDTHH:MM'
-    activePeriod: 'afternoon', // 'night' (0-5) | 'morning' (6-11) | 'afternoon' (12-17) | 'evening' (18-23)
+    activePeriod: 'morning', // 'morning' (5-11) | 'afternoon' (12-17) | 'evening' (18-23) | 'overnight' (0-4)
+    stepMinutes: 30, // 30 or 15
   };
 
-  const DT_PERIOD_RANGES = {
-    morning: [10, 24],   // 5:00 AM – 11:30 AM (slot indices 10..23)
-    afternoon: [24, 36], // 12:00 PM – 5:30 PM (slot indices 24..35)
-    evening: [36, 48],   // 6:00 PM – 11:30 PM (slot indices 36..47)
-    overnight: [0, 10],  // 12:00 AM – 4:30 AM (slot indices 0..9)
+  const DT_PERIOD_HOUR_RANGES = {
+    morning: [5, 12],    // 5:00 AM – 11:45 AM
+    afternoon: [12, 18], // 12:00 PM – 5:45 PM
+    evening: [18, 24],   // 6:00 PM – 11:45 PM
+    overnight: [0, 5],   // 12:00 AM – 4:45 AM
   };
 
   function periodForHour(h) {
@@ -2148,14 +2149,19 @@
       dateLabel.textContent = d.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' });
     }
 
-    // Evaluate all 48 half-hour slots for the day so we know per-period open counts
+    // Evaluate all slots for the day at current precision (30m = 48 slots, 15m = 96 slots)
+    const step = dtState.stepMinutes === 15 ? 15 : 30;
+    const slotsPerHour = 60 / step;
+    const totalSlots = 24 * slotsPerHour;
     const allSlots = [];
     const periodOpenCounts = { morning: 0, afternoon: 0, evening: 0, overnight: 0 };
     let firstOpenSlot = null;
+    let preferredDaytimeSlot = null;
+    const reservedRanges = [];
 
-    for (let idx = 0; idx < 48; idx++) {
-      const h = Math.floor(idx / 2);
-      const m = (idx % 2) * 30;
+    for (let idx = 0; idx < totalSlots; idx++) {
+      const h = Math.floor(idx / slotsPerHour);
+      const m = (idx % slotsPerHour) * step;
       const slotDate = new Date(d.getFullYear(), d.getMonth(), d.getDate(), h, m, 0, 0);
       const slotMs = slotDate.getTime();
       const iso = toLocalDatetimeInputValue(slotDate);
@@ -2165,52 +2171,119 @@
       const isDisabled = isTooSoon || Boolean(conflict);
       const period = periodForHour(h);
 
-      const item = { idx, h, iso, label, isTooSoon, conflict, isDisabled, period };
+      const item = { idx, h, m, iso, label, isTooSoon, conflict, isDisabled, period };
       allSlots.push(item);
 
       if (!isDisabled) {
         periodOpenCounts[period]++;
         if (!firstOpenSlot) firstOpenSlot = item;
+        // Prefer 9:00 AM+ Morning/Afternoon/Evening over 12:00 AM Overnight for future dates
+        if (!preferredDaytimeSlot && h >= 9 && h < 21) {
+          preferredDaytimeSlot = item;
+        }
+      } else if (conflict) {
+        const last = reservedRanges[reservedRanges.length - 1];
+        if (last && last.endIdx === idx - 1) {
+          last.endIdx = idx;
+          last.endLabel = label;
+        } else {
+          reservedRanges.push({ startIdx: idx, endIdx: idx, startLabel: label, endLabel: label });
+        }
       }
     }
 
-    // Auto-select first open slot if nothing valid is currently selected on this day
+    // Smart default selection: for Today pick earliest available; for future days prefer 9:00 AM (Morning)
+    const now = new Date();
+    const isSelectedToday =
+      d.getFullYear() === now.getFullYear() &&
+      d.getMonth() === now.getMonth() &&
+      d.getDate() === now.getDate();
+
     const existingValid = allSlots.find((s) => !s.isDisabled && s.iso === dtState.selectedSlotIso);
-    if (!existingValid && firstOpenSlot) {
-      dtState.selectedSlotIso = firstOpenSlot.iso;
-      dtState.activePeriod = firstOpenSlot.period;
+    if (!existingValid) {
+      const smartDefault = isSelectedToday
+        ? firstOpenSlot
+        : preferredDaytimeSlot || allSlots.find((s) => !s.isDisabled && s.period === 'morning') || firstOpenSlot;
+      if (smartDefault) {
+        dtState.selectedSlotIso = smartDefault.iso;
+        dtState.activePeriod = smartDefault.period;
+      } else {
+        dtState.selectedSlotIso = null;
+      }
     } else if (autoJumpPeriod && existingValid) {
       dtState.activePeriod = existingValid.period;
     }
+
+    // Update step toggle UI
+    document.querySelectorAll('.dt-step-btn').forEach((btn) => {
+      const active = Number(btn.dataset.dtStep) === step;
+      btn.className = `dt-step-btn px-1.5 py-0.5 rounded-md transition ${
+        active ? 'font-semibold bg-gold/20 text-gold-light' : 'font-medium text-slate-400 hover:text-white'
+      }`;
+    });
 
     // Update open-window summary label
     const summaryEl = $('dtOpenSummary');
     if (summaryEl) {
       const totalOpen = allSlots.filter((s) => !s.isDisabled).length;
-      if (totalOpen === 48) {
+      if (totalOpen === totalSlots) {
         summaryEl.textContent = 'Full day open';
-      } else if (firstOpenSlot) {
-        summaryEl.textContent = `Open from ${firstOpenSlot.label}`;
-      } else {
+      } else if (totalOpen === 0) {
         summaryEl.textContent = 'Fully booked';
+      } else if (isSelectedToday && firstOpenSlot) {
+        summaryEl.textContent = `From ${firstOpenSlot.label}`;
+      } else {
+        summaryEl.textContent = `${totalOpen} slots open`;
       }
     }
 
-    // Render visual 24-hour Concierge Timeline Rail (48 contiguous half-hour segments)
+    // Update reserved-windows helper caption
+    const resNoteEl = $('dtReservedNote');
+    if (resNoteEl) {
+      if (reservedRanges.length > 0) {
+        const text = reservedRanges
+          .slice(0, 2)
+          .map((r) => (r.startLabel === r.endLabel ? r.startLabel : `${r.startLabel} – ${r.endLabel}`))
+          .join(', ');
+        resNoteEl.textContent = `Reserved: ${text}${reservedRanges.length > 2 ? ' +' : ''}`;
+        resNoteEl.classList.remove('hidden');
+      } else {
+        resNoteEl.textContent = '';
+        resNoteEl.classList.add('hidden');
+      }
+    }
+
+    // Render interactive 24-hour Concierge Timeline Rail (48 half-hour segments; click any to jump)
     const timelineEl = $('dtDayTimeline');
     if (timelineEl) {
-      const segs = allSlots
+      const railSlots = step === 30 ? allSlots : allSlots.filter((s) => s.m === 0 || s.m === 30);
+      const segs = railSlots
         .map((s) => {
-          const isSel = !s.isDisabled && dtState.selectedSlotIso === s.iso;
+          const isSel =
+            !s.isDisabled &&
+            dtState.selectedSlotIso &&
+            (dtState.selectedSlotIso === s.iso ||
+              (step === 15 && dtState.selectedSlotIso.slice(0, 14) === s.iso.slice(0, 14) && Math.abs(Number(dtState.selectedSlotIso.slice(14, 16)) - s.m) < 30));
           const bg = isSel
             ? 'bg-gold shadow-[0_0_8px_rgba(200,169,106,0.95)] z-10'
-            : s.isDisabled
+            : s.conflict
+            ? 'bg-rose-400/35'
+            : s.isTooSoon
             ? 'bg-slate-700/35'
-            : 'bg-gold/30';
-          return `<span title="${s.label} — ${s.isDisabled ? 'Unavailable' : 'Open'}" class="flex-1 h-full ${bg}"></span>`;
+            : 'bg-gold/30 hover:bg-gold/60';
+          return `<button type="button" data-dt-rail-period="${s.period}" data-dt-rail-iso="${s.isDisabled ? '' : s.iso}" title="${s.label} — ${s.conflict ? 'Reserved' : s.isTooSoon ? 'Notice required' : 'Open (click to select)'}" class="dt-rail-seg flex-1 h-full transition ${bg}"></button>`;
         })
         .join('');
       timelineEl.innerHTML = `<div class="flex w-full h-full gap-px">${segs}</div>`;
+      timelineEl.querySelectorAll('.dt-rail-seg').forEach((seg) => {
+        seg.addEventListener('click', () => {
+          const p = seg.dataset.dtRailPeriod;
+          const iso = seg.dataset.dtRailIso;
+          if (p) dtState.activePeriod = p;
+          if (iso) dtState.selectedSlotIso = iso;
+          renderDtTimeSlots(false);
+        });
+      });
     }
 
     // Minimalist underline period tabs (frameless editorial style)
@@ -2227,8 +2300,8 @@
       }`;
     });
 
-    const [startIdx, endIdx] = DT_PERIOD_RANGES[dtState.activePeriod] || [24, 36];
-    const visibleSlots = allSlots.slice(startIdx, endIdx);
+    const [startHr, endHr] = DT_PERIOD_HOUR_RANGES[dtState.activePeriod] || [5, 12];
+    const visibleSlots = allSlots.filter((s) => s.h >= startHr && s.h < endHr);
 
     // Frameless Typographic Concierge Ledger (zero boxed buttons)
     grid.innerHTML = visibleSlots
@@ -2238,7 +2311,7 @@
           const reasonTag = s.isTooSoon ? 'Notice' : s.conflict?.kind === 'blackout' ? 'Unavailable' : 'Reserved';
           return `<button type="button" disabled title="${s.isTooSoon ? '2-hour advance notice required' : 'Already reserved'}" class="w-full py-2.5 px-3 text-left flex items-center justify-between gap-3 cursor-not-allowed text-slate-600/80 select-none">
             <span class="text-xs font-medium tabular-nums line-through">${s.label}</span>
-            <span class="text-[10px] uppercase tracking-[0.16em] text-slate-600">${reasonTag}</span>
+            <span class="text-[10px] uppercase tracking-[0.16em] ${s.conflict ? 'text-rose-300/60' : 'text-slate-600'}">${reasonTag}</span>
           </button>`;
         }
         if (isSelected) {
@@ -2258,6 +2331,22 @@
       .join('');
 
     if (confirmBtn) confirmBtn.disabled = !dtState.selectedSlotIso;
+
+    // Update live selected date + time preview next to Confirm Time
+    const previewWrap = $('dtSelectedPreview');
+    const previewText = $('dtPreviewText');
+    if (previewWrap && previewText) {
+      if (dtState.selectedSlotIso) {
+        const selDt = new Date(dtState.selectedSlotIso);
+        const dayStr = selDt.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' });
+        const timeStr = selDt.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+        previewText.textContent = `${dayStr} · ${timeStr}`;
+        previewWrap.classList.remove('hidden');
+      } else {
+        previewText.textContent = '';
+        previewWrap.classList.add('hidden');
+      }
+    }
 
     grid.querySelectorAll('.dt-slot-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -2325,6 +2414,36 @@
     btn.addEventListener('click', () => {
       dtState.activePeriod = btn.dataset.dtPeriod;
       renderDtTimeSlots(false);
+    });
+  });
+
+  document.querySelectorAll('.dt-step-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      dtState.stepMinutes = Number(btn.dataset.dtStep) === 15 ? 15 : 30;
+      renderDtTimeSlots(false);
+    });
+  });
+
+  document.querySelectorAll('.dt-quick-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const mode = btn.dataset.dtQuick;
+      const minAllowedMs = getDtMinAllowedMs(dtState.target);
+      const durMs = getEstimatedTripDurationMs();
+      let targetDate;
+      if (mode === 'today') {
+        targetDate = new Date();
+      } else if (mode === 'tomorrow') {
+        targetDate = new Date();
+        targetDate.setDate(targetDate.getDate() + 1);
+      } else {
+        targetDate = findNextOpenSlot(new Date(minAllowedMs + 5 * 60 * 1000), durMs);
+      }
+      dtState.viewYear = targetDate.getFullYear();
+      dtState.viewMonth = targetDate.getMonth();
+      dtState.selectedDate = new Date(targetDate.getFullYear(), targetDate.getMonth(), targetDate.getDate(), 0, 0, 0, 0);
+      dtState.selectedSlotIso = mode === 'next' ? toLocalDatetimeInputValue(targetDate) : null;
+      renderDtCalendar();
+      renderDtTimeSlots(true);
     });
   });
 
