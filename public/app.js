@@ -2506,7 +2506,7 @@
     }
   }
 
-  async function placePin(target, lat, lng, knownAddress) {
+  async function placePin(target, lat, lng, knownAddress, opts = {}) {
     const areaErr = checkPinServiceArea({ lat, lng }, target === 'pickup' ? 'Pickup' : 'Drop-off');
     if (areaErr) {
       $('mapStatusPill').textContent = 'Outside Nashville 6-hour service area';
@@ -2526,10 +2526,27 @@
       }).addTo(mapInstance);
       m.on('dragend', async () => {
         const pos = m.getLatLng();
-        await placePin(target, pos.lat, pos.lng);
+        await placePin(target, pos.lat, pos.lng, null, { autoAdvance: false });
       });
       if (isPickup) pickupMarker = m;
       else dropoffMarker = m;
+    }
+
+    // Auto-advance from Pickup -> Drop-off immediately so the next tap/search drops Drop-off
+    const canAdvanceToDropoff =
+      isPickup &&
+      opts.autoAdvance !== false &&
+      !(state.pricingMode === 'flat_zone' && state.bnaDirection === 'departing');
+    if (canAdvanceToDropoff) {
+      setMapTarget('dropoff');
+      if ($('mapStatusPill')) {
+        $('mapStatusPill').textContent = state.pins.dropoff
+          ? 'Both pins set ✓ — Drag pins to adjust or tap Confirm'
+          : 'Pickup pinned ✓ — Now tap map to drop your Drop-off pin';
+      }
+      if ($('mapSearchInput')) $('mapSearchInput').value = '';
+    } else if (state.pins.pickup && state.pins.dropoff && $('mapStatusPill')) {
+      $('mapStatusPill').textContent = 'Both pins set ✓ — Drag pins to adjust or tap Confirm';
     }
 
     updatePinBadges();
@@ -2544,7 +2561,15 @@
 
   function openMapModal(target) {
     $('mapModal').classList.remove('hidden');
-    setMapTarget(target || 'pickup');
+    const isBnaDeparting = state.pricingMode === 'flat_zone' && state.bnaDirection === 'departing';
+    const initialTarget =
+      !isBnaDeparting && state.pins.pickup && !state.pins.dropoff
+        ? 'dropoff'
+        : target || 'pickup';
+    setMapTarget(initialTarget);
+    if (state.pins.pickup && state.pins.dropoff && $('mapStatusPill')) {
+      $('mapStatusPill').textContent = 'Both pins set ✓ — Drag pins to adjust or tap Confirm';
+    }
 
     if (!mapInstance && typeof L !== 'undefined') {
       const serviceBounds = L.latLngBounds([30.0, -94.0], [42.5, -79.0]);
@@ -2567,10 +2592,10 @@
       mapInstance?.invalidateSize();
       // Sync any pins already set from Hero Quick-Booking Bar
       if (state.pins.pickup && !pickupMarker) {
-        await placePin('pickup', state.pins.pickup.lat, state.pins.pickup.lng, $('pickupAddress').value.trim());
+        await placePin('pickup', state.pins.pickup.lat, state.pins.pickup.lng, $('pickupAddress').value.trim(), { autoAdvance: false });
       }
       if (state.pins.dropoff && !dropoffMarker) {
-        await placePin('dropoff', state.pins.dropoff.lat, state.pins.dropoff.lng, $('dropoffAddress').value.trim());
+        await placePin('dropoff', state.pins.dropoff.lat, state.pins.dropoff.lng, $('dropoffAddress').value.trim(), { autoAdvance: false });
       }
       syncModalAddressReadouts();
     }, 120);
@@ -2653,6 +2678,7 @@
     if (pickupMarker) { mapInstance.removeLayer(pickupMarker); pickupMarker = null; }
     if (dropoffMarker) { mapInstance.removeLayer(dropoffMarker); dropoffMarker = null; }
     if (routePolyline) { mapInstance.removeLayer(routePolyline); routePolyline = null; }
+    setMapTarget(state.pricingMode === 'flat_zone' && state.bnaDirection === 'arriving' ? 'dropoff' : 'pickup');
     updatePinBadges();
     syncModalAddressReadouts();
     updatePinnedRoute();
