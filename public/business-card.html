@@ -3,79 +3,68 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Business Card Refresh — BlackSlate Transportation (3.5" × 2")</title>
-  <link rel="icon" type="image/png" href="/assets/logo.png" />
+  <title>BlackSlate Transportation — Approved Single-Sided Business Card (3.5" × 2")</title>
+  <link rel="icon" type="image/png" href="/assets/logo-gold-nsew.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,500&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
   <style>
-    * { box-sizing: border-box; }
     body {
-      background: #11151E;
-      color: #F8FAFC;
       font-family: Inter, -apple-system, BlinkMacSystemFont, sans-serif;
-      margin: 0;
+      background: #0F131C;
+      color: #F8FAFC;
     }
     .font-serif-lux { font-family: "Cormorant Garamond", Georgia, serif; }
 
-    /* Exact US Business Card Aspect Ratio: 3.5in x 2in (scaled 1.35x on screen for crisp preview) */
+    /* Standard US Business Card: 3.5in x 2in */
     .biz-card {
       width: 3.5in;
       height: 2in;
+      border-radius: 10px;
       position: relative;
       overflow: hidden;
-      border-radius: 10px;
-      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+      background: radial-gradient(circle at 22% 24%, #1A2130 0%, #090B10 72%);
+      border: 1px solid rgba(200, 169, 106, 0.42);
+      box-shadow: 0 26px 64px rgba(0, 0, 0, 0.58);
+      page-break-inside: avoid;
+      break-inside: avoid;
+    }
+    .card-scale-wrap {
       transform-origin: top center;
     }
     @media screen and (min-width: 640px) {
       .card-scale-wrap {
-        transform: scale(1.28);
-        margin: 0.45in auto 0.65in;
+        transform: scale(1.25);
+        margin-bottom: 0.65in;
       }
     }
-    .gold-line {
-      height: 1px;
-      background: linear-gradient(90deg, transparent, #C8A96A, transparent);
-    }
-    .card-front {
-      background: radial-gradient(circle at 50% 42%, #181E2B 0%, #090B10 72%);
-      border: 1px solid rgba(200, 169, 106, 0.45);
-    }
-    .card-back {
-      background: linear-gradient(135deg, #0C0F16 0%, #141925 100%);
-      border: 1px solid rgba(200, 169, 106, 0.45);
+    .qr-box {
+      width: 78px;
+      height: 78px;
     }
     .qr-box img, .qr-box canvas {
-      width: 60px !important;
-      height: 60px !important;
-      display: block;
-    }
-    .qr-box-sm img, .qr-box-sm canvas {
-      width: 54px !important;
-      height: 54px !important;
+      width: 78px !important;
+      height: 78px !important;
       display: block;
     }
 
     @media print {
-      @page { size: letter portrait; margin: 0.5in; }
-      body { background: #FFFFFF !important; color: #000000 !important; }
+      @page { size: 3.5in 2in; margin: 0; }
+      body { background: #FFFFFF !important; margin: 0 !important; padding: 0 !important; }
       .no-print { display: none !important; }
-      .card-scale-wrap { transform: none !important; margin: 0.18in auto !important; }
-      body[data-print-only] .card-option-wrap { display: none !important; }
-      body[data-print-only="1"] .card-option-wrap[data-option="1"],
-      body[data-print-only="2"] .card-option-wrap[data-option="2"],
-      body[data-print-only="3"] .card-option-wrap[data-option="3"],
-      body[data-print-only="4"] .card-option-wrap[data-option="4"],
-      body[data-print-only="5"] .card-option-wrap[data-option="5"] { display: block !important; }
+      .card-scale-wrap { transform: none !important; margin: 0 !important; }
       .biz-card {
         box-shadow: none !important;
         border-radius: 0 !important;
+        border: none !important;
         -webkit-print-color-adjust: exact !important;
         print-color-adjust: exact !important;
       }
+      body[data-print-only] .card-option-wrap { display: none !important; }
+      body[data-print-only="gold"] .card-option-wrap[data-option="gold"],
+      body[data-print-only="white"] .card-option-wrap[data-option="white"] { display: block !important; }
     }
   </style>
 </head>
@@ -85,8 +74,8 @@
   <div class="no-print max-w-3xl mx-auto mb-8 space-y-4">
     <div class="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-4">
       <div>
-        <p class="text-[11px] font-semibold uppercase tracking-[0.24em] text-[#C8A96A]">Phase 1 Deliverable · 3.5" × 2" Print-Ready</p>
-        <h1 class="font-serif-lux text-3xl font-semibold text-white">Business Card Refresh</h1>
+        <p class="text-[11px] font-semibold uppercase tracking-[0.24em] text-[#C8A96A]">Selected Single-Sided Design · 3.5" × 2" Print-Ready</p>
+        <h1 class="font-serif-lux text-3xl font-semibold text-white">BlackSlate Business Card</h1>
       </div>
       <div class="flex items-center gap-2">
         <a href="/" class="px-4 py-2 rounded-xl border border-white/15 text-xs text-slate-300 hover:border-[#C8A96A]/60 hover:text-white inline-flex items-center gap-1.5 transition">
@@ -95,7 +84,7 @@
         </a>
         <button type="button" id="printAllBtn" class="px-5 py-2.5 rounded-xl bg-[#C8A96A] hover:bg-[#E3CC9A] text-[#090B10] font-semibold text-xs uppercase tracking-wider inline-flex items-center gap-1.5 transition shadow-lg">
           <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/></svg>
-          <span>Print All 5</span>
+          <span>Print Both</span>
         </button>
       </div>
     </div>
@@ -117,236 +106,102 @@
     </div>
   </div>
 
-  <!-- Cards Stage: 5 Executive Single-Sided Designs -->
+  <!-- Cards Stage: Selected Design in Champagne Gold NSEW & Crisp White NSEW -->
   <div class="max-w-4xl mx-auto flex flex-col items-center gap-10">
 
-    <!-- OPTION 1: OBSIDIAN TOP HEADER -->
-    <div class="card-option-wrap text-center w-full" data-option="1">
+    <!-- VARIANT A: CHAMPAGNE GOLD NSEW (Recommended) -->
+    <div class="card-option-wrap text-center w-full" data-option="gold">
       <div class="no-print flex items-center justify-center gap-3 mb-3">
-        <p class="text-[11px] uppercase tracking-[0.22em] text-[#E3CC9A] font-semibold">Option 1 · Obsidian Top Header</p>
-        <button type="button" data-print-option="1" class="print-one-btn px-2.5 py-1 rounded-lg border border-white/15 hover:border-[#C8A96A]/60 text-[10px] uppercase tracking-wider text-slate-300 hover:text-white transition">Print</button>
+        <p class="text-[11px] uppercase tracking-[0.22em] text-[#E3CC9A] font-semibold">Version A · Champagne Gold N · S · E · W (Recommended)</p>
+        <button type="button" data-print-option="gold" class="print-one-btn px-2.5 py-1 rounded-lg border border-[#C8A96A]/50 hover:bg-[#C8A96A]/15 text-[10px] uppercase tracking-wider text-[#E3CC9A] font-semibold transition">Print Gold</button>
       </div>
       <div class="card-scale-wrap">
-        <div class="biz-card card-back flex flex-col justify-between p-4 text-left mx-auto" style="background:radial-gradient(circle at 22% 24%, #1A2130 0%, #090B10 72%);">
+        <div class="biz-card flex items-stretch text-left mx-auto">
           <div style="position:absolute;inset:7px;border:1px solid rgba(200,169,106,0.28);border-radius:6px;pointer-events:none;"></div>
-          <div style="position:relative;z-index:1;display:flex;align-items:center;gap:11px;padding:2px 4px 8px;border-bottom:1px solid rgba(200,169,106,0.26);">
-            <img src="/assets/logo.png" alt="BlackSlate Compass Logo" style="width:44px;height:44px;object-fit:contain;filter:drop-shadow(0 0 10px rgba(255,255,255,0.28));flex-shrink:0;" />
-            <div style="min-width:0;">
-              <p style="margin:0;font-size:17px;font-weight:700;letter-spacing:0.26em;text-transform:uppercase;color:#FFFFFF;line-height:1.05;">BLACKSLATE</p>
-              <p style="margin:3px 0 0;font-size:7.8px;font-weight:600;letter-spacing:0.34em;text-transform:uppercase;color:#E3CC9A;line-height:1;">TRANSPORTATION</p>
-            </div>
-          </div>
-          <div style="position:relative;z-index:1;display:flex;align-items:flex-end;justify-content:space-between;gap:10px;padding:4px 4px 2px;flex:1;">
-            <div style="display:flex;flex-direction:column;justify-content:flex-end;gap:6px;min-width:0;">
-              <p class="font-serif-lux" style="margin:0;font-size:17px;font-weight:700;color:#FFFFFF;line-height:1.05;">Kyle Blackshere</p>
-              <div style="display:flex;flex-direction:column;gap:3.5px;font-size:8.2px;color:#E2E8F0;">
-                <div style="display:flex;align-items:center;gap:6px;">
-                  <svg style="width:10px;height:10px;color:#C8A96A;flex-shrink:0;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
-                  <span>(615) 440-6254</span>
-                </div>
-                <div style="display:flex;align-items:center;gap:6px;">
-                  <svg style="width:10px;height:10px;color:#C8A96A;flex-shrink:0;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
-                  <span>BlackSlate615@icloud.com</span>
-                </div>
-                <div style="display:flex;align-items:center;gap:6px;">
-                  <svg style="width:10px;height:10px;color:#C8A96A;flex-shrink:0;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg>
-                  <span class="card-domain-text">BlackSlateNashville.com</span>
-                </div>
+          <!-- Left Column: Brand + Name + Contact -->
+          <div style="position:relative;z-index:1;flex:1;min-width:0;padding:15px 14px 15px 18px;display:flex;flex-direction:column;justify-content:space-between;">
+            <div style="display:flex;align-items:center;gap:10px;padding-bottom:9px;border-bottom:1px solid rgba(200,169,106,0.26);">
+              <img src="/assets/logo-gold-nsew.png" alt="BlackSlate Compass Logo (Gold NSEW)" style="width:42px;height:42px;object-fit:contain;filter:drop-shadow(0 0 8px rgba(227,204,154,0.22));flex-shrink:0;" />
+              <div style="min-width:0;">
+                <p style="margin:0;font-size:14.5px;font-weight:700;letter-spacing:0.24em;text-transform:uppercase;color:#FFFFFF;line-height:1.08;">BLACKSLATE</p>
+                <p style="margin:3px 0 0;font-size:7px;font-weight:600;letter-spacing:0.32em;text-transform:uppercase;color:#E3CC9A;line-height:1;">TRANSPORTATION</p>
               </div>
             </div>
-            <div style="display:flex;flex-direction:column;align-items:center;flex-shrink:0;">
-              <div style="background:#FFFFFF;padding:4px;border-radius:6px;border:1px solid #C8A96A;">
-                <div class="qr-box"></div>
-              </div>
-              <p style="margin:4px 0 0;font-size:6px;font-weight:600;letter-spacing:0.15em;text-transform:uppercase;color:#E3CC9A;text-align:center;">Scan to Reserve</p>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- OPTION 2: SYMMETRICAL PRIVATE CLUB (CENTERED CREST) -->
-    <div class="card-option-wrap text-center w-full" data-option="2">
-      <div class="no-print flex items-center justify-center gap-3 mb-3">
-        <p class="text-[11px] uppercase tracking-[0.22em] text-[#E3CC9A] font-semibold">Option 2 · Symmetrical Private Club</p>
-        <button type="button" data-print-option="2" class="print-one-btn px-2.5 py-1 rounded-lg border border-white/15 hover:border-[#C8A96A]/60 text-[10px] uppercase tracking-wider text-slate-300 hover:text-white transition">Print</button>
-      </div>
-      <div class="card-scale-wrap">
-        <div class="biz-card card-front flex flex-col justify-between p-4 text-left mx-auto">
-          <div style="position:absolute;inset:7px;border:1px solid rgba(200,169,106,0.28);border-radius:6px;pointer-events:none;"></div>
-          <div style="position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;text-align:center;padding-top:1px;">
-            <div style="display:flex;align-items:center;gap:10px;">
-              <img src="/assets/logo.png" alt="BlackSlate Compass Logo" style="width:38px;height:38px;object-fit:contain;filter:drop-shadow(0 0 10px rgba(255,255,255,0.28));" />
-              <div style="text-align:left;">
-                <p style="margin:0;font-size:16px;font-weight:700;letter-spacing:0.26em;text-transform:uppercase;color:#FFFFFF;line-height:1.05;">BLACKSLATE</p>
-                <p style="margin:2.5px 0 0;font-size:7.5px;font-weight:600;letter-spacing:0.34em;text-transform:uppercase;color:#E3CC9A;line-height:1;">TRANSPORTATION</p>
-              </div>
-            </div>
-            <div class="gold-line" style="width:82%;margin:7px auto 0;"></div>
-          </div>
-          <div style="position:relative;z-index:1;display:flex;align-items:flex-end;justify-content:space-between;gap:10px;padding:2px 6px;">
-            <div style="display:flex;flex-direction:column;gap:5.5px;min-width:0;">
-              <p class="font-serif-lux" style="margin:0;font-size:16.5px;font-weight:700;color:#FFFFFF;line-height:1.05;">Kyle Blackshere</p>
-              <div style="display:flex;flex-direction:column;gap:3.5px;font-size:8px;color:#E2E8F0;">
-                <div style="display:flex;align-items:center;gap:6px;">
-                  <svg style="width:10px;height:10px;color:#C8A96A;flex-shrink:0;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
-                  <span>(615) 440-6254</span>
-                </div>
-                <div style="display:flex;align-items:center;gap:6px;">
-                  <svg style="width:10px;height:10px;color:#C8A96A;flex-shrink:0;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
-                  <span>BlackSlate615@icloud.com</span>
-                </div>
-                <div style="display:flex;align-items:center;gap:6px;">
-                  <svg style="width:10px;height:10px;color:#C8A96A;flex-shrink:0;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg>
-                  <span class="card-domain-text">BlackSlateNashville.com</span>
-                </div>
-              </div>
-            </div>
-            <div style="display:flex;flex-direction:column;align-items:center;flex-shrink:0;">
-              <div style="background:#FFFFFF;padding:4px;border-radius:6px;border:1px solid #C8A96A;">
-                <div class="qr-box"></div>
-              </div>
-              <p style="margin:4px 0 0;font-size:6px;font-weight:600;letter-spacing:0.15em;text-transform:uppercase;color:#E3CC9A;">Scan to Reserve</p>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- OPTION 3: ARCHITECTURAL SPLIT (BRAND LEFT, CONTACT + QR RIGHT) -->
-    <div class="card-option-wrap text-center w-full" data-option="3">
-      <div class="no-print flex items-center justify-center gap-3 mb-3">
-        <p class="text-[11px] uppercase tracking-[0.22em] text-[#E3CC9A] font-semibold">Option 3 · Architectural Split</p>
-        <button type="button" data-print-option="3" class="print-one-btn px-2.5 py-1 rounded-lg border border-white/15 hover:border-[#C8A96A]/60 text-[10px] uppercase tracking-wider text-slate-300 hover:text-white transition">Print</button>
-      </div>
-      <div class="card-scale-wrap">
-        <div class="biz-card card-back flex items-stretch text-left mx-auto" style="background:#090B10;">
-          <div style="position:absolute;inset:7px;border:1px solid rgba(200,169,106,0.24);border-radius:6px;pointer-events:none;z-index:2;"></div>
-          <!-- Left Brand Showcase Panel -->
-          <div style="width:43%;background:radial-gradient(circle at 50% 44%, #1A2233 0%, #090B10 80%);border-right:1px solid rgba(200,169,106,0.3);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:12px 10px;text-align:center;position:relative;z-index:1;">
-            <img src="/assets/logo.png" alt="BlackSlate Compass Logo" style="width:54px;height:54px;object-fit:contain;filter:drop-shadow(0 0 12px rgba(255,255,255,0.28));margin-bottom:8px;" />
-            <p style="margin:0;font-size:13px;font-weight:700;letter-spacing:0.24em;text-transform:uppercase;color:#FFFFFF;line-height:1.1;">BLACKSLATE</p>
-            <p style="margin:3px 0 0;font-size:6.5px;font-weight:600;letter-spacing:0.3em;text-transform:uppercase;color:#E3CC9A;">TRANSPORTATION</p>
-          </div>
-          <!-- Right Contact + Compact QR -->
-          <div style="flex:1;padding:13px 14px 12px 13px;display:flex;flex-direction:column;justify-content:space-between;position:relative;z-index:1;min-width:0;">
-            <div>
-              <p class="font-serif-lux" style="margin:0;font-size:17px;font-weight:700;color:#FFFFFF;line-height:1.05;">Kyle Blackshere</p>
-              <div style="height:1px;width:44px;background:#C8A96A;margin-top:5px;opacity:0.7;"></div>
-            </div>
-            <div style="display:flex;flex-direction:column;gap:3.5px;font-size:7.8px;color:#E2E8F0;">
-              <div style="display:flex;align-items:center;gap:5.5px;">
-                <svg style="width:9.5px;height:9.5px;color:#C8A96A;flex-shrink:0;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+            <p class="font-serif-lux" style="margin:4px 0 2px;font-size:18px;font-weight:700;color:#FFFFFF;line-height:1.08;">Kyle Blackshere</p>
+            <div style="display:flex;flex-direction:column;gap:4px;font-size:8.4px;color:#E2E8F0;">
+              <div style="display:flex;align-items:center;gap:6px;">
+                <svg style="width:10.5px;height:10.5px;color:#C8A96A;flex-shrink:0;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
                 <span>(615) 440-6254</span>
               </div>
-              <div style="display:flex;align-items:center;gap:5.5px;">
-                <svg style="width:9.5px;height:9.5px;color:#C8A96A;flex-shrink:0;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
-                <span style="truncate;">BlackSlate615@icloud.com</span>
-              </div>
-              <div style="display:flex;align-items:center;gap:5.5px;">
-                <svg style="width:9.5px;height:9.5px;color:#C8A96A;flex-shrink:0;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg>
-                <span class="card-domain-text">BlackSlateNashville.com</span>
-              </div>
-            </div>
-            <div style="display:flex;align-items:center;gap:8px;">
-              <div style="background:#FFFFFF;padding:3px;border-radius:5px;border:1px solid #C8A96A;flex-shrink:0;">
-                <div class="qr-box qr-box-sm"></div>
-              </div>
-              <p style="margin:0;font-size:6.2px;font-weight:600;letter-spacing:0.14em;text-transform:uppercase;color:#E3CC9A;line-height:1.35;">Scan to<br/>Reserve</p>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- OPTION 4: MINIMALIST ATELIER (CLEAN MATTE OBSIDIAN + GOLD ACCENT BAR) -->
-    <div class="card-option-wrap text-center w-full" data-option="4">
-      <div class="no-print flex items-center justify-center gap-3 mb-3">
-        <p class="text-[11px] uppercase tracking-[0.22em] text-[#E3CC9A] font-semibold">Option 4 · Minimalist Atelier</p>
-        <button type="button" data-print-option="4" class="print-one-btn px-2.5 py-1 rounded-lg border border-white/15 hover:border-[#C8A96A]/60 text-[10px] uppercase tracking-wider text-slate-300 hover:text-white transition">Print</button>
-      </div>
-      <div class="card-scale-wrap">
-        <div class="biz-card flex flex-col justify-between p-4 text-left mx-auto" style="background:#090B10;border:1px solid rgba(200,169,106,0.38);">
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
-            <div style="display:flex;align-items:center;gap:10px;">
-              <img src="/assets/logo.png" alt="BlackSlate Compass Logo" style="width:42px;height:42px;object-fit:contain;filter:drop-shadow(0 0 8px rgba(255,255,255,0.22));" />
-              <div>
-                <p style="margin:0;font-size:17.5px;font-weight:700;letter-spacing:0.25em;text-transform:uppercase;color:#FFFFFF;line-height:1.05;">BLACKSLATE</p>
-                <p style="margin:3px 0 0;font-size:7.5px;font-weight:600;letter-spacing:0.34em;text-transform:uppercase;color:#C8A96A;line-height:1;">TRANSPORTATION</p>
-              </div>
-            </div>
-          </div>
-          <div style="display:flex;align-items:flex-end;justify-content:space-between;gap:10px;">
-            <div style="border-left:2px solid #C8A96A;padding-left:10px;display:flex;flex-direction:column;gap:5px;">
-              <p class="font-serif-lux" style="margin:0;font-size:17px;font-weight:700;color:#FFFFFF;line-height:1.05;">Kyle Blackshere</p>
-              <div style="display:flex;flex-direction:column;gap:3px;font-size:8px;color:#CBD5E1;">
-                <div style="display:flex;align-items:center;gap:6px;">
-                  <svg style="width:9.5px;height:9.5px;color:#C8A96A;flex-shrink:0;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
-                  <span>(615) 440-6254</span>
-                </div>
-                <div style="display:flex;align-items:center;gap:6px;">
-                  <svg style="width:9.5px;height:9.5px;color:#C8A96A;flex-shrink:0;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
-                  <span>BlackSlate615@icloud.com</span>
-                </div>
-                <div style="display:flex;align-items:center;gap:6px;">
-                  <svg style="width:9.5px;height:9.5px;color:#C8A96A;flex-shrink:0;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg>
-                  <span class="card-domain-text">BlackSlateNashville.com</span>
-                </div>
-              </div>
-            </div>
-            <div style="display:flex;flex-direction:column;align-items:center;flex-shrink:0;">
-              <div style="background:#FFFFFF;padding:4px;border-radius:6px;border:1px solid #C8A96A;">
-                <div class="qr-box"></div>
-              </div>
-              <p style="margin:4px 0 0;font-size:5.8px;font-weight:600;letter-spacing:0.15em;text-transform:uppercase;color:#C8A96A;">Scan to Reserve</p>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- OPTION 5: EXECUTIVE GOLD-CROWN (BRAND + QR TOP, NAME + CONTACT BOTTOM) -->
-    <div class="card-option-wrap text-center w-full" data-option="5">
-      <div class="no-print flex items-center justify-center gap-3 mb-3">
-        <p class="text-[11px] uppercase tracking-[0.22em] text-[#E3CC9A] font-semibold">Option 5 · Executive Gold-Crown</p>
-        <button type="button" data-print-option="5" class="print-one-btn px-2.5 py-1 rounded-lg border border-white/15 hover:border-[#C8A96A]/60 text-[10px] uppercase tracking-wider text-slate-300 hover:text-white transition">Print</button>
-      </div>
-      <div class="card-scale-wrap">
-        <div class="biz-card card-back flex flex-col justify-between p-4 text-left mx-auto" style="background:linear-gradient(155deg, #131824 0%, #090B10 68%);">
-          <div style="position:absolute;top:0;left:0;right:0;height:2.5px;background:linear-gradient(90deg, #9C7D40, #E3CC9A, #9C7D40);"></div>
-          <!-- Top: Enlarged Brand Left + QR Top-Right -->
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:2px;">
-            <div style="display:flex;align-items:center;gap:10px;min-width:0;">
-              <img src="/assets/logo.png" alt="BlackSlate Compass Logo" style="width:46px;height:46px;object-fit:contain;filter:drop-shadow(0 0 10px rgba(255,255,255,0.28));flex-shrink:0;" />
-              <div>
-                <p style="margin:0;font-size:15.5px;font-weight:700;letter-spacing:0.24em;text-transform:uppercase;color:#FFFFFF;line-height:1.05;">BLACKSLATE</p>
-                <p style="margin:3px 0 0;font-size:7.2px;font-weight:600;letter-spacing:0.3em;text-transform:uppercase;color:#E3CC9A;line-height:1;">TRANSPORTATION</p>
-              </div>
-            </div>
-            <div style="display:flex;flex-direction:column;align-items:center;flex-shrink:0;">
-              <div style="background:#FFFFFF;padding:3.5px;border-radius:6px;border:1px solid #C8A96A;">
-                <div class="qr-box qr-box-sm"></div>
-              </div>
-              <p style="margin:3px 0 0;font-size:5.5px;font-weight:600;letter-spacing:0.14em;text-transform:uppercase;color:#E3CC9A;">Scan to Reserve</p>
-            </div>
-          </div>
-          <!-- Bottom: Name Left + Contact Right -->
-          <div style="border-top:1px solid rgba(200,169,106,0.24);padding-top:8px;display:flex;align-items:flex-end;justify-content:space-between;gap:8px;">
-            <p class="font-serif-lux" style="margin:0;font-size:17px;font-weight:700;color:#FFFFFF;line-height:1.05;white-space:nowrap;">Kyle Blackshere</p>
-            <div style="display:flex;flex-direction:column;gap:2.8px;font-size:7.8px;color:#E2E8F0;text-align:right;align-items:flex-end;">
-              <div style="display:flex;align-items:center;gap:5px;">
-                <span>(615) 440-6254</span>
-                <svg style="width:9.5px;height:9.5px;color:#C8A96A;flex-shrink:0;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
-              </div>
-              <div style="display:flex;align-items:center;gap:5px;">
+              <div style="display:flex;align-items:center;gap:6px;">
+                <svg style="width:10.5px;height:10.5px;color:#C8A96A;flex-shrink:0;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
                 <span>BlackSlate615@icloud.com</span>
-                <svg style="width:9.5px;height:9.5px;color:#C8A96A;flex-shrink:0;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
               </div>
-              <div style="display:flex;align-items:center;gap:5px;">
+              <div style="display:flex;align-items:center;gap:6px;">
+                <svg style="width:10.5px;height:10.5px;color:#C8A96A;flex-shrink:0;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg>
                 <span class="card-domain-text">BlackSlateNashville.com</span>
-                <svg style="width:9.5px;height:9.5px;color:#C8A96A;flex-shrink:0;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg>
               </div>
             </div>
+          </div>
+
+          <!-- Hairline Vertical Divider -->
+          <div style="position:relative;z-index:1;width:1px;margin:16px 0;background:rgba(200,169,106,0.26);flex-shrink:0;"></div>
+
+          <!-- Right Column: QR Code -->
+          <div style="position:relative;z-index:1;width:112px;padding:15px 16px 15px 12px;display:flex;flex-direction:column;align-items:center;justify-content:center;flex-shrink:0;">
+            <div style="background:#FFFFFF;padding:5px;border-radius:7px;border:1.5px solid #C8A96A;box-shadow:0 6px 18px rgba(0,0,0,0.4);">
+              <div class="qr-box"></div>
+            </div>
+            <p style="margin:7px 0 0;font-size:6.4px;font-weight:700;letter-spacing:0.16em;text-transform:uppercase;color:#E3CC9A;text-align:center;">Scan to Reserve</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- VARIANT B: CRISP WHITE NSEW -->
+    <div class="card-option-wrap text-center w-full" data-option="white">
+      <div class="no-print flex items-center justify-center gap-3 mb-3">
+        <p class="text-[11px] uppercase tracking-[0.22em] text-slate-200 font-semibold">Version B · Crisp White N · S · E · W</p>
+        <button type="button" data-print-option="white" class="print-one-btn px-2.5 py-1 rounded-lg border border-white/20 hover:border-white/50 text-[10px] uppercase tracking-wider text-slate-200 hover:text-white font-semibold transition">Print White</button>
+      </div>
+      <div class="card-scale-wrap">
+        <div class="biz-card flex items-stretch text-left mx-auto">
+          <div style="position:absolute;inset:7px;border:1px solid rgba(200,169,106,0.28);border-radius:6px;pointer-events:none;"></div>
+          <!-- Left Column: Brand + Name + Contact -->
+          <div style="position:relative;z-index:1;flex:1;min-width:0;padding:15px 14px 15px 18px;display:flex;flex-direction:column;justify-content:space-between;">
+            <div style="display:flex;align-items:center;gap:10px;padding-bottom:9px;border-bottom:1px solid rgba(200,169,106,0.26);">
+              <img src="/assets/logo-white-nsew.png" alt="BlackSlate Compass Logo (White NSEW)" style="width:42px;height:42px;object-fit:contain;filter:drop-shadow(0 0 8px rgba(255,255,255,0.22));flex-shrink:0;" />
+              <div style="min-width:0;">
+                <p style="margin:0;font-size:14.5px;font-weight:700;letter-spacing:0.24em;text-transform:uppercase;color:#FFFFFF;line-height:1.08;">BLACKSLATE</p>
+                <p style="margin:3px 0 0;font-size:7px;font-weight:600;letter-spacing:0.32em;text-transform:uppercase;color:#E3CC9A;line-height:1;">TRANSPORTATION</p>
+              </div>
+            </div>
+            <p class="font-serif-lux" style="margin:4px 0 2px;font-size:18px;font-weight:700;color:#FFFFFF;line-height:1.08;">Kyle Blackshere</p>
+            <div style="display:flex;flex-direction:column;gap:4px;font-size:8.4px;color:#E2E8F0;">
+              <div style="display:flex;align-items:center;gap:6px;">
+                <svg style="width:10.5px;height:10.5px;color:#C8A96A;flex-shrink:0;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                <span>(615) 440-6254</span>
+              </div>
+              <div style="display:flex;align-items:center;gap:6px;">
+                <svg style="width:10.5px;height:10.5px;color:#C8A96A;flex-shrink:0;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+                <span>BlackSlate615@icloud.com</span>
+              </div>
+              <div style="display:flex;align-items:center;gap:6px;">
+                <svg style="width:10.5px;height:10.5px;color:#C8A96A;flex-shrink:0;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg>
+                <span class="card-domain-text">BlackSlateNashville.com</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Hairline Vertical Divider -->
+          <div style="position:relative;z-index:1;width:1px;margin:16px 0;background:rgba(200,169,106,0.26);flex-shrink:0;"></div>
+
+          <!-- Right Column: QR Code -->
+          <div style="position:relative;z-index:1;width:112px;padding:15px 16px 15px 12px;display:flex;flex-direction:column;align-items:center;justify-content:center;flex-shrink:0;">
+            <div style="background:#FFFFFF;padding:5px;border-radius:7px;border:1.5px solid #C8A96A;box-shadow:0 6px 18px rgba(0,0,0,0.4);">
+              <div class="qr-box"></div>
+            </div>
+            <p style="margin:7px 0 0;font-size:6.4px;font-weight:700;letter-spacing:0.16em;text-transform:uppercase;color:#E3CC9A;text-align:center;">Scan to Reserve</p>
           </div>
         </div>
       </div>
@@ -360,8 +215,8 @@
         box.innerHTML = '';
         new QRCode(box, {
           text: url,
-          width: 148,
-          height: 148,
+          width: 156,
+          height: 156,
           colorDark: '#090B10',
           colorLight: '#FFFFFF',
           correctLevel: QRCode.CorrectLevel.M,
