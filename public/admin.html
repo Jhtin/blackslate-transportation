@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/bs-ui.css?v=20261221e" />
+  <link rel="stylesheet" href="/bs-ui.css?v=20261221h" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" media="print" onload="this.media='all'" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -836,8 +836,9 @@
   <!-- ===================================================================== -->
   <!-- QUICK MANUAL PHONE / TEXT BOOKING MODAL (Calm Progressive Disclosure) -->
   <!-- ===================================================================== -->
-  <div id="manualBookingModal" class="hidden fixed inset-0 z-50 bg-obsidian/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="w-full max-w-xl bg-graphite border-t sm:border border-gold/40 rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden max-h-[92vh] flex flex-col">
+  <div id="manualBookingModal" class="hidden fixed inset-0 z-50 bg-obsidian/80 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bs-modal-panel-in relative w-full max-w-xl bg-graphite border-t sm:border border-gold/35 rounded-t-3xl sm:rounded-3xl shadow-[0_32px_90px_rgba(0,0,0,0.7)] overflow-hidden max-h-[92vh] flex flex-col">
+      <div class="absolute top-0 inset-x-0 h-[2px] bg-gradient-to-r from-transparent via-gold to-transparent"></div>
       <div class="sm:hidden pt-2.5 flex justify-center"><span class="w-10 h-1 rounded-full bg-white/20"></span></div>
       <div class="px-6 py-4 border-b border-white/10 flex items-center justify-between gap-3">
         <div>
@@ -853,34 +854,50 @@
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <label class="space-y-1">
             <span class="text-slate-400">Client Name *</span>
-            <input type="text" id="mbName" required placeholder="John Smith" class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian border border-white/15 text-white" />
+            <input type="text" id="mbName" required placeholder="John Smith" class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian border border-white/15 focus:border-gold/60 focus:outline-none text-white transition" />
           </label>
           <label class="space-y-1">
             <span class="text-slate-400">Client Mobile</span>
-            <input type="tel" id="mbPhone" placeholder="(615) 555-0188" class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian border border-white/15 text-white" />
+            <input type="tel" id="mbPhone" placeholder="(615) 555-0188" class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian border border-white/15 focus:border-gold/60 focus:outline-none text-white transition" />
           </label>
         </div>
 
-        <!-- 2. When -->
-        <div class="grid grid-cols-2 gap-3">
-          <label class="space-y-1">
-            <span class="text-slate-400">Pickup Date *</span>
-            <input type="date" id="mbDate" required class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian border border-white/15 text-white" />
-          </label>
-          <label class="space-y-1">
-            <span class="text-slate-400">Pickup Time *</span>
-            <select id="mbTime" required class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian border border-white/15 text-white"></select>
-          </label>
+        <!-- 2. When (Apple iOS Frameless Calendar + Scroll-Wheel Picker Trigger) -->
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-slate-400">Pickup Date &amp; Time *</span>
+            <span id="mbAvailBadge" class="hidden inline-flex items-center gap-1.5 text-[11px] font-medium"></span>
+          </div>
+          <input type="hidden" id="mbDate" />
+          <input type="hidden" id="mbTime" />
+          <button type="button" id="mbDatetimeBtn" class="w-full min-h-[46px] px-3.5 py-2.5 rounded-xl bg-obsidian border border-white/15 hover:border-gold/55 text-left flex items-center justify-between gap-3 transition group">
+            <span class="inline-flex items-center gap-2.5 min-w-0">
+              <span class="w-7 h-7 rounded-lg bg-gold/10 border border-gold/25 text-gold-light flex items-center justify-center shrink-0">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>
+              </span>
+              <span id="mbDatetimeDisplay" class="text-sm font-medium text-white tabular-nums truncate">Select pickup date &amp; time</span>
+            </span>
+            <span class="inline-flex items-center gap-1.5 text-[10px] uppercase tracking-[0.14em] text-slate-400 group-hover:text-gold-light shrink-0 transition">
+              <span>CT</span>
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+            </span>
+          </button>
         </div>
 
-        <!-- 3. Where (+ Collapsible Pin on Map) -->
+        <!-- 3. Where (+ Swap & Collapsible Pin on Map) -->
         <div class="space-y-2">
           <div class="flex items-center justify-between gap-2">
             <span class="text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-400">Route</span>
-            <button type="button" id="mbToggleMapBtn" aria-expanded="false" class="px-2.5 py-1 rounded-lg bg-obsidian border border-gold/35 hover:bg-gold/15 text-gold-light text-[11px] font-semibold inline-flex items-center gap-1.5 transition">
-              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
-              <span>Pin on Map</span>
-            </button>
+            <div class="flex items-center gap-1.5">
+              <button type="button" id="mbSwapRouteBtn" title="Swap Pickup &amp; Drop-off" aria-label="Swap Pickup and Drop-off" class="px-2.5 py-1 rounded-full bg-obsidian border border-white/15 hover:border-gold/45 text-slate-300 hover:text-gold-light text-[11px] font-medium inline-flex items-center gap-1.5 transition">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7 16-4-4 4-4"/><path d="M3 12h18"/><path d="m17 8 4 4-4 4"/></svg>
+                <span>Swap</span>
+              </button>
+              <button type="button" id="mbToggleMapBtn" aria-expanded="false" class="px-2.5 py-1 rounded-full bg-obsidian border border-gold/35 hover:bg-gold/15 text-gold-light text-[11px] font-semibold inline-flex items-center gap-1.5 transition">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+                <span>Pin on Map</span>
+              </button>
+            </div>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div class="space-y-1 relative">
@@ -1015,9 +1032,12 @@
           <span>Send confirmation Email (.ics) &amp; SMS to rider</span>
         </label>
         <div id="mbErrorAlert" class="hidden p-3.5 rounded-xl bg-red-500/10 border border-red-400/40 text-red-200 text-xs leading-relaxed space-y-2"></div>
-        <div class="flex justify-end gap-2 pt-2 border-t border-white/10">
-          <button type="button" id="cancelManualBookingBtn" class="px-4 py-2.5 rounded-xl border border-white/15 text-slate-300 hover:border-white/30 transition">Cancel</button>
-          <button type="submit" id="mbSubmitBtn" class="px-6 py-2.5 rounded-xl bg-gold hover:bg-gold-light text-obsidian font-semibold transition">Save &amp; Add to Calendar</button>
+        <div class="flex justify-end gap-2 pt-3 border-t border-white/10">
+          <button type="button" id="cancelManualBookingBtn" class="px-4 py-2.5 rounded-full bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 text-slate-200 font-medium transition">Cancel</button>
+          <button type="submit" id="mbSubmitBtn" class="btn-gold-sheen px-5 sm:px-6 py-2.5 rounded-full bg-gradient-to-r from-gold-light via-gold to-gold-dark text-obsidian font-semibold inline-flex items-center gap-1.5 shadow-lg transition">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+            <span>Save &amp; Add to Calendar</span>
+          </button>
         </div>
       </form>
     </div>
@@ -1026,8 +1046,9 @@
   <!-- ===================================================================== -->
   <!-- SMART DISPATCH & SCHEDULING VALIDATION MODAL                          -->
   <!-- ===================================================================== -->
-  <div id="dispatchModal" class="hidden fixed inset-0 z-50 bg-obsidian/85 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="w-full max-w-2xl bg-graphite border-t sm:border border-gold/40 rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden max-h-[92vh] flex flex-col">
+  <div id="dispatchModal" class="hidden fixed inset-0 z-50 bg-obsidian/85 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bs-modal-panel-in relative w-full max-w-2xl bg-graphite border-t sm:border border-gold/35 rounded-t-3xl sm:rounded-3xl shadow-[0_32px_90px_rgba(0,0,0,0.7)] overflow-hidden max-h-[92vh] flex flex-col">
+      <div class="absolute top-0 inset-x-0 h-[2px] bg-gradient-to-r from-transparent via-gold to-transparent"></div>
       <div class="sm:hidden pt-2.5 flex justify-center"><span class="w-10 h-1 rounded-full bg-white/20"></span></div>
       <div class="px-6 py-4 border-b border-white/10 flex items-center justify-between gap-3">
         <div>
@@ -1049,14 +1070,23 @@
             <span class="text-slate-400">Assigned Vehicle</span>
             <select id="dmVehicle" class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian border border-white/15 text-white"></select>
           </label>
-          <label class="space-y-1">
-            <span class="text-slate-400">Pickup Date</span>
-            <input type="date" id="dmDate" class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian border border-white/15 text-white" />
-          </label>
-          <label class="space-y-1">
-            <span class="text-slate-400">Pickup Time</span>
-            <select id="dmTime" class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian border border-white/15 text-white"></select>
-          </label>
+          <div class="sm:col-span-2 space-y-1.5">
+            <span class="block text-slate-400">Pickup Date &amp; Time</span>
+            <input type="hidden" id="dmDate" />
+            <input type="hidden" id="dmTime" />
+            <button type="button" id="dmDatetimeBtn" class="w-full min-h-[46px] px-3.5 py-2.5 rounded-xl bg-obsidian border border-white/15 hover:border-gold/55 text-left flex items-center justify-between gap-3 transition group">
+              <span class="inline-flex items-center gap-2.5 min-w-0">
+                <span class="w-7 h-7 rounded-lg bg-gold/10 border border-gold/25 text-gold-light flex items-center justify-center shrink-0">
+                  <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>
+                </span>
+                <span id="dmDatetimeDisplay" class="text-sm font-medium text-white tabular-nums truncate">Select pickup date &amp; time</span>
+              </span>
+              <span class="inline-flex items-center gap-1.5 text-[10px] uppercase tracking-[0.14em] text-slate-400 group-hover:text-gold-light shrink-0 transition">
+                <span>CT</span>
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+              </span>
+            </button>
+          </div>
           <label class="space-y-1">
             <span class="text-slate-400">Pickup Address</span>
             <input type="text" id="dmPickup" class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian border border-white/15 text-white" />
@@ -1072,18 +1102,97 @@
           <p class="text-slate-400">Automatically checking driver, vehicle, road travel time &amp; buffer...</p>
         </div>
 
-        <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/10">
-          <button type="button" id="cancelDispatchModalBtn" class="px-4 py-2.5 rounded-xl border border-white/15 hover:border-white/30 text-slate-300 font-medium transition">
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-white/10">
+          <button type="button" id="cancelDispatchModalBtn" class="px-4 py-2.5 rounded-full bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 text-slate-200 font-medium transition">
             Cancel
           </button>
           <div class="flex flex-wrap items-center gap-2">
-            <button type="button" id="dmSavePendingBtn" class="px-4 py-2.5 rounded-xl border border-amber-400/35 hover:bg-amber-500/10 text-amber-300 font-medium transition">
+            <button type="button" id="dmSavePendingBtn" class="px-4 py-2.5 rounded-full border border-amber-400/35 hover:bg-amber-500/10 text-amber-300 font-medium transition">
               Save Pending
             </button>
-            <button type="button" id="dmConfirmBtn" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold transition">
+            <button type="button" id="dmConfirmBtn" class="px-5 py-2.5 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white font-semibold transition">
               Confirm &amp; Dispatch
             </button>
           </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- ADMIN APPLE iOS DATE & TIME PICKER MODAL (Frameless Calendar + Wheel) -->
+  <!-- ===================================================================== -->
+  <div id="adminDtModal" class="hidden fixed inset-0 z-[60] bg-obsidian/80 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-5">
+    <div class="bs-modal-panel-in relative w-full max-w-2xl bg-obsidian text-white border-t sm:border border-gold/35 rounded-t-3xl sm:rounded-3xl shadow-[0_32px_90px_rgba(0,0,0,0.75)] overflow-hidden flex flex-col max-h-[90vh] sm:max-h-[92vh]">
+      <div class="absolute top-0 inset-x-0 h-[2px] bg-gradient-to-r from-transparent via-gold to-transparent"></div>
+      <div class="sm:hidden pt-2.5 flex justify-center"><span class="w-10 h-1 rounded-full bg-white/20"></span></div>
+
+      <div class="px-5 sm:px-6 py-4 border-b border-white/10 flex items-center justify-between gap-3">
+        <div>
+          <p class="text-[10px] font-semibold uppercase tracking-[0.22em] text-gold">Live Dispatch Schedule · Central Time (Nashville)</p>
+          <h3 id="adminDtTitle" class="font-serif text-xl sm:text-2xl font-semibold text-white">Select Pickup Date &amp; Time</h3>
+        </div>
+        <button type="button" id="closeAdminDtBtn" title="Close" aria-label="Close Date &amp; Time Picker" class="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="p-5 sm:p-6 overflow-y-auto grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
+        <!-- Left: Apple iOS Frameless Calendar -->
+        <div class="md:col-span-6 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <h4 id="adminDtMonthLabel" class="font-serif text-lg font-semibold text-white tracking-wide">December 2026</h4>
+            <div class="flex items-center gap-1">
+              <button type="button" id="adminDtPrevMonthBtn" title="Previous Month" aria-label="Previous Month" class="w-8 h-8 rounded-full hover:bg-white/[0.08] text-slate-300 hover:text-gold-light flex items-center justify-center transition">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+              </button>
+              <button type="button" id="adminDtNextMonthBtn" title="Next Month" aria-label="Next Month" class="w-8 h-8 rounded-full hover:bg-white/[0.08] text-slate-300 hover:text-gold-light flex items-center justify-center transition">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+              </button>
+            </div>
+          </div>
+          <div class="grid grid-cols-7 text-center text-[10px] uppercase tracking-wider text-slate-500 font-semibold pb-1">
+            <span>Su</span><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span>
+          </div>
+          <div id="adminDtCalGrid" class="grid grid-cols-7 gap-y-1"></div>
+        </div>
+
+        <!-- Right: Apple iOS 3-Column Scroll-Wheel Time Drum -->
+        <div class="md:col-span-6 flex flex-col justify-between md:border-l md:border-white/[0.08] md:pl-6 space-y-3">
+          <div class="flex items-baseline justify-between gap-2">
+            <h4 id="adminDtSelectedDateLabel" class="text-xs font-semibold uppercase tracking-[0.18em] text-gold-light">Pickup Time</h4>
+            <span id="adminDtOpenSummary" class="text-[11px] text-slate-400">Scroll or tap wheel</span>
+          </div>
+          <div class="bs-ios-wheel-stage rounded-2xl bg-obsidian/90 px-2">
+            <div class="bs-ios-wheel-band"></div>
+            <div class="bs-ios-wheel-fade"></div>
+            <div class="grid grid-cols-[1fr_auto_1fr_1fr] items-center h-full">
+              <div id="adminDtWheelHour" class="bs-ios-wheel-col bs-no-scrollbar" role="listbox" aria-label="Pickup Hour"></div>
+              <span class="relative z-[2] text-gold-light/80 font-semibold text-lg pb-0.5 select-none">:</span>
+              <div id="adminDtWheelMinute" class="bs-ios-wheel-col bs-no-scrollbar" role="listbox" aria-label="Pickup Minute"></div>
+              <div id="adminDtWheelMeridiem" class="bs-ios-wheel-col bs-no-scrollbar" role="listbox" aria-label="AM or PM"></div>
+            </div>
+          </div>
+          <div class="flex items-center justify-between gap-2 text-xs px-1 min-h-[24px]">
+            <span id="adminDtStatusText" class="text-slate-300">Checking live schedule...</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Clean iOS Footer -->
+      <div class="px-5 sm:px-6 py-4 bg-graphite border-t border-white/10 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-col leading-tight min-w-0">
+          <span id="adminDtPreviewText" class="text-sm font-semibold text-gold-light tabular-nums truncate"></span>
+          <span class="text-[10px] uppercase tracking-[0.16em] text-slate-400">Nashville Central Time (CT)</span>
+        </div>
+        <div class="flex items-center gap-2 shrink-0 ml-auto">
+          <button type="button" id="adminDtNextOpenBtn" class="px-4 py-2.5 rounded-full bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 hover:border-gold/40 text-slate-200 hover:text-gold-light font-medium text-xs transition">
+            Next Open
+          </button>
+          <button type="button" id="confirmAdminDtBtn" class="btn-gold-sheen px-5 sm:px-6 py-2.5 rounded-full bg-gradient-to-r from-gold-light via-gold to-gold-dark text-obsidian font-semibold text-xs uppercase tracking-[0.14em] inline-flex items-center gap-1.5 transition shadow-lg">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+            <span>Confirm</span>
+          </button>
         </div>
       </div>
     </div>
@@ -1218,7 +1327,7 @@
     </div>
   </div>
 
-  <script src="/bs-ui.js?v=20261221e"></script>
-  <script src="/admin.js?v=20261221g"></script>
+  <script src="/bs-ui.js?v=20261221h"></script>
+  <script src="/admin.js?v=20261221h"></script>
 </body>
 </html>

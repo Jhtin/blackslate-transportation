@@ -1908,6 +1908,452 @@
   });
 
   // =========================================================================
+  // ADMIN APPLE iOS DATE & TIME PICKER (Frameless Calendar + 3-Col Wheel)
+  // =========================================================================
+  const ADMIN_WHEEL_ITEM_H = 44;
+  const ADMIN_WHEEL_HOURS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+  const ADMIN_WHEEL_MINUTES = [0, 15, 30, 45];
+  const ADMIN_WHEEL_MERIDIEMS = ['AM', 'PM'];
+
+  const adminDtState = {
+    viewYear: new Date().getFullYear(),
+    viewMonth: new Date().getMonth(),
+    selectedDate: new Date(),
+    selectedHour12: 9,
+    selectedMinute: 0,
+    meridiem: 'AM',
+    busySlots: [],
+    activeFleetCount: 1,
+    durationMs: 2 * 3600 * 1000,
+    onConfirm: null,
+    wheelSyncing: false,
+    wheelBound: false,
+  };
+
+  function adminTo24Hour(h12, mer) {
+    const h = Number(h12) % 12;
+    return mer === 'PM' ? h + 12 : h;
+  }
+
+  function adminFrom24Hour(h24) {
+    const mer = h24 >= 12 ? 'PM' : 'AM';
+    const h12 = h24 % 12 === 0 ? 12 : h24 % 12;
+    return { hour12: h12, meridiem: mer };
+  }
+
+  function adminWallMs(y, m0, d, h24, min) {
+    if (window.BlackSlateUI?.nashvillePartsToMs) {
+      return window.BlackSlateUI.nashvillePartsToMs(y, m0 + 1, d, h24, min);
+    }
+    return new Date(y, m0, d, h24, min, 0, 0).getTime();
+  }
+
+  function formatAdminDatetimeLabel(dateYmd, timeHHMM) {
+    if (!dateYmd || !timeHHMM) return 'Select pickup date & time';
+    const mDate = dateYmd.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    const mTime = timeHHMM.match(/^(\d{2}):(\d{2})$/);
+    if (!mDate || !mTime) return `${dateYmd} ${timeHHMM}`;
+    const dObj = new Date(Number(mDate[1]), Number(mDate[2]) - 1, Number(mDate[3]), 12, 0, 0);
+    const dayStr = dObj.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' });
+    const h24 = Number(mTime[1]);
+    const min = mTime[2];
+    const h12 = h24 % 12 === 0 ? 12 : h24 % 12;
+    const mer = h24 >= 12 ? 'PM' : 'AM';
+    return `${dayStr} · ${h12}:${min} ${mer}`;
+  }
+
+  async function refreshAdminBusySlots() {
+    try {
+      const r = await fetch('/api/availability');
+      if (!r.ok) return;
+      const fresh = await r.json();
+      if (fresh?.ok) {
+        adminDtState.busySlots = fresh.busy_slots || [];
+        adminDtState.activeFleetCount = Math.max(1, Number(fresh.active_fleet_count) || 1);
+      }
+    } catch {}
+  }
+
+  function findAdminBusyConflict(slotMs, durMs) {
+    const slotEnd = slotMs + durMs;
+    const capacity = Math.max(1, adminDtState.activeFleetCount || 1);
+    let bookingOverlaps = 0;
+    let firstConflict = null;
+    for (const s of adminDtState.busySlots || []) {
+      const sStart = new Date(s.start).getTime();
+      const sEnd = new Date(s.end).getTime();
+      if (Number.isNaN(sStart) || Number.isNaN(sEnd)) continue;
+      if (slotMs < sEnd && slotEnd > sStart) {
+        if (s.type === 'blackout') return s;
+        bookingOverlaps++;
+        if (!firstConflict) firstConflict = s;
+        if (bookingOverlaps >= capacity) return firstConflict;
+      }
+    }
+    return null;
+  }
+
+  function findAdminNextOpenSlot(startMs, durMs) {
+    const stepMs = 15 * 60 * 1000;
+    let cursor = Math.ceil(startMs / stepMs) * stepMs;
+    for (let i = 0; i < 96 * 14; i++) {
+      if (!findAdminBusyConflict(cursor, durMs)) return cursor;
+      cursor += stepMs;
+    }
+    return Math.ceil(startMs / stepMs) * stepMs;
+  }
+
+  function getAdminDaySummary(year, month0, day, durMs) {
+    let openCount = 0;
+    let bookedCount = 0;
+    for (let h = 0; h < 24; h++) {
+      for (const m of [0, 30]) {
+        const ms = adminWallMs(year, month0, day, h, m);
+        if (findAdminBusyConflict(ms, durMs)) bookedCount++;
+        else openCount++;
+      }
+    }
+    return { openCount, bookedCount };
+  }
+
+  function scrollAdminWheelToIndex(el, idx, smooth = false) {
+    if (!el) return;
+    const targetTop = Math.max(0, idx) * ADMIN_WHEEL_ITEM_H;
+    if (Math.abs(el.scrollTop - targetTop) < 2) return;
+    adminDtState.wheelSyncing = true;
+    try {
+      el.scrollTo({ top: targetTop, behavior: smooth ? 'smooth' : 'auto' });
+    } catch {
+      el.scrollTop = targetTop;
+    }
+    clearTimeout(el._syncClear);
+    el._syncClear = setTimeout(() => { adminDtState.wheelSyncing = false; }, smooth ? 260 : 80);
+  }
+
+  function bindAdminWheelListeners() {
+    if (adminDtState.wheelBound) return;
+    adminDtState.wheelBound = true;
+    const bindCol = (colId, values, onChange) => {
+      const col = $(colId);
+      if (!col) return;
+      let timer = null;
+      col.addEventListener('scroll', () => {
+        if (adminDtState.wheelSyncing) return;
+        clearTimeout(timer);
+        timer = setTimeout(() => {
+          const idx = Math.min(values.length - 1, Math.max(0, Math.round(col.scrollTop / ADMIN_WHEEL_ITEM_H)));
+          onChange(values[idx]);
+        }, 70);
+      }, { passive: true });
+    };
+    bindCol('adminDtWheelHour', ADMIN_WHEEL_HOURS, (h12) => {
+      if (adminDtState.selectedHour12 !== h12) {
+        adminDtState.selectedHour12 = h12;
+        renderAdminDtWheels(false);
+      }
+    });
+    bindCol('adminDtWheelMinute', ADMIN_WHEEL_MINUTES, (min) => {
+      if (adminDtState.selectedMinute !== min) {
+        adminDtState.selectedMinute = min;
+        renderAdminDtWheels(false);
+      }
+    });
+    bindCol('adminDtWheelMeridiem', ADMIN_WHEEL_MERIDIEMS, (mer) => {
+      if (adminDtState.meridiem !== mer) {
+        adminDtState.meridiem = mer;
+        renderAdminDtWheels(false);
+      }
+    });
+  }
+
+  function renderAdminDtCalendar() {
+    const grid = $('adminDtCalGrid');
+    const monthLabel = $('adminDtMonthLabel');
+    if (!grid || !monthLabel) return;
+    const { viewYear, viewMonth, selectedDate, durationMs } = adminDtState;
+    const firstOfMonth = new Date(viewYear, viewMonth, 1);
+    monthLabel.textContent = firstOfMonth.toLocaleDateString([], { month: 'long', year: 'numeric' });
+    const startDow = firstOfMonth.getDay();
+    const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+
+    const nowWall = window.BlackSlateUI?.isoToNashvilleWall ? window.BlackSlateUI.isoToNashvilleWall(new Date()) : '';
+    const mNow = nowWall.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    const todayKey = mNow ? `${Number(mNow[1])}-${Number(mNow[2]) - 1}-${Number(mNow[3])}` : '';
+    const selKey = selectedDate
+      ? `${selectedDate.getFullYear()}-${selectedDate.getMonth()}-${selectedDate.getDate()}`
+      : '';
+
+    let html = '';
+    for (let i = 0; i < startDow; i++) html += '<div></div>';
+
+    for (let day = 1; day <= daysInMonth; day++) {
+      const { bookedCount } = getAdminDaySummary(viewYear, viewMonth, day, durationMs);
+      const dayKey = `${viewYear}-${viewMonth}-${day}`;
+      const isSelected = dayKey === selKey;
+      const isToday = dayKey === todayKey;
+      const cls = isSelected
+        ? 'bg-gold text-obsidian font-bold shadow-md shadow-gold/30'
+        : isToday
+        ? 'text-gold-light font-semibold hover:bg-white/[0.08]'
+        : 'text-slate-200 hover:bg-white/[0.08] hover:text-white font-medium';
+      const dot = bookedCount > 0
+        ? `<span class="w-1 h-1 rounded-full ${isSelected ? 'bg-obsidian/70' : 'bg-gold/80'} -mt-0.5"></span>`
+        : '';
+      html += `<div class="flex items-center justify-center h-9"><button type="button" data-admin-dt-day="${day}" class="admin-dt-day-btn w-9 h-9 rounded-full text-xs tabular-nums transition flex flex-col items-center justify-center ${cls}"><span>${day}</span>${dot}</button></div>`;
+    }
+    grid.innerHTML = html;
+    grid.querySelectorAll('.admin-dt-day-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const day = Number(btn.dataset.adminDtDay);
+        adminDtState.selectedDate = new Date(adminDtState.viewYear, adminDtState.viewMonth, day, 0, 0, 0, 0);
+        renderAdminDtCalendar();
+        renderAdminDtWheels(false);
+      });
+    });
+  }
+
+  function renderAdminDtWheels(syncScroll = true) {
+    bindAdminWheelListeners();
+    const hourCol = $('adminDtWheelHour');
+    const minCol = $('adminDtWheelMinute');
+    const merCol = $('adminDtWheelMeridiem');
+    if (!hourCol || !minCol || !merCol || !adminDtState.selectedDate) return;
+
+    const d = adminDtState.selectedDate;
+    const pad2 = (n) => String(n).padStart(2, '0');
+    const durMs = adminDtState.durationMs;
+
+    if ($('adminDtSelectedDateLabel')) {
+      $('adminDtSelectedDateLabel').textContent = d.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' });
+    }
+
+    const byHour24 = Array.from({ length: 24 }, () => []);
+    let firstOpenSlot = null;
+    for (let h = 0; h < 24; h++) {
+      for (const m of ADMIN_WHEEL_MINUTES) {
+        const ms = adminWallMs(d.getFullYear(), d.getMonth(), d.getDate(), h, m);
+        const h12 = h % 12 === 0 ? 12 : h % 12;
+        const label = `${h12}:${pad2(m)} ${h >= 12 ? 'PM' : 'AM'}`;
+        const conflict = findAdminBusyConflict(ms, durMs);
+        const item = { h, m, ms, label, conflict };
+        byHour24[h].push(item);
+        if (!conflict && !firstOpenSlot && ms >= Date.now() - 15 * 60 * 1000) {
+          firstOpenSlot = item;
+        }
+      }
+    }
+
+    const curH24 = adminTo24Hour(adminDtState.selectedHour12, adminDtState.meridiem);
+    const curSlot = byHour24[curH24]?.find((s) => s.m === adminDtState.selectedMinute) || null;
+    const isBusy = Boolean(curSlot?.conflict);
+    const isPast = Boolean(curSlot && curSlot.ms < Date.now() - 15 * 60 * 1000);
+
+    if ($('adminDtOpenSummary')) {
+      $('adminDtOpenSummary').textContent = firstOpenSlot ? `Open from ${firstOpenSlot.label}` : 'Scroll or tap wheel';
+    }
+
+    hourCol.innerHTML = ADMIN_WHEEL_HOURS.map((h12, idx) => {
+      const h24 = adminTo24Hour(h12, adminDtState.meridiem);
+      const hasOpen = byHour24[h24].some((s) => !s.conflict);
+      const isSel = h12 === adminDtState.selectedHour12;
+      const cls = isSel
+        ? hasOpen
+          ? 'text-gold-light text-lg font-semibold scale-105'
+          : 'text-amber-300 text-lg font-semibold'
+        : hasOpen
+        ? 'text-slate-300 text-base font-normal hover:text-white'
+        : 'text-slate-600/80 text-sm line-through';
+      return `<button type="button" data-wheel-idx="${idx}" class="bs-ios-wheel-item tabular-nums ${cls}">${h12}</button>`;
+    }).join('');
+    hourCol.querySelectorAll('.bs-ios-wheel-item').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const idx = Number(btn.dataset.wheelIdx);
+        adminDtState.selectedHour12 = ADMIN_WHEEL_HOURS[idx];
+        scrollAdminWheelToIndex(hourCol, idx, true);
+        renderAdminDtWheels(false);
+      });
+    });
+
+    const curHourSlots = byHour24[curH24] || [];
+    minCol.innerHTML = ADMIN_WHEEL_MINUTES.map((m, idx) => {
+      const slot = curHourSlots.find((s) => s.m === m);
+      const isOpen = slot && !slot.conflict;
+      const isSel = m === adminDtState.selectedMinute;
+      const cls = isSel
+        ? isOpen
+          ? 'text-gold-light text-lg font-semibold scale-105'
+          : 'text-amber-300 text-lg font-semibold'
+        : isOpen
+        ? 'text-slate-300 text-base font-normal hover:text-white'
+        : 'text-slate-600/80 text-sm line-through';
+      return `<button type="button" data-wheel-idx="${idx}" class="bs-ios-wheel-item tabular-nums ${cls}">${pad2(m)}</button>`;
+    }).join('');
+    minCol.querySelectorAll('.bs-ios-wheel-item').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const idx = Number(btn.dataset.wheelIdx);
+        adminDtState.selectedMinute = ADMIN_WHEEL_MINUTES[idx];
+        scrollAdminWheelToIndex(minCol, idx, true);
+        renderAdminDtWheels(false);
+      });
+    });
+
+    merCol.innerHTML = ADMIN_WHEEL_MERIDIEMS.map((mer, idx) => {
+      const isSel = mer === adminDtState.meridiem;
+      const cls = isSel
+        ? 'text-gold-light text-base font-semibold tracking-wider scale-105'
+        : 'text-slate-400 text-sm font-medium tracking-wider hover:text-white';
+      return `<button type="button" data-wheel-idx="${idx}" class="bs-ios-wheel-item ${cls}">${mer}</button>`;
+    }).join('');
+    merCol.querySelectorAll('.bs-ios-wheel-item').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const idx = Number(btn.dataset.wheelIdx);
+        adminDtState.meridiem = ADMIN_WHEEL_MERIDIEMS[idx];
+        scrollAdminWheelToIndex(merCol, idx, true);
+        renderAdminDtWheels(false);
+      });
+    });
+
+    if (syncScroll) {
+      requestAnimationFrame(() => {
+        scrollAdminWheelToIndex(hourCol, ADMIN_WHEEL_HOURS.indexOf(adminDtState.selectedHour12), false);
+        scrollAdminWheelToIndex(minCol, ADMIN_WHEEL_MINUTES.indexOf(adminDtState.selectedMinute), false);
+        scrollAdminWheelToIndex(merCol, ADMIN_WHEEL_MERIDIEMS.indexOf(adminDtState.meridiem), false);
+      });
+    }
+
+    const statusEl = $('adminDtStatusText');
+    if (statusEl && curSlot) {
+      if (isBusy) {
+        const jumpHtml = firstOpenSlot
+          ? `<button type="button" id="adminDtJumpOpenBtn" class="text-gold-light font-semibold underline decoration-gold/50 underline-offset-2 hover:text-white">Jump to ${esc(firstOpenSlot.label)}</button>`
+          : '';
+        statusEl.innerHTML = `<span class="inline-flex flex-wrap items-center gap-1.5 text-amber-300"><span class="w-1.5 h-1.5 rounded-full bg-amber-400 shrink-0"></span><span>Overlaps schedule${jumpHtml ? ' ·' : ''}</span>${jumpHtml}</span>`;
+        $('adminDtJumpOpenBtn')?.addEventListener('click', () => {
+          const p = adminFrom24Hour(firstOpenSlot.h);
+          adminDtState.meridiem = p.meridiem;
+          adminDtState.selectedHour12 = p.hour12;
+          adminDtState.selectedMinute = firstOpenSlot.m;
+          renderAdminDtWheels(true);
+        });
+      } else if (isPast) {
+        statusEl.innerHTML = `<span class="inline-flex items-center gap-1.5 text-amber-300/90"><span class="w-1.5 h-1.5 rounded-full bg-amber-400 shrink-0"></span><span>Past time (allowed for backdated logs)</span></span>`;
+      } else {
+        statusEl.innerHTML = `<span class="inline-flex items-center gap-1.5 text-emerald-300 font-medium"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0"></span><span>${esc(curSlot.label)} is open</span></span>`;
+      }
+    }
+
+    if ($('adminDtPreviewText')) {
+      const dayStr = d.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' });
+      $('adminDtPreviewText').textContent = `${dayStr} · ${adminDtState.selectedHour12}:${pad2(adminDtState.selectedMinute)} ${adminDtState.meridiem}`;
+    }
+  }
+
+  async function openAdminDtPicker({ title, dateYmd, timeHHMM, durationMs = 2 * 3600 * 1000, onConfirm }) {
+    if ($('adminDtTitle')) $('adminDtTitle').textContent = title || 'Select Pickup Date & Time';
+    adminDtState.durationMs = durationMs;
+    adminDtState.onConfirm = onConfirm;
+
+    const mDate = (dateYmd || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    const mTime = (timeHHMM || '').match(/^(\d{2}):(\d{2})$/);
+    const nowWall = window.BlackSlateUI?.isoToNashvilleWall ? window.BlackSlateUI.isoToNashvilleWall(new Date()) : '';
+    const mNow = nowWall.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/);
+
+    const y = mDate ? Number(mDate[1]) : (mNow ? Number(mNow[1]) : new Date().getFullYear());
+    const mo0 = mDate ? Number(mDate[2]) - 1 : (mNow ? Number(mNow[2]) - 1 : new Date().getMonth());
+    const day = mDate ? Number(mDate[3]) : (mNow ? Number(mNow[3]) : new Date().getDate());
+    const h24 = mTime ? Number(mTime[1]) : 9;
+    const min = mTime ? Math.floor(Number(mTime[2]) / 15) * 15 : 0;
+
+    const parts = adminFrom24Hour(h24);
+    adminDtState.viewYear = y;
+    adminDtState.viewMonth = mo0;
+    adminDtState.selectedDate = new Date(y, mo0, day, 0, 0, 0, 0);
+    adminDtState.selectedHour12 = parts.hour12;
+    adminDtState.selectedMinute = ADMIN_WHEEL_MINUTES.includes(min) ? min : 0;
+    adminDtState.meridiem = parts.meridiem;
+
+    $('adminDtModal')?.classList.remove('hidden');
+    renderAdminDtCalendar();
+    renderAdminDtWheels(true);
+
+    await refreshAdminBusySlots();
+    if (!$('adminDtModal')?.classList.contains('hidden')) {
+      renderAdminDtCalendar();
+      renderAdminDtWheels(false);
+    }
+  }
+
+  $('closeAdminDtBtn')?.addEventListener('click', () => $('adminDtModal')?.classList.add('hidden'));
+  $('adminDtModal')?.addEventListener('click', (e) => {
+    if (e.target === $('adminDtModal')) $('adminDtModal').classList.add('hidden');
+  });
+  $('adminDtPrevMonthBtn')?.addEventListener('click', () => {
+    const prev = new Date(adminDtState.viewYear, adminDtState.viewMonth - 1, 1);
+    adminDtState.viewYear = prev.getFullYear();
+    adminDtState.viewMonth = prev.getMonth();
+    renderAdminDtCalendar();
+  });
+  $('adminDtNextMonthBtn')?.addEventListener('click', () => {
+    const next = new Date(adminDtState.viewYear, adminDtState.viewMonth + 1, 1);
+    adminDtState.viewYear = next.getFullYear();
+    adminDtState.viewMonth = next.getMonth();
+    renderAdminDtCalendar();
+  });
+  $('adminDtNextOpenBtn')?.addEventListener('click', () => {
+    const nextMs = findAdminNextOpenSlot(Date.now() + 15 * 60 * 1000, adminDtState.durationMs);
+    const wall = window.BlackSlateUI?.isoToNashvilleWall ? window.BlackSlateUI.isoToNashvilleWall(new Date(nextMs)) : '';
+    const m = wall.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/);
+    if (m) {
+      adminDtState.viewYear = Number(m[1]);
+      adminDtState.viewMonth = Number(m[2]) - 1;
+      adminDtState.selectedDate = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), 0, 0, 0, 0);
+      const parts = adminFrom24Hour(Number(m[4]));
+      adminDtState.selectedHour12 = parts.hour12;
+      adminDtState.meridiem = parts.meridiem;
+      const snappedMin = Math.floor(Number(m[5]) / 15) * 15;
+      adminDtState.selectedMinute = ADMIN_WHEEL_MINUTES.includes(snappedMin) ? snappedMin : 0;
+      renderAdminDtCalendar();
+      renderAdminDtWheels(true);
+    }
+  });
+  $('confirmAdminDtBtn')?.addEventListener('click', () => {
+    const pad2 = (n) => String(n).padStart(2, '0');
+    const d = adminDtState.selectedDate;
+    const h24 = adminTo24Hour(adminDtState.selectedHour12, adminDtState.meridiem);
+    const dateYmd = `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+    const timeHHMM = `${pad2(h24)}:${pad2(adminDtState.selectedMinute)}`;
+    $('adminDtModal')?.classList.add('hidden');
+    if (typeof adminDtState.onConfirm === 'function') {
+      adminDtState.onConfirm(dateYmd, timeHHMM);
+    }
+  });
+
+  function syncMbDatetimeDisplay() {
+    const dateYmd = $('mbDate')?.value || '';
+    const timeHHMM = $('mbTime')?.value || '';
+    if ($('mbDatetimeDisplay')) {
+      $('mbDatetimeDisplay').textContent = formatAdminDatetimeLabel(dateYmd, timeHHMM);
+    }
+    const badge = $('mbAvailBadge');
+    if (!badge || !dateYmd || !timeHHMM) return;
+    const mD = dateYmd.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    const mT = timeHHMM.match(/^(\d{2}):(\d{2})$/);
+    if (!mD || !mT) return;
+    const svc = $('mbService')?.value || 'airport_transfer';
+    const durMs = svc === 'hourly_charter' ? Number($('mbHours')?.value || 2) * 3600 * 1000 : 2 * 3600 * 1000;
+    const ms = adminWallMs(Number(mD[1]), Number(mD[2]) - 1, Number(mD[3]), Number(mT[1]), Number(mT[2]));
+    const conflict = findAdminBusyConflict(ms, durMs);
+    badge.classList.remove('hidden');
+    if (conflict) {
+      badge.className = 'inline-flex items-center gap-1.5 text-[11px] font-medium text-amber-300';
+      badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span><span>Busy slot</span>';
+    } else {
+      badge.className = 'inline-flex items-center gap-1.5 text-[11px] font-medium text-emerald-300';
+      badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span><span>Open</span>';
+    }
+  }
+
+  // =========================================================================
   // DIRECT DISPATCH — LOG PHONE / TEXT BOOKING (Autocomplete, Pin Map, Auto-Fare)
   // =========================================================================
   let mbPricingCache = { p2p_base_fare: 25, p2p_per_mile: 3, p2p_min_fare: 50, hourly_rate: 65, hourly_min_hours: 2 };
@@ -1922,24 +2368,7 @@
     userEditedFare: false,
   };
 
-  function populateMbTimeOptions() {
-    const sel = $('mbTime');
-    if (!sel || sel.options.length > 0) return;
-    const opts = [];
-    for (let h = 0; h < 24; h++) {
-      for (const m of [0, 15, 30, 45]) {
-        const hh = String(h).padStart(2, '0');
-        const mm = String(m).padStart(2, '0');
-        const h12 = h % 12 === 0 ? 12 : h % 12;
-        const ampm = h >= 12 ? 'PM' : 'AM';
-        opts.push(`<option value="${hh}:${mm}">${h12}:${mm} ${ampm}</option>`);
-      }
-    }
-    sel.innerHTML = opts.join('');
-  }
-
   async function ensureManualBookingData() {
-    populateMbTimeOptions();
     try {
       const reqs = [];
       if (!zonesCache.length) reqs.push(api('/api/admin/zones').then((r) => { if (r?.ok) zonesCache = r.zones || []; }));
@@ -2211,9 +2640,6 @@
 
     const pad = (n) => String(n).padStart(2, '0');
     const b = opts.cloneFrom || null;
-    const todayWall = window.BlackSlateUI?.isoToNashvilleWall(new Date()) || '';
-    const todayYmd = todayWall ? todayWall.slice(0, 10) : `${new Date().getFullYear()}-${pad(new Date().getMonth() + 1)}-${pad(new Date().getDate())}`;
-    if ($('mbDate')) $('mbDate').min = todayYmd;
 
     const defDt = new Date(Date.now() + 24 * 3600 * 1000);
     const tomorrowWall = window.BlackSlateUI?.isoToNashvilleWall(defDt) || '';
@@ -2228,6 +2654,8 @@
     }
     if ($('mbDate')) $('mbDate').value = tomorrowYmd;
     if ($('mbTime')) $('mbTime').value = initTime;
+    syncMbDatetimeDisplay();
+    refreshAdminBusySlots().then(() => syncMbDatetimeDisplay());
 
     if (b) {
       if ($('mbName')) $('mbName').value = b.customer_name || '';
@@ -2287,10 +2715,58 @@
   $('mbService')?.addEventListener('change', () => {
     mbState.userEditedFare = false;
     syncMbServiceUi(true);
+    syncMbDatetimeDisplay();
   });
   $('mbHours')?.addEventListener('change', () => {
     mbState.userEditedFare = false;
     syncMbServiceUi(true);
+    syncMbDatetimeDisplay();
+  });
+  $('mbDatetimeBtn')?.addEventListener('click', () => {
+    const svc = $('mbService')?.value || 'airport_transfer';
+    const durMs = svc === 'hourly_charter' ? Number($('mbHours')?.value || 2) * 3600 * 1000 : 2 * 3600 * 1000;
+    openAdminDtPicker({
+      title: 'Select Pickup Date & Time',
+      dateYmd: $('mbDate')?.value || '',
+      timeHHMM: $('mbTime')?.value || '09:00',
+      durationMs: durMs,
+      onConfirm: (dateYmd, timeHHMM) => {
+        if ($('mbDate')) $('mbDate').value = dateYmd;
+        if ($('mbTime')) $('mbTime').value = timeHHMM;
+        syncMbDatetimeDisplay();
+      },
+    });
+  });
+  $('mbSwapRouteBtn')?.addEventListener('click', () => {
+    const pIn = $('mbPickup');
+    const dIn = $('mbDropoff');
+    if (!pIn || !dIn) return;
+    const tmpText = pIn.value;
+    pIn.value = dIn.value;
+    dIn.value = tmpText;
+
+    const tmpPin = mbState.pins.pickup;
+    mbState.pins.pickup = mbState.pins.dropoff;
+    mbState.pins.dropoff = tmpPin;
+
+    if (mbState.map && window.L) {
+      if (mbState.pickupMarker) { mbState.map.removeLayer(mbState.pickupMarker); mbState.pickupMarker = null; }
+      if (mbState.dropoffMarker) { mbState.map.removeLayer(mbState.dropoffMarker); mbState.dropoffMarker = null; }
+      if (mbState.pins.pickup) {
+        mbState.pickupMarker = window.L.marker([mbState.pins.pickup.lat, mbState.pins.pickup.lng], { icon: makeMbPinIcon('#E3CC9A', 'PICKUP') }).addTo(mbState.map);
+      }
+      if (mbState.pins.dropoff) {
+        mbState.dropoffMarker = window.L.marker([mbState.pins.dropoff.lat, mbState.pins.dropoff.lng], { icon: makeMbPinIcon('#34D399', 'DROP-OFF') }).addTo(mbState.map);
+      }
+    }
+    const icon = $('mbSwapRouteBtn')?.querySelector('svg');
+    if (icon) {
+      icon.classList.remove('bs-swap-spin');
+      void icon.offsetWidth;
+      icon.classList.add('bs-swap-spin');
+    }
+    updateMbPinBadges();
+    updateMbRouteCalculation();
   });
   $('mbZoneSelect')?.addEventListener('change', () => {
     const opt = $('mbZoneSelect')?.selectedOptions?.[0];
@@ -2361,9 +2837,10 @@
     const svc = $('mbService')?.value || 'airport_transfer';
     const status = overrideStatus || $('mbStatus')?.value || 'confirmed';
     const submitBtn = $('mbSubmitBtn');
+    const submitLabel = submitBtn?.querySelector('span') || submitBtn;
     if (submitBtn) {
       submitBtn.disabled = true;
-      submitBtn.textContent = 'Saving...';
+      if (submitLabel) submitLabel.textContent = 'Saving...';
     }
     try {
       const res = await api('/api/admin/bookings', {
@@ -2415,7 +2892,7 @@
     } finally {
       if (submitBtn) {
         submitBtn.disabled = false;
-        submitBtn.textContent = 'Save & Add to Calendar';
+        if (submitLabel) submitLabel.textContent = 'Save & Add to Calendar';
       }
     }
   }
@@ -2894,27 +3371,10 @@
   let dmValidationSeq = 0;
   let dmDebounceTimer = null;
 
-  function buildTimeOptionsHtml(selectedHHMM) {
-    const pad = (n) => String(n).padStart(2, '0');
-    const slots = [];
-    for (let h = 0; h < 24; h++) {
-      for (let m = 0; m < 60; m += 15) {
-        const val = `${pad(h)}:${pad(m)}`;
-        const hr12 = h % 12 === 0 ? 12 : h % 12;
-        const ampm = h < 12 ? 'AM' : 'PM';
-        slots.push({ val, label: `${hr12}:${pad(m)} ${ampm}` });
-      }
+  function syncDmDatetimeDisplay() {
+    if ($('dmDatetimeDisplay')) {
+      $('dmDatetimeDisplay').textContent = formatAdminDatetimeLabel($('dmDate')?.value || '', $('dmTime')?.value || '');
     }
-    if (selectedHHMM && !slots.some((s) => s.val === selectedHHMM)) {
-      const [sh, sm] = selectedHHMM.split(':').map(Number);
-      if (Number.isFinite(sh) && Number.isFinite(sm)) {
-        const hr12 = sh % 12 === 0 ? 12 : sh % 12;
-        const ampm = sh < 12 ? 'AM' : 'PM';
-        slots.push({ val: selectedHHMM, label: `${hr12}:${pad(sm)} ${ampm}` });
-        slots.sort((a, b) => a.val.localeCompare(b.val));
-      }
-    }
-    return slots.map((s) => `<option value="${s.val}">${s.label}</option>`).join('');
   }
 
   function getDispatchSelectedIso() {
@@ -2975,8 +3435,8 @@
     const localStr = toDatetimeLocalVal(booking.pickup_datetime);
     const [dPart, tPart] = localStr ? localStr.split('T') : ['', '09:00'];
     $('dmDate').value = dPart || '';
-    $('dmTime').innerHTML = buildTimeOptionsHtml(tPart);
-    if (tPart) $('dmTime').value = tPart;
+    $('dmTime').value = tPart || '09:00';
+    syncDmDatetimeDisplay();
 
     $('dmPickup').value = booking.pickup_address || '';
     $('dmDropoff').value = booking.dropoff_address || '';
@@ -3048,7 +3508,21 @@
   });
   $('dmSavePendingBtn')?.addEventListener('click', () => saveDispatchChanges('pending'));
   $('dmConfirmBtn')?.addEventListener('click', () => saveDispatchChanges('confirmed'));
-  ['dmDriver', 'dmVehicle', 'dmDate', 'dmTime'].forEach((id) => {
+  $('dmDatetimeBtn')?.addEventListener('click', () => {
+    openAdminDtPicker({
+      title: 'Reschedule Pickup Date & Time',
+      dateYmd: $('dmDate')?.value || '',
+      timeHHMM: $('dmTime')?.value || '09:00',
+      durationMs: 2 * 3600 * 1000,
+      onConfirm: (dateYmd, timeHHMM) => {
+        if ($('dmDate')) $('dmDate').value = dateYmd;
+        if ($('dmTime')) $('dmTime').value = timeHHMM;
+        syncDmDatetimeDisplay();
+        scheduleDispatchValidation(true);
+      },
+    });
+  });
+  ['dmDriver', 'dmVehicle'].forEach((id) => {
     $(id)?.addEventListener('change', () => scheduleDispatchValidation(true));
   });
   ['dmPickup', 'dmDropoff'].forEach((id) => {
@@ -3348,6 +3822,11 @@
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape') return;
     document.querySelectorAll('.bk-action-menu').forEach((m) => m.classList.add('hidden'));
+    const adminDt = $('adminDtModal');
+    if (adminDt && !adminDt.classList.contains('hidden')) {
+      adminDt.classList.add('hidden');
+      return;
+    }
     ['tripBriefModal', 'dispatchModal', 'manualBookingModal', 'adminMobileMoreSheet'].forEach((id) => {
       $(id)?.classList.add('hidden');
     });
