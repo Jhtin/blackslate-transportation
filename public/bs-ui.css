@@ -250,3 +250,51 @@
     transition: none !important;
   }
 }
+
+/* Signature Executive Booking Micro-Animations */
+.bs-mode-slider {
+  transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+@keyframes bsFarePulse {
+  0% { transform: scale(1); filter: brightness(1); }
+  40% { transform: scale(1.06); filter: brightness(1.18); text-shadow: 0 0 18px rgba(227, 204, 154, 0.55); }
+  100% { transform: scale(1); filter: brightness(1); }
+}
+.bs-fare-pulse {
+  animation: bsFarePulse 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes bsModalPanelIn {
+  0% { opacity: 0; transform: translateY(14px) scale(0.97); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+.bs-modal-panel-in {
+  animation: bsModalPanelIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes bsCheckDraw {
+  0% { stroke-dashoffset: 32; opacity: 0.2; }
+  100% { stroke-dashoffset: 0; opacity: 1; }
+}
+.bs-check-draw {
+  stroke-dasharray: 32;
+  stroke-dashoffset: 0;
+  animation: bsCheckDraw 0.6s cubic-bezier(0.22, 1, 0.36, 1) 0.12s both;
+}
+
+@keyframes bsSwapSpin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(180deg); }
+}
+.bs-swap-spin {
+  animation: bsSwapSpin 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bs-mode-slider, .bs-fare-pulse, .bs-modal-panel-in, .bs-check-draw, .bs-swap-spin {
+    animation: none !important;
+    transition: none !important;
+  }
+}

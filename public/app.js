@@ -312,16 +312,21 @@
 
     const p1 = $('stepPill1');
     const p2 = $('stepPill2');
+    const connector = $('stepConnectorFill');
     if (step === 1) {
-      p1.className = 'flex items-center gap-2 text-xs font-bold text-white';
-      p1.querySelector('span').className = 'w-6 h-6 rounded-full bg-gold text-obsidian font-bold flex items-center justify-center text-[11px]';
-      p2.className = 'flex items-center gap-2 text-xs font-medium text-slate-400';
-      p2.querySelector('span').className = 'w-6 h-6 rounded-full bg-white/10 text-slate-400 flex items-center justify-center text-[11px]';
+      if (connector) connector.style.width = '0%';
+      p1.className = 'flex items-center gap-2 text-xs font-bold text-white transition';
+      p1.querySelector('span').textContent = '1';
+      p1.querySelector('span').className = 'w-6 h-6 rounded-full bg-gold text-obsidian font-bold flex items-center justify-center text-[11px] transition-all';
+      p2.className = 'flex items-center gap-2 text-xs font-medium text-slate-400 transition';
+      p2.querySelector('span').className = 'w-6 h-6 rounded-full bg-white/10 text-slate-400 flex items-center justify-center text-[11px] transition-all';
     } else {
-      p1.className = 'flex items-center gap-2 text-xs font-medium text-emerald-400';
-      p1.querySelector('span').className = 'w-6 h-6 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 flex items-center justify-center text-[11px]';
-      p2.className = 'flex items-center gap-2 text-xs font-bold text-white';
-      p2.querySelector('span').className = 'w-6 h-6 rounded-full bg-gold text-obsidian font-bold flex items-center justify-center text-[11px]';
+      if (connector) connector.style.width = '100%';
+      p1.className = 'flex items-center gap-2 text-xs font-medium text-emerald-400 transition';
+      p1.querySelector('span').textContent = '✓';
+      p1.querySelector('span').className = 'w-6 h-6 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 font-bold flex items-center justify-center text-[11px] transition-all';
+      p2.className = 'flex items-center gap-2 text-xs font-bold text-white transition';
+      p2.querySelector('span').className = 'w-6 h-6 rounded-full bg-gold text-obsidian font-bold flex items-center justify-center text-[11px] transition-all';
 
       const dt = $('pickupDatetime').value ? formatDatetimeDisplay($('pickupDatetime').value) : '';
       const modeLabel =
@@ -626,14 +631,60 @@
       $('returnDatetimeWrap')?.classList.add('hidden');
     }
 
+    const modeIndex = mode === 'flat_zone' ? 0 : mode === 'distance' ? 1 : 2;
+    const slider = $('pricingModeSlider');
+    if (slider) {
+      slider.style.transform = `translateX(${modeIndex * 100}%)`;
+    }
+    const swapBtn = $('swapAddressesBtn');
+    if (swapBtn) {
+      swapBtn.classList.toggle('hidden', mode !== 'distance');
+    }
+
     document.querySelectorAll('.mode-btn').forEach((btn) => {
       const active = btn.dataset.mode === mode;
-      btn.className = `mode-btn min-h-[42px] py-2 px-1.5 sm:px-3 rounded-xl text-[11px] sm:text-sm font-semibold text-center leading-tight transition ${
+      btn.className = `mode-btn relative z-10 min-h-[44px] py-2 px-1.5 sm:px-3 rounded-xl text-[11px] sm:text-xs font-semibold tracking-wide text-center leading-tight inline-flex items-center justify-center gap-1.5 transition ${
         active
-          ? 'bg-gold text-obsidian shadow-md shadow-gold/20'
+          ? 'text-obsidian'
           : 'text-slate-400 hover:text-white'
       }`;
     });
+    syncLiveItineraryPreview();
+  }
+
+  function syncLiveItineraryPreview() {
+    const pEl = $('liveItinPickup');
+    const dEl = $('liveItinDropoff');
+    const wEl = $('liveItinWhen');
+    const partyEl = $('liveItinParty');
+    if (!pEl || !dEl || !wEl || !partyEl) return;
+
+    const pVal = ($('pickupAddress')?.value || '').trim();
+    const dVal = ($('dropoffAddress')?.value || '').trim();
+    pEl.textContent = pVal || 'Enter pickup address';
+    pEl.className = pVal ? 'text-white font-medium truncate' : 'text-slate-500 truncate';
+
+    if (state.pricingMode === 'hourly') {
+      const hrs = $('durationHours')?.value || '3';
+      dEl.textContent = dVal || `As-directed · ${hrs}-hr charter`;
+    } else {
+      dEl.textContent = dVal || 'Enter drop-off destination';
+    }
+    dEl.className = dVal || state.pricingMode === 'hourly' ? 'text-slate-300 truncate' : 'text-slate-500 truncate';
+
+    const dtVal = $('pickupDatetime')?.value;
+    if (dtVal) {
+      const parsed = new Date(dtVal);
+      if (!Number.isNaN(parsed.getTime())) {
+        const dayStr = parsed.toLocaleDateString([], { month: 'short', day: 'numeric' });
+        const timeStr = parsed.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+        const rtTag = $('roundTripCheck')?.checked && state.pricingMode !== 'hourly' ? ' · Round-Trip' : '';
+        wEl.textContent = `${dayStr} · ${timeStr}${rtTag}`;
+      }
+    }
+    const pax = $('passengers')?.value || '2';
+    const bags = $('luggage')?.value || '2';
+    partyEl.textContent = `${pax} pax · ${bags} ${Number(bags) === 1 ? 'bag' : 'bags'}`;
   }
 
   async function refreshEstimate() {
@@ -672,8 +723,15 @@
         </div>`
         )
         .join('');
-      animateFareDisplay($('estimateTotalDisplay'), data.estimate.estimated_total);
+      const fareEl = $('estimateTotalDisplay');
+      animateFareDisplay(fareEl, data.estimate.estimated_total);
+      if (fareEl) {
+        fareEl.classList.remove('bs-fare-pulse');
+        void fareEl.offsetWidth;
+        fareEl.classList.add('bs-fare-pulse');
+      }
       animateFareDisplay($('mobileBarFareVal'), data.estimate.estimated_total);
+      syncLiveItineraryPreview();
 
       const fb = $('voucherFeedback');
       if (state.voucherCode) {
@@ -2472,11 +2530,63 @@
     renderDtCalendar();
   });
 
+  ['pickupAddress', 'dropoffAddress', 'durationHours', 'passengers', 'luggage', 'roundTripCheck'].forEach((id) => {
+    $(id)?.addEventListener('input', syncLiveItineraryPreview);
+    $(id)?.addEventListener('change', syncLiveItineraryPreview);
+  });
+
+  $('swapAddressesBtn')?.addEventListener('click', () => {
+    const pIn = $('pickupAddress');
+    const dIn = $('dropoffAddress');
+    if (!pIn || !dIn) return;
+    const tmpVal = pIn.value;
+    pIn.value = dIn.value;
+    dIn.value = tmpVal;
+
+    const tmpCoords = state.coords.pickup;
+    state.coords.pickup = state.coords.dropoff;
+    state.coords.dropoff = tmpCoords;
+
+    const pBadge = $('pickupPinBadge');
+    const dBadge = $('dropoffPinBadge');
+    if (pBadge && dBadge) {
+      const tmpText = pBadge.textContent;
+      const tmpHidden = pBadge.classList.contains('hidden');
+      pBadge.textContent = dBadge.textContent;
+      pBadge.classList.toggle('hidden', dBadge.classList.contains('hidden'));
+      dBadge.textContent = tmpText;
+      dBadge.classList.toggle('hidden', tmpHidden);
+    }
+
+    const icon = $('swapAddressesBtn')?.querySelector('svg');
+    if (icon) {
+      icon.classList.remove('bs-swap-spin');
+      void icon.offsetWidth;
+      icon.classList.add('bs-swap-spin');
+    }
+    syncLiveItineraryPreview();
+    autoSyncP2PDistanceOnTabSwitch();
+  });
+
+  $('copyConfRefBtn')?.addEventListener('click', async () => {
+    const code = ($('confRef')?.textContent || '').trim();
+    if (!code) return;
+    try {
+      await navigator.clipboard?.writeText(code);
+      const span = $('copyConfRefBtn')?.querySelector('span');
+      if (span) {
+        span.textContent = 'Copied ✓';
+        setTimeout(() => { span.textContent = 'Copy'; }, 2000);
+      }
+    } catch {}
+  });
+
   $('confirmDtPickerBtn')?.addEventListener('click', () => {
     if (!dtState.selectedSlotIso) return;
     const inputEl = $(dtState.target === 'return' ? 'returnDatetime' : 'pickupDatetime');
     if (inputEl) inputEl.value = dtState.selectedSlotIso;
     syncDatetimeDisplays();
+    syncLiveItineraryPreview();
     checkNoticeGuardrail();
     $('dtPickerModal')?.classList.add('hidden');
   });
