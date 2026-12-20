@@ -738,6 +738,20 @@
               </div>
             </form>
 
+            <!-- Compact Search & Quick Filter Bar -->
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-1">
+              <div class="relative flex-1 max-w-sm">
+                <svg class="w-3.5 h-3.5 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                <input type="text" id="voucherSearch" placeholder="Search code or recipient note..." class="w-full pl-9 pr-3.5 py-2 rounded-xl bg-obsidian border border-white/15 focus:border-gold text-xs text-white placeholder-slate-500 focus:outline-none transition" />
+              </div>
+              <div class="flex items-center gap-1.5 flex-wrap text-[11px]" role="group" aria-label="Filter promo codes">
+                <button type="button" data-v-filter="all" class="v-filter-btn px-3 py-1.5 rounded-lg bg-gold text-obsidian font-semibold transition">All</button>
+                <button type="button" data-v-filter="active" class="v-filter-btn px-3 py-1.5 rounded-lg bg-obsidian border border-white/10 text-slate-300 hover:border-gold/40 font-medium transition">Active</button>
+                <button type="button" data-v-filter="used" class="v-filter-btn px-3 py-1.5 rounded-lg bg-obsidian border border-white/10 text-slate-300 hover:border-gold/40 font-medium transition">Used</button>
+                <button type="button" data-v-filter="card" class="v-filter-btn px-3 py-1.5 rounded-lg bg-obsidian border border-white/10 text-slate-300 hover:border-gold/40 font-medium transition">1-Use Cards</button>
+              </div>
+            </div>
+
             <div id="vouchersAdminList" class="overflow-x-auto bs-dark-scroll"></div>
             <div id="vouchersPager" class="hidden"></div>
           </div>
@@ -1205,6 +1219,6 @@
   </div>
 
   <script src="/bs-ui.js?v=20261221e"></script>
-  <script src="/admin.js?v=20261221e"></script>
+  <script src="/admin.js?v=20261221g"></script>
 </body>
 </html>

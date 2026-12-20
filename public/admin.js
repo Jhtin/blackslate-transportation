@@ -36,6 +36,8 @@
 
   let vouchersCache = [];
   let editingVoucherId = null;
+  let voucherFilter = 'all'; // 'all' | 'active' | 'used' | 'card'
+  let voucherSearchQuery = '';
   const vouchersSort = { key: 'code', dir: 'asc' };
   let vouchersPage = 1;
   let vouchersPageSize = 10;
@@ -1603,7 +1605,27 @@
       return;
     }
 
-    const sorted = ui.sortItems(vouchersCache, vouchersSort.key, vouchersSort.dir, {
+    const q = voucherSearchQuery.trim().toLowerCase();
+    const filtered = vouchersCache.filter((v) => {
+      const isExhausted = Boolean(v.max_uses && Number(v.uses_count) >= Number(v.max_uses));
+      const isCard = Number(v.max_uses) === 1;
+      if (voucherFilter === 'active' && (!v.active || isExhausted)) return false;
+      if (voucherFilter === 'used' && !isExhausted && Number(v.uses_count || 0) === 0) return false;
+      if (voucherFilter === 'card' && !isCard) return false;
+      if (q) {
+        const hay = `${v.code || ''} ${v.description || ''}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+
+    if (!filtered.length) {
+      container.innerHTML = '<p class="text-xs text-slate-500 py-4 text-center">No promo codes match your search or filter.</p>';
+      pagerEl?.classList.add('hidden');
+      return;
+    }
+
+    const sorted = ui.sortItems(filtered, vouchersSort.key, vouchersSort.dir, {
       code: (v) => v.code || '',
       discount_value: { get: (v) => Number(v.discount_value || 0), type: 'number' },
       min_fare: { get: (v) => Number(v.min_fare || 0), type: 'number' },
@@ -1821,6 +1843,28 @@
       bkPage = 1;
       loadBookings();
     }, 220);
+  });
+
+  $('voucherSearch')?.addEventListener('input', (e) => {
+    voucherSearchQuery = e.target.value || '';
+    vouchersPage = 1;
+    renderVouchersTable();
+  });
+
+  document.querySelectorAll('.v-filter-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      voucherFilter = btn.dataset.vFilter || 'all';
+      vouchersPage = 1;
+      document.querySelectorAll('.v-filter-btn').forEach((b) => {
+        const active = b === btn;
+        b.className = `v-filter-btn px-3 py-1.5 rounded-lg transition ${
+          active
+            ? 'bg-gold text-obsidian font-semibold'
+            : 'bg-obsidian border border-white/10 text-slate-300 hover:border-gold/40 font-medium'
+        }`;
+      });
+      renderVouchersTable();
+    });
   });
 
   $('bookingSortSelect')?.addEventListener('change', (e) => {
