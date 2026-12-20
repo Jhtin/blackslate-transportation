@@ -1628,7 +1628,11 @@
               (v) => `
             <tr class="hover:bg-white/[0.03] transition">
               <td class="py-3 pr-3">
-                <p class="font-mono font-bold text-gold-light">${esc(v.code)}</p>
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <p class="font-mono font-bold text-gold-light">${esc(v.code)}</p>
+                  ${Number(v.max_uses) === 1 ? '<span class="px-1.5 py-0.5 rounded bg-gold/15 border border-gold/30 text-[9px] uppercase tracking-wider text-gold-light font-semibold">1-Use Card</span>' : ''}
+                  ${v.max_uses && Number(v.uses_count) >= Number(v.max_uses) ? '<span class="px-1.5 py-0.5 rounded bg-slate-700/70 text-[9px] uppercase tracking-wider text-slate-300 font-semibold">Used</span>' : ''}
+                </div>
                 <p class="text-[11px] text-slate-400 truncate max-w-[180px]">${esc(v.description || 'Promo code')}</p>
               </td>
               <td class="py-3 pr-3 whitespace-nowrap text-white font-medium tabular-nums">${
@@ -1965,6 +1969,139 @@
     let code = 'BS-';
     for (let i = 0; i < 6; i++) code += chars[Math.floor(Math.random() * chars.length)];
     $('vCode').value = code;
+  });
+
+  // =========================================================================
+  // 1-TAP BUSINESS CARD CODE GENERATOR (Pen-Friendly, 1-Use Only)
+  // =========================================================================
+  const cardCodeState = { type: 'percent', value: 10, isCustom: false, qty: 1 };
+
+  function makePenFriendlyCode() {
+    // Excludes ambiguous handwriting characters: 0, O, 1, I, L
+    const chars = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
+    let suffix = '';
+    for (let i = 0; i < 4; i++) {
+      suffix += chars[Math.floor(Math.random() * chars.length)];
+    }
+    return `BS-${suffix}`;
+  }
+
+  document.querySelectorAll('.card-preset-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const t = btn.dataset.cardType;
+      const v = btn.dataset.cardVal;
+      cardCodeState.isCustom = t === 'custom';
+      if (!cardCodeState.isCustom) {
+        cardCodeState.type = t;
+        cardCodeState.value = Number(v);
+      }
+      document.querySelectorAll('.card-preset-btn').forEach((b) => {
+        const active = b === btn;
+        b.className = `card-preset-btn min-h-[40px] px-2.5 py-2 rounded-xl transition ${
+          active
+            ? 'bg-gold text-obsidian font-bold'
+            : 'bg-graphite border border-white/15 text-slate-200 hover:border-gold/50 font-medium'
+        }`;
+      });
+      $('cardCodeCustomRow')?.classList.toggle('hidden', !cardCodeState.isCustom);
+    });
+  });
+
+  document.querySelectorAll('.card-qty-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      cardCodeState.qty = Number(btn.dataset.cardQty) || 1;
+      document.querySelectorAll('.card-qty-btn').forEach((b) => {
+        const active = b === btn;
+        b.className = `card-qty-btn py-1.5 rounded-lg text-[11px] transition ${
+          active ? 'bg-gold text-obsidian font-bold' : 'text-slate-300 hover:text-white font-medium'
+        }`;
+      });
+    });
+  });
+
+  $('generateCardCodeBtn')?.addEventListener('click', async () => {
+    const btn = $('generateCardCodeBtn');
+    const resultBox = $('cardCodeResult');
+    const discType = cardCodeState.isCustom ? $('cardCustomType')?.value || 'percent' : cardCodeState.type;
+    const discVal = cardCodeState.isCustom ? Number($('cardCustomVal')?.value || 10) : cardCodeState.value;
+
+    if (!Number.isFinite(discVal) || discVal <= 0 || (discType === 'percent' && discVal > 100)) {
+      toast(discType === 'percent' ? 'Percent must be between 1 and 100' : 'Amount must be greater than 0');
+      return;
+    }
+
+    const note = ($('cardCodeNote')?.value || '').trim();
+    const qty = Math.min(10, Math.max(1, cardCodeState.qty));
+    const descBase = note ? `Card: ${note}` : 'Business Card 1-Use Courtesy';
+
+    btn.disabled = true;
+    btn.textContent = 'Generating...';
+    const created = [];
+
+    try {
+      for (let i = 0; i < qty; i++) {
+        let code = makePenFriendlyCode();
+        let res = await api('/api/admin/vouchers', {
+          method: 'POST',
+          body: JSON.stringify({
+            code,
+            description: qty > 1 ? `${descBase} (#${i + 1})` : descBase,
+            discount_type: discType,
+            discount_value: discVal,
+            min_fare: 0,
+            max_uses: 1,
+            active: true,
+          }),
+        });
+        if (!res.ok) {
+          // Retry once on rare random collision
+          code = makePenFriendlyCode();
+          res = await api('/api/admin/vouchers', {
+            method: 'POST',
+            body: JSON.stringify({
+              code,
+              description: qty > 1 ? `${descBase} (#${i + 1})` : descBase,
+              discount_type: discType,
+              discount_value: discVal,
+              min_fare: 0,
+              max_uses: 1,
+              active: true,
+            }),
+          });
+        }
+        if (res.ok) created.push(res.code || code);
+      }
+
+      if (created.length && resultBox) {
+        const discountLabel = discType === 'percent' ? `${discVal}% Off` : `$${discVal} Off`;
+        const allText = created.join('\n');
+        resultBox.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <p class="text-[10px] font-semibold uppercase tracking-[0.2em] text-emerald-300">Ready to Write on Business Card · 1-Use Only (${esc(discountLabel)})</p>
+              ${created.length === 1
+                ? `<p class="font-mono text-3xl sm:text-4xl font-bold tracking-[0.18em] text-gold-light mt-1.5 select-all">${esc(created[0])}</p>`
+                : `<div class="mt-2 grid grid-cols-2 sm:grid-cols-5 gap-2">${created.map((c) => `<span class="px-3 py-2 rounded-xl bg-obsidian border border-gold/35 font-mono text-sm font-bold text-gold-light text-center tracking-wider select-all">${esc(c)}</span>`).join('')}</div>`}
+            </div>
+            <button type="button" id="copyCardCodesBtn" class="px-3.5 py-2 rounded-xl bg-obsidian border border-gold/40 hover:bg-gold/15 text-gold-light font-semibold text-xs transition shrink-0">
+              Copy ${created.length > 1 ? 'All' : 'Code'}
+            </button>
+          </div>`;
+        resultBox.classList.remove('hidden');
+        $('copyCardCodesBtn')?.addEventListener('click', async () => {
+          try {
+            await navigator.clipboard?.writeText(allText);
+            $('copyCardCodesBtn').textContent = 'Copied ✓';
+            setTimeout(() => { if ($('copyCardCodesBtn')) $('copyCardCodesBtn').textContent = created.length > 1 ? 'Copy All' : 'Copy Code'; }, 2000);
+          } catch {}
+        });
+        toast(created.length === 1 ? `Generated 1-use card code ${created[0]}` : `Generated ${created.length} one-time card codes`);
+        loadVouchers();
+      }
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Generate Code';
+    }
   });
 
   function resetVoucherFormMode() {

@@ -617,12 +617,83 @@
             <div class="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2 class="text-sm font-semibold text-gold uppercase tracking-wider">Active &amp; Past Promos</h2>
-                <p class="text-xs text-slate-400 mt-0.5">Click any column header to sort · Pause or remove with one click.</p>
+                <p class="text-xs text-slate-400 mt-0.5">Generate 1-use business card codes on the spot, or create multi-use event promos.</p>
               </div>
-              <button type="button" data-collapse-toggle="addVoucherForm" aria-expanded="false" class="px-4 py-2 rounded-xl bg-gold hover:bg-gold-light text-obsidian font-semibold text-xs inline-flex items-center gap-1.5 transition shadow-md shadow-gold/15 shrink-0">
-                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
-                <span>Create Promo</span>
-              </button>
+              <div class="flex flex-wrap items-center gap-2 shrink-0">
+                <button type="button" data-collapse-toggle="cardCodePanel" aria-expanded="false" class="px-3.5 py-2 rounded-xl bg-gold hover:bg-gold-light text-obsidian font-semibold text-xs inline-flex items-center gap-1.5 transition shadow-md shadow-gold/15">
+                  <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
+                  <span>Card Code (1-Use)</span>
+                </button>
+                <button type="button" data-collapse-toggle="addVoucherForm" aria-expanded="false" class="px-3.5 py-2 rounded-xl bg-obsidian border border-gold/40 hover:bg-gold/15 text-gold-light font-semibold text-xs inline-flex items-center gap-1.5 transition">
+                  <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+                  <span>Event / Custom</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- 1-Tap Business Card Code Generator (Pen-Friendly, Single-Use by Default) -->
+            <div id="cardCodePanel" class="hidden p-4 sm:p-5 rounded-2xl bg-obsidian/80 border border-gold/35 space-y-4 text-xs">
+              <div class="flex items-center justify-between gap-2">
+                <div>
+                  <h3 class="text-xs font-semibold text-gold uppercase tracking-wider">Quick Business Card Code (1-Use Only)</h3>
+                  <p class="text-[11px] text-slate-400 mt-0.5">Generates short, pen-friendly codes (no 0/O or 1/I/L) to hand-write on the back of your card.</p>
+                </div>
+                <button type="button" data-collapse-toggle="cardCodePanel" aria-label="Close Card Code Generator" class="w-8 h-8 rounded-lg bg-white/5 hover:bg-white/10 text-slate-300 flex items-center justify-center shrink-0">
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                </button>
+              </div>
+
+              <!-- Quick-Selectable Discount Presets + Custom -->
+              <div class="space-y-2">
+                <p class="text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-400">Select Courtesy Discount</p>
+                <div id="cardDiscountPresets" class="grid grid-cols-3 sm:grid-cols-6 gap-2">
+                  <button type="button" data-card-type="percent" data-card-val="10" class="card-preset-btn min-h-[40px] px-2.5 py-2 rounded-xl bg-gold text-obsidian font-bold transition">10% Off</button>
+                  <button type="button" data-card-type="percent" data-card-val="15" class="card-preset-btn min-h-[40px] px-2.5 py-2 rounded-xl bg-graphite border border-white/15 text-slate-200 hover:border-gold/50 font-medium transition">15% Off</button>
+                  <button type="button" data-card-type="percent" data-card-val="20" class="card-preset-btn min-h-[40px] px-2.5 py-2 rounded-xl bg-graphite border border-white/15 text-slate-200 hover:border-gold/50 font-medium transition">20% Off</button>
+                  <button type="button" data-card-type="fixed" data-card-val="10" class="card-preset-btn min-h-[40px] px-2.5 py-2 rounded-xl bg-graphite border border-white/15 text-slate-200 hover:border-gold/50 font-medium transition">$10 Off</button>
+                  <button type="button" data-card-type="fixed" data-card-val="20" class="card-preset-btn min-h-[40px] px-2.5 py-2 rounded-xl bg-graphite border border-white/15 text-slate-200 hover:border-gold/50 font-medium transition">$20 Off</button>
+                  <button type="button" data-card-type="custom" data-card-val="custom" class="card-preset-btn min-h-[40px] px-2.5 py-2 rounded-xl bg-graphite border border-white/15 text-gold-light hover:border-gold/50 font-semibold transition">Custom</button>
+                </div>
+              </div>
+
+              <!-- Custom Discount Row (Shown when Custom selected) -->
+              <div id="cardCodeCustomRow" class="hidden grid grid-cols-2 gap-3 p-3 rounded-xl bg-graphite/70 border border-gold/25">
+                <label class="space-y-1">
+                  <span class="text-[11px] text-slate-400">Type</span>
+                  <select id="cardCustomType" data-bs-native="1" class="w-full min-h-[40px] px-3 py-2 rounded-xl bg-obsidian border border-white/15 text-white">
+                    <option value="percent">Percent (%)</option>
+                    <option value="fixed">Fixed Dollar ($)</option>
+                  </select>
+                </label>
+                <label class="space-y-1">
+                  <span class="text-[11px] text-slate-400">Amount</span>
+                  <input type="number" id="cardCustomVal" min="1" step="1" value="25" class="w-full min-h-[40px] px-3 py-2 rounded-xl bg-obsidian border border-white/15 text-white tabular-nums" />
+                </label>
+              </div>
+
+              <!-- Recipient Note + Quantity -->
+              <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+                <label class="sm:col-span-6 space-y-1">
+                  <span class="text-[11px] text-slate-400">Who / Where (Optional — helps track who booked)</span>
+                  <input type="text" id="cardCodeNote" placeholder="e.g., Met at Omni Hotel · John" class="w-full min-h-[42px] px-3.5 py-2 rounded-xl bg-graphite border border-white/15 text-white placeholder-slate-500 focus:outline-none focus:border-gold" />
+                </label>
+                <div class="sm:col-span-3 space-y-1">
+                  <span class="block text-[11px] text-slate-400">Quantity</span>
+                  <div class="grid grid-cols-3 gap-1 p-1 rounded-xl bg-graphite border border-white/15">
+                    <button type="button" data-card-qty="1" class="card-qty-btn py-1.5 rounded-lg bg-gold text-obsidian font-bold text-[11px] transition">1</button>
+                    <button type="button" data-card-qty="5" class="card-qty-btn py-1.5 rounded-lg text-slate-300 hover:text-white font-medium text-[11px] transition">5</button>
+                    <button type="button" data-card-qty="10" class="card-qty-btn py-1.5 rounded-lg text-slate-300 hover:text-white font-medium text-[11px] transition">10</button>
+                  </div>
+                </div>
+                <div class="sm:col-span-3">
+                  <button type="button" id="generateCardCodeBtn" class="w-full min-h-[42px] px-4 py-2.5 rounded-xl bg-gradient-to-r from-gold-light via-gold to-gold-dark hover:brightness-105 text-obsidian font-bold text-xs uppercase tracking-wider transition shadow-lg shadow-gold/20">
+                    Generate Code
+                  </button>
+                </div>
+              </div>
+
+              <!-- Large Pen-Ready Code Output -->
+              <div id="cardCodeResult" class="hidden p-4 rounded-2xl bg-graphite border border-gold/45 space-y-3"></div>
             </div>
 
             <form id="addVoucherForm" class="hidden p-5 rounded-xl bg-obsidian/75 border border-gold/30 space-y-4 text-xs">
