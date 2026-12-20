@@ -1,17 +1,71 @@
 import type { AppEnv, BookingRecord, SiteSettings } from '../types';
 import { generateBookingIcs, utf8ToBase64 } from './ics';
 
+export const DEFAULT_SMS_DAILY_CAP = 40;
+export const DEFAULT_EMAIL_DAILY_CAP = 90; // Keeps safely inside Resend's 100/day Free Tier
+
 export interface DispatchResult {
   emailStatus: string;
   smsStatus: string;
 }
 
-function normalizeUsPhone(raw: string): string | null {
-  const digits = raw.replace(/\D/g, '');
-  if (digits.length === 10) return `+1${digits}`;
-  if (digits.length === 11 && digits.startsWith('1')) return `+${digits}`;
-  if (raw.trim().startsWith('+') && digits.length >= 10) return `+${digits}`;
+/**
+ * Strictly allows US/Canada NANP (+1) numbers for Twilio SMS to prevent
+ * international SMS-pumping / toll-fraud charges.
+ */
+export function normalizeUsPhone(raw: string): string | null {
+  const digits = String(raw || '').replace(/\D/g, '');
+  if (digits.length === 10 && /^[2-9]/.test(digits)) return `+1${digits}`;
+  if (digits.length === 11 && digits.startsWith('1') && /^1[2-9]/.test(digits)) return `+${digits}`;
   return null;
+}
+
+/**
+ * Normalizes SMS text to pure ASCII / GSM-7 and enforces <= 155 characters
+ * so every Twilio message is guaranteed to bill as a single 1-segment SMS
+ * (preventing hidden Unicode characters from triggering 70-char UCS-2 billing).
+ */
+export function toGsm7SingleSegment(input: string, maxLen = 155): string {
+  const ascii = String(input || '')
+    .replace(/[·•]/g, '-')
+    .replace(/[—–]/g, '-')
+    .replace(/→/g, '->')
+    .replace(/↔/g, '<->')
+    .replace(/[‘’]/g, "'")
+    .replace(/[“”]/g, '"')
+    .replace(/[^\x20-\x7E]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (ascii.length <= maxLen) return ascii;
+  return ascii.slice(0, Math.max(1, maxLen - 3)).trimEnd() + '...';
+}
+
+export async function getDailyDispatchSentCount(
+  db: D1Database,
+  channel: 'email' | 'sms'
+): Promise<number> {
+  try {
+    const row = await db
+      .prepare(
+        `SELECT COUNT(*) AS cnt FROM dispatch_logs
+         WHERE channel = ? AND status = 'sent' AND created_at >= datetime('now', '-1 day')`
+      )
+      .bind(channel)
+      .first<{ cnt: number }>();
+    return Number(row?.cnt || 0);
+  } catch {
+    return 0;
+  }
+}
+
+export function getCostGuardrailCaps(env: AppEnv): { smsDailyCap: number; emailDailyCap: number } {
+  const rawEnv = env as unknown as Record<string, string | undefined>;
+  const sms = Number(rawEnv.SMS_DAILY_CAP);
+  const email = Number(rawEnv.EMAIL_DAILY_CAP);
+  return {
+    smsDailyCap: Number.isFinite(sms) && sms >= 1 ? Math.round(sms) : DEFAULT_SMS_DAILY_CAP,
+    emailDailyCap: Number.isFinite(email) && email >= 1 ? Math.round(email) : DEFAULT_EMAIL_DAILY_CAP,
+  };
 }
 
 function formatReadableDate(iso: string): string {
@@ -139,41 +193,88 @@ export function buildBookingEmailHtml(
   </div>`;
 }
 
+export function buildCompletionEmailHtml(
+  booking: BookingRecord,
+  settings: SiteSettings,
+  appUrl: string
+): string {
+  const pickupFormatted = escapeHtml(formatReadableDate(booking.pickup_datetime));
+  const receiptUrl = `${appUrl.replace(/\/$/, '')}/api/bookings/${encodeURIComponent(
+    booking.reference_code
+  )}/receipt?verify=${encodeURIComponent(booking.customer_email)}`;
+  return `
+  <div style="background:#0B0D10;color:#F3F4F6;font-family:Inter,-apple-system,BlinkMacSystemFont,sans-serif;padding:24px;">
+    <div style="max-width:600px;margin:0 auto;background:#14181F;border:1px solid rgba(200,169,106,0.35);border-radius:16px;overflow:hidden;">
+      <div style="padding:20px 24px;border-bottom:1px solid rgba(255,255,255,0.08);">
+        <p style="margin:0;color:#C8A96A;font-size:11px;letter-spacing:2px;text-transform:uppercase;font-weight:700;">${escapeHtml(settings.business_name)}</p>
+        <h1 style="margin:6px 0 0;color:#FFFFFF;font-size:20px;">Thank You for Riding with BlackSlate</h1>
+        <p style="margin:4px 0 0;color:#9CA3AF;font-size:13px;">Reference: <strong style="color:#DEC48C;">${escapeHtml(booking.reference_code)}</strong> · Completed</p>
+      </div>
+      <div style="padding:22px 24px;font-size:14px;line-height:1.6;">
+        <p style="margin:0 0 14px;color:#E5E7EB;">Hello ${escapeHtml(booking.customer_name)}, your private chauffeur trip on <strong>${pickupFormatted}</strong> is now complete.</p>
+        <table style="width:100%;border-collapse:collapse;margin-bottom:18px;">
+          <tr><td style="padding:5px 0;color:#9CA3AF;width:36%;">Route</td><td style="padding:5px 0;color:#FFFFFF;">${escapeHtml(booking.pickup_address)}${booking.dropoff_address ? ` &rarr; ${escapeHtml(booking.dropoff_address)}` : ''}</td></tr>
+          <tr><td style="padding:5px 0;color:#9CA3AF;">Vehicle</td><td style="padding:5px 0;color:#FFFFFF;">${escapeHtml(booking.vehicle_name)}</td></tr>
+          <tr><td style="padding:5px 0;color:#9CA3AF;">Total Settled</td><td style="padding:5px 0;color:#DEC48C;font-size:16px;font-weight:700;">$${Number(booking.estimated_total).toFixed(2)} (In-Person)</td></tr>
+        </table>
+        <a href="${escapeHtml(receiptUrl)}" style="display:inline-block;padding:11px 20px;border-radius:999px;background:#C8A96A;color:#090B10;font-weight:700;font-size:12px;letter-spacing:1px;text-transform:uppercase;text-decoration:none;">View &amp; Print Corporate Receipt</a>
+      </div>
+      <div style="padding:14px 24px;border-top:1px solid rgba(255,255,255,0.08);font-size:12px;color:#9CA3AF;">
+        ${escapeHtml(settings.business_name)} · ${escapeHtml(settings.public_phone)} · ${escapeHtml(settings.public_email)}
+      </div>
+    </div>
+  </div>`;
+}
+
 async function sendResendEmail(
   env: AppEnv,
   to: string,
   subject: string,
   html: string,
-  icsContent: string,
-  icsFilename: string
+  icsContent?: string | null,
+  icsFilename?: string | null,
+  isPriorityDriver = false
 ): Promise<{ status: string; detail: string }> {
   if (!env.RESEND_API_KEY) {
     return {
       status: 'dry_run',
-      detail: 'RESEND_API_KEY not configured yet; email & .ics payload generated in dry-run mode.',
+      detail: 'RESEND_API_KEY not configured yet; email payload generated in dry-run mode.',
+    };
+  }
+
+  const { emailDailyCap } = getCostGuardrailCaps(env);
+  const sentToday = await getDailyDispatchSentCount(env.DB, 'email');
+  const effectiveCap = isPriorityDriver ? emailDailyCap + 5 : emailDailyCap;
+  if (sentToday >= effectiveCap) {
+    return {
+      status: 'capped',
+      detail: `Daily email guardrail (${effectiveCap}/24h) reached to stay within Resend Free Tier.`,
     };
   }
 
   const from = env.RESEND_FROM_EMAIL || 'BlackSlate Dispatch <dispatch@blackslatetransportation.com>';
+  const payload: Record<string, unknown> = {
+    from,
+    to: [to],
+    subject,
+    html,
+  };
+  if (icsContent && icsFilename) {
+    payload.attachments = [
+      {
+        filename: icsFilename,
+        content: utf8ToBase64(icsContent),
+        content_type: 'text/calendar; charset=utf-8; method=PUBLISH',
+      },
+    ];
+  }
   const res = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: {
       Authorization: `Bearer ${env.RESEND_API_KEY}`,
       'Content-Type': 'application/json',
     },
-    body: JSON.stringify({
-      from,
-      to: [to],
-      subject,
-      html,
-      attachments: [
-        {
-          filename: icsFilename,
-          content: utf8ToBase64(icsContent),
-          content_type: 'text/calendar; charset=utf-8; method=PUBLISH',
-        },
-      ],
-    }),
+    body: JSON.stringify(payload),
   });
 
   if (!res.ok) {
@@ -188,12 +289,14 @@ async function sendResendEmail(
 async function sendTwilioSms(
   env: AppEnv,
   toPhone: string,
-  body: string
+  rawBody: string
 ): Promise<{ status: string; detail: string }> {
   const normalized = normalizeUsPhone(toPhone);
   if (!normalized) {
-    return { status: 'skipped', detail: `Invalid phone format: ${toPhone}` };
+    return { status: 'skipped', detail: `Non-US or invalid phone blocked to prevent toll fraud: ${toPhone}` };
   }
+
+  const body = toGsm7SingleSegment(rawBody, 155);
 
   if (
     !env.TWILIO_ACCOUNT_SID ||
@@ -202,7 +305,16 @@ async function sendTwilioSms(
   ) {
     return {
       status: 'dry_run',
-      detail: `Twilio credentials not configured yet; SMS ready for ${normalized}: "${body.slice(0, 120)}"`,
+      detail: `Twilio dry-run (${body.length} chars, 1 seg) for ${normalized}: "${body}"`,
+    };
+  }
+
+  const { smsDailyCap } = getCostGuardrailCaps(env);
+  const sentToday = await getDailyDispatchSentCount(env.DB, 'sms');
+  if (sentToday >= smsDailyCap) {
+    return {
+      status: 'capped',
+      detail: `Daily SMS cost cap (${smsDailyCap}/24h) reached; skipped Twilio send to protect budget.`,
     };
   }
 
@@ -235,13 +347,14 @@ async function sendTwilioSms(
   }
 
   const data = (await res.json()) as { sid?: string; status?: string };
-  return { status: 'sent', detail: `Twilio SID: ${data.sid || 'ok'} (${data.status || 'queued'})` };
+  return { status: 'sent', detail: `Twilio SID: ${data.sid || 'ok'} (${data.status || 'queued'}, 1 seg)` };
 }
 
 export async function dispatchBookingNotifications(
   env: AppEnv,
   booking: BookingRecord,
-  settings: SiteSettings
+  settings: SiteSettings,
+  opts: { skipDriverSms?: boolean } = {}
 ): Promise<DispatchResult> {
   const icsContent = generateBookingIcs(booking, settings);
   const icsFilename = `${booking.reference_code}.ics`;
@@ -251,7 +364,7 @@ export async function dispatchBookingNotifications(
   let smsStatus = 'disabled';
 
   if (settings.email_enabled === 1) {
-    // 1. Dispatch / Calendar Sync Email to Kyle (06auxin-filters@icloud.com)
+    // 1. Dispatch / Calendar Sync Email to Kyle (prioritized)
     const dispatchEmail = settings.dispatch_email || settings.public_email;
     const driverRes = await sendResendEmail(
       env,
@@ -259,7 +372,8 @@ export async function dispatchBookingNotifications(
       `[New Dispatch] ${booking.reference_code} · ${booking.customer_name} · ${pickupReadable}`,
       buildBookingEmailHtml(booking, settings, true),
       icsContent,
-      icsFilename
+      icsFilename,
+      true
     );
     await recordDispatchLog(
       env.DB,
@@ -272,14 +386,15 @@ export async function dispatchBookingNotifications(
       driverRes.detail
     );
 
-    // 2. Confirmation Email + .ics to Client
+    // 2. Confirmation Email + .ics to Client (Free Resend tier; avoids burning rider SMS on pending request)
     const clientRes = await sendResendEmail(
       env,
       booking.customer_email,
       `BlackSlate Transportation — Reservation Request ${booking.reference_code}`,
       buildBookingEmailHtml(booking, settings, false),
       icsContent,
-      icsFilename
+      icsFilename,
+      false
     );
     await recordDispatchLog(
       env.DB,
@@ -295,26 +410,17 @@ export async function dispatchBookingNotifications(
     emailStatus = driverRes.status;
   }
 
-  if (settings.sms_enabled === 1) {
-    const routeSummary = booking.flat_zone_name
-      ? booking.flat_zone_name
-      : booking.dropoff_address
-      ? `${booking.pickup_address} -> ${booking.dropoff_address}`
-      : booking.pickup_address;
-
-    const driverSmsBody = [
-      `BLACKSLATE DISPATCH ${booking.reference_code}`,
-      `${booking.customer_name} (${booking.customer_phone})`,
-      `When: ${pickupReadable}`,
-      `Route: ${routeSummary}`,
-      booking.pickup_lat != null && booking.pickup_lng != null
-        ? `Pickup Pin: https://maps.google.com/?q=${booking.pickup_lat.toFixed(5)},${booking.pickup_lng.toFixed(5)}`
-        : null,
-      booking.flight_number ? `Flight: ${booking.flight_number}` : null,
-      `Est: $${booking.estimated_total.toFixed(2)} (Pay In-Person)`,
-    ]
-      .filter(Boolean)
-      .join(' | ');
+  // Cost Optimization: Send strictly 1 concise GSM-7 SMS to Driver on new request.
+  // Rider receives instant confirmation screen + Free Email/.ics now, and gets SMS only on Confirm/Cancel.
+  if (settings.sms_enabled === 1 && !opts.skipDriverSms) {
+    const shortWhen = new Date(booking.pickup_datetime).toLocaleString('en-US', {
+      month: 'short',
+      day: 'numeric',
+      hour: 'numeric',
+      minute: '2-digit',
+      timeZone: 'America/Chicago',
+    });
+    const driverSmsBody = `BLACKSLATE ${booking.reference_code}: ${booking.customer_name} ${booking.customer_phone} | ${shortWhen} CT | $${booking.estimated_total.toFixed(0)} | Open /admin`;
 
     const driverSms = await sendTwilioSms(env, settings.dispatch_phone, driverSmsBody);
     await recordDispatchLog(
@@ -328,20 +434,9 @@ export async function dispatchBookingNotifications(
       driverSms.detail
     );
 
-    const clientSmsBody = `BlackSlate Transportation: We received your reservation request (${booking.reference_code}) for ${pickupReadable}. Est. $${booking.estimated_total.toFixed(2)} (Pay in-person). Questions? Call ${settings.public_phone}.`;
-    const clientSms = await sendTwilioSms(env, booking.customer_phone, clientSmsBody);
-    await recordDispatchLog(
-      env.DB,
-      booking.id,
-      booking.reference_code,
-      'sms',
-      booking.customer_phone,
-      'twilio',
-      clientSms.status,
-      clientSms.detail
-    );
-
     smsStatus = driverSms.status;
+  } else if (settings.sms_enabled === 1 && opts.skipDriverSms) {
+    smsStatus = 'batched';
   }
 
   await env.DB.prepare(
@@ -365,15 +460,50 @@ export async function dispatchBookingNotifications(
 export async function notifyBookingStatusChange(
   env: AppEnv,
   booking: BookingRecord,
-  settings: SiteSettings
+  settings: SiteSettings,
+  opts: { sendSms?: boolean } = { sendSms: true }
 ): Promise<void> {
-  if (settings.sms_enabled !== 1) return;
-  const pickupReadable = formatReadableDate(booking.pickup_datetime);
+  const shortWhen = new Date(booking.pickup_datetime).toLocaleString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+    timeZone: 'America/Chicago',
+  });
+
+  // Completed trips: send FREE final settled receipt email ($0 Twilio SMS cost!)
+  if (booking.status === 'completed') {
+    if (settings.email_enabled !== 1 || !booking.customer_email) return;
+    const appUrl = env.APP_URL || 'https://blackslate-transportation.builtbyjstin.workers.dev';
+    const emailRes = await sendResendEmail(
+      env,
+      booking.customer_email,
+      `BlackSlate Receipt — Trip ${booking.reference_code} Completed`,
+      buildCompletionEmailHtml(booking, settings, appUrl),
+      null,
+      null,
+      false
+    );
+    await recordDispatchLog(
+      env.DB,
+      booking.id,
+      booking.reference_code,
+      'email',
+      booking.customer_email,
+      'resend',
+      emailRes.status,
+      `Completion receipt: ${emailRes.detail}`
+    );
+    return;
+  }
+
+  // Confirmed / Cancelled: 1 concise GSM-7 1-segment SMS when enabled & requested
+  if (opts.sendSms === false || settings.sms_enabled !== 1) return;
   let body = '';
   if (booking.status === 'confirmed') {
-    body = `BlackSlate Transportation: Your reservation ${booking.reference_code} for ${pickupReadable} is CONFIRMED. Your chauffeur will meet you in our 2025 Black Chevrolet Suburban. Need anything? Call ${settings.public_phone}.`;
+    body = `BlackSlate CONFIRMED ${booking.reference_code} for ${shortWhen} CT (${booking.vehicle_name}). Call ${settings.public_phone} for changes.`;
   } else if (booking.status === 'cancelled') {
-    body = `BlackSlate Transportation: Your reservation ${booking.reference_code} for ${pickupReadable} has been cancelled. Call ${settings.public_phone} to rebook anytime.`;
+    body = `BlackSlate: Reservation ${booking.reference_code} (${shortWhen} CT) is cancelled. Call ${settings.public_phone} anytime to rebook.`;
   } else {
     return;
   }

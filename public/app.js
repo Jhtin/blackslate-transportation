@@ -411,10 +411,21 @@
       const outMs = wallToMs($('pickupDatetime').value);
       const retVal = $('returnDatetime')?.value || '';
       const retMs = retVal ? wallToMs(retVal) : Number.NaN;
+      const bufMin = Math.max(0, Number(state.config?.pricing?.operational_buffer_minutes ?? 15));
+      const minRetMs = outMs + getEstimatedTripDurationMs() + bufMin * 60 * 1000;
       if (!retVal || Number.isNaN(retMs) || retMs <= outMs) {
         err.textContent = 'Please select a return pickup date & time after your outbound pickup.';
         err.classList.remove('hidden');
-        $('returnDatetime')?.focus();
+        $('returnDatetimeBtn')?.focus();
+        return false;
+      }
+      if (retMs < minRetMs) {
+        const earliestStr =
+          window.BlackSlateUI?.formatNashville(new Date(minRetMs), { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) ||
+          new Date(minRetMs).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+        err.textContent = `Return pickup overlaps your outbound trip or ${bufMin}-min turnaround buffer. Earliest return pickup is ${earliestStr} CT.`;
+        err.classList.remove('hidden');
+        $('returnDatetimeBtn')?.focus();
         return false;
       }
       const retHit = findBusyConflict(retMs, getEstimatedTripDurationMs());
@@ -714,12 +725,10 @@
 
     const dtVal = $('pickupDatetime')?.value;
     if (dtVal) {
-      const parsed = new Date(dtVal);
-      if (!Number.isNaN(parsed.getTime())) {
-        const dayStr = parsed.toLocaleDateString([], { month: 'short', day: 'numeric' });
-        const timeStr = parsed.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+      const formatted = formatDatetimeDisplay(dtVal);
+      if (formatted) {
         const rtTag = $('roundTripCheck')?.checked && state.pricingMode !== 'hourly' ? ' · Round-Trip' : '';
-        wEl.textContent = `${dayStr} · ${timeStr}${rtTag}`;
+        wEl.textContent = `${formatted}${rtTag}`;
       }
     }
     const pax = $('passengers')?.value || '2';
@@ -1374,9 +1383,9 @@
     const checked = e.target.checked;
     $('returnDatetimeWrap')?.classList.toggle('hidden', !checked);
     if (checked && !$('returnDatetime').value && $('pickupDatetime').value) {
-      const out = new Date($('pickupDatetime').value);
-      if (!Number.isNaN(out.getTime())) {
-        const ret = findNextOpenSlot(new Date(out.getTime() + 24 * 60 * 60 * 1000), getEstimatedTripDurationMs());
+      const outMs = wallToMs($('pickupDatetime').value);
+      if (Number.isFinite(outMs)) {
+        const ret = findNextOpenSlot(new Date(outMs + 24 * 60 * 60 * 1000), getEstimatedTripDurationMs());
         $('returnDatetime').value = toLocalDatetimeInputValue(ret);
         syncDatetimeDisplays();
       }
@@ -1700,14 +1709,35 @@
           $('confReturnIcsLink').classList.add('hidden');
         }
       }
+      if ($('confReturnReceiptLink')) {
+        if (b.return_leg?.receipt_url) {
+          $('confReturnReceiptLink').href = b.return_leg.receipt_url;
+          $('confReturnReceiptLink').classList.remove('hidden');
+        } else {
+          $('confReturnReceiptLink').classList.add('hidden');
+        }
+      }
+
+      const fmtConfCt = (iso) =>
+        (window.BlackSlateUI?.formatNashville(iso, {
+          weekday: 'short',
+          month: 'short',
+          day: 'numeric',
+          year: 'numeric',
+          hour: 'numeric',
+          minute: '2-digit',
+        }) || new Date(iso).toLocaleString()) + ' CT';
+      const outCtStr = fmtConfCt(b.pickup_datetime);
+      const retCtStr = b.return_leg ? fmtConfCt(b.return_leg.pickup_datetime) : null;
+      const pubPhone = state.config?.settings?.public_phone || '(615) 440-6254';
 
       const shareText = [
         `BlackSlate Transportation Reservation (${b.reference_code})`,
-        `Pickup: ${new Date(b.pickup_datetime).toLocaleString()}`,
-        b.return_leg ? `Return (${b.return_leg.reference_code}): ${new Date(b.return_leg.pickup_datetime).toLocaleString()}` : null,
+        `Pickup: ${outCtStr}`,
+        b.return_leg ? `Return (${b.return_leg.reference_code}): ${retCtStr}` : null,
         `Vehicle: ${b.vehicle_name}`,
         `Est. Total: ${fmtMoney(b.estimated_total)} (Pay In-Person)`,
-        `Dispatch: (615) 440-6254`,
+        `Dispatch: ${pubPhone}`,
       ]
         .filter(Boolean)
         .join('\n');
@@ -1726,9 +1756,9 @@
 
       $('confDetails').innerHTML = `
         <div class="p-3.5 rounded-xl bg-charcoal border border-white/10">
-          <p class="text-[11px] uppercase text-slate-400">Outbound Pickup</p>
-          <p class="font-semibold text-white mt-0.5">${escapeHtml(new Date(b.pickup_datetime).toLocaleString())}</p>
-          ${b.return_leg ? `<p class="text-xs text-gold-light mt-1">Return: ${escapeHtml(new Date(b.return_leg.pickup_datetime).toLocaleString())}</p>` : ''}
+          <p class="text-[11px] uppercase text-slate-400">Outbound Pickup (Nashville CT)</p>
+          <p class="font-semibold text-white mt-0.5">${escapeHtml(outCtStr)}</p>
+          ${b.return_leg ? `<p class="text-xs text-gold-light mt-1">Return: ${escapeHtml(retCtStr)}</p>` : ''}
         </div>
         <div class="p-3.5 rounded-xl bg-charcoal border border-white/10">
           <p class="text-[11px] uppercase text-slate-400">Estimated Total</p>
@@ -1740,7 +1770,7 @@
         </div>
         <div class="p-3.5 rounded-xl bg-charcoal border border-white/10">
           <p class="text-[11px] uppercase text-slate-400">Dispatch Status</p>
-          <p class="font-medium text-emerald-400 mt-0.5">Email/.ics: ${escapeHtml(b.dispatch.emailStatus)} · SMS: ${escapeHtml(b.dispatch.smsStatus)}</p>
+          <p class="font-medium text-emerald-400 mt-0.5">Email/.ics: ${escapeHtml(b.dispatch.emailStatus)} · Driver SMS: ${escapeHtml(b.dispatch.smsStatus)}</p>
         </div>`;
 
       saveRiderProfile(cName, cEmail, cPhone);

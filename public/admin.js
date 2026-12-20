@@ -64,8 +64,21 @@
   }
 
   function toLocalDateKey(d) {
+    if (window.BlackSlateUI?.isoToNashvilleWall) {
+      const wall = window.BlackSlateUI.isoToNashvilleWall(d);
+      if (wall && wall.length >= 10) return wall.slice(0, 10);
+    }
     const pad = (n) => String(n).padStart(2, '0');
     return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  }
+
+  function fmtTimeCT(iso) {
+    if (!iso) return '';
+    if (window.BlackSlateUI?.formatNashville) {
+      return window.BlackSlateUI.formatNashville(iso, { hour: 'numeric', minute: '2-digit' });
+    }
+    const d = new Date(iso);
+    return Number.isNaN(d.getTime()) ? '' : d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
   }
 
   const TAB_META = {
@@ -133,6 +146,14 @@
     if (!iso) return '—';
     const d = new Date(iso);
     if (Number.isNaN(d.getTime())) return String(iso);
+    if (window.BlackSlateUI?.formatNashville) {
+      return `${window.BlackSlateUI.formatNashville(d, {
+        month: 'short',
+        day: 'numeric',
+        hour: 'numeric',
+        minute: '2-digit',
+      })} CT`;
+    }
     return d.toLocaleString('en-US', {
       month: 'short',
       day: 'numeric',
@@ -153,7 +174,12 @@
       showLogin();
       throw new Error('Unauthorized');
     }
-    return await res.json();
+    const raw = await res.text();
+    try {
+      return JSON.parse(raw);
+    } catch {
+      return { ok: false, error: `Server returned HTTP ${res.status}. Please try again.` };
+    }
   }
 
   function showLogin() {
@@ -238,6 +264,9 @@
       $('kpiPending').textContent = pending;
       $('kpiRevenue').textContent = money(s.projected_revenue || 0);
     }
+    if ($('kpiCompletedRev')) {
+      $('kpiCompletedRev').textContent = `Completed: ${money(s.completed_revenue || 0)}`;
+    }
     $('kpiVouchers').textContent = `${data.voucher_stats?.active_vouchers || 0} / ${data.voucher_stats?.total_redemptions || 0}`;
 
     const badgeEl = $('sidebarPendingBadge');
@@ -258,13 +287,21 @@
       if (nr) {
         const ui = window.BlackSlateUI;
         const pickupDate = new Date(nr.pickup_datetime);
-        const dtStr = pickupDate.toLocaleString([], {
-          weekday: 'short',
-          month: 'short',
-          day: 'numeric',
-          hour: 'numeric',
-          minute: '2-digit',
-        });
+        const dtStr = window.BlackSlateUI?.formatNashville
+          ? `${window.BlackSlateUI.formatNashville(pickupDate, {
+              weekday: 'short',
+              month: 'short',
+              day: 'numeric',
+              hour: 'numeric',
+              minute: '2-digit',
+            })} CT`
+          : pickupDate.toLocaleString([], {
+              weekday: 'short',
+              month: 'short',
+              day: 'numeric',
+              hour: 'numeric',
+              minute: '2-digit',
+            });
         const diffMin = Math.round((pickupDate.getTime() - Date.now()) / 60000);
         const countdownLabel =
           diffMin <= 0
@@ -355,13 +392,19 @@
           : 'bg-amber-500/15 border-amber-400/40 text-amber-300'
       }"><span class="w-1.5 h-1.5 rounded-full ${ok ? 'bg-emerald-400' : 'bg-amber-400'}"></span>${label}: ${statusText || (ok ? 'Live' : 'Dry-Run')}</span>`;
 
+    const cg = data.cost_guardrails;
     $('integrationBadges').innerHTML = [
       badge('Resend Email/.ics', data.integrations?.resend_configured),
       badge('Twilio SMS', data.integrations?.twilio_configured),
       data.integrations?.google_maps_configured
         ? badge('Google Maps', true, 'Live')
-        : badge('Maps & Routing', true, 'Live (OSRM)'),
-    ].join('');
+        : badge('Maps & Routing', true, 'Live (OSRM · $0)'),
+      cg
+        ? badge('24h Budget Cap', true, `SMS ${cg.sms_sent_24h}/${cg.sms_daily_cap} · Email ${cg.email_sent_24h}/${cg.email_daily_cap}`)
+        : '',
+    ]
+      .filter(Boolean)
+      .join('');
 
     // Charts
     const days = data.charts?.by_day || [];
@@ -600,15 +643,7 @@
                   (b) => `
                 <tr class="hover:bg-white/[0.03] transition">
                   <td class="py-3 pr-3 font-mono font-bold text-gold-light whitespace-nowrap">${esc(b.reference_code)}</td>
-                  <td class="py-3 pr-3 whitespace-nowrap tabular-nums text-white">${esc(
-                    new Date(b.pickup_datetime).toLocaleString([], {
-                      month: 'short',
-                      day: 'numeric',
-                      year: 'numeric',
-                      hour: 'numeric',
-                      minute: '2-digit',
-                    })
-                  )}</td>
+                  <td class="py-3 pr-3 whitespace-nowrap tabular-nums text-white">${esc(fmtDate(b.pickup_datetime))}</td>
                   <td class="py-3 pr-3">
                     <p class="font-semibold text-white">${esc(b.customer_name)}</p>
                     <p class="text-[11px] text-slate-400 tabular-nums">${esc(b.customer_phone)}</p>
@@ -642,7 +677,7 @@
                       ${
                         b.status !== 'cancelled' && b.status !== 'completed'
                           ? ui.actionBtn({ icon: 'x', title: 'Cancel Booking', variant: 'danger', size: 'icon', attrs: `data-id="${b.id}" data-status="cancelled"`, extraCls: 'status-action' })
-                          : ''
+                          : ui.actionBtn({ icon: 'repeat', title: 'Reopen & Revalidate Booking', variant: 'goldOutline', size: 'icon', attrs: `data-dispatch-id="${b.id}"`, extraCls: 'open-dispatch-btn' })
                       }
                     </div>
                   </td>
@@ -804,7 +839,11 @@
                          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/></svg>
                          <span>Cancel Ride</span>
                        </button>`
-                    : ''
+                    : `<div class="my-1 border-t border-white/10"></div>
+                       <button type="button" data-dispatch-id="${b.id}" class="open-dispatch-btn w-full px-3 py-2.5 rounded-xl hover:bg-gold/15 text-left text-gold-light flex items-center gap-2.5 transition">
+                         ${ui.icon('repeat', 'w-3.5 h-3.5 shrink-0')}
+                         <span>Reopen Booking</span>
+                       </button>`
                 }
               </div>
             </div>
@@ -872,6 +911,9 @@
         if (btn.dataset.status === 'cancelled' && !confirm('Cancel this reservation and release its assigned driver & vehicle?')) {
           return;
         }
+        if (btn.dataset.status === 'completed' && !confirm('Mark this reservation as completed and send the final settled receipt email?')) {
+          return;
+        }
         btn.disabled = true;
         try {
           const res = await api(`/api/admin/bookings/${btn.dataset.id}`, {
@@ -899,15 +941,25 @@
 
     container.querySelectorAll('[data-save-note]').forEach((btn) => {
       btn.addEventListener('click', async () => {
+        if (btn.disabled) return;
         const id = btn.dataset.saveNote;
         const note = document.querySelector(`[data-note-input="${id}"]`).value;
-        await api(`/api/admin/bookings/${id}`, {
-          method: 'PATCH',
-          body: JSON.stringify({ admin_notes: note }),
-        });
-        $(`bkNoteRow-${id}`)?.classList.add('hidden');
-        toast('Chauffeur note saved');
-        loadBookings();
+        btn.disabled = true;
+        try {
+          const res = await api(`/api/admin/bookings/${id}`, {
+            method: 'PATCH',
+            body: JSON.stringify({ admin_notes: note }),
+          });
+          if (!res.ok) {
+            toast(res.error || 'Could not save note', true);
+            return;
+          }
+          $(`bkNoteRow-${id}`)?.classList.add('hidden');
+          toast('Chauffeur note saved');
+          loadBookings();
+        } finally {
+          btn.disabled = false;
+        }
       });
     });
 
@@ -953,7 +1005,7 @@
       <div class="p-2.5 rounded-xl bg-obsidian border border-red-400/25 flex items-center justify-between gap-2 text-[11px]">
         <div class="min-w-0">
           <p class="font-semibold text-red-200 truncate">${esc(slot.reason)}</p>
-          <p class="text-slate-400">${esc(new Date(slot.start_datetime).toLocaleString())} → ${esc(new Date(slot.end_datetime).toLocaleString())}</p>
+          <p class="text-slate-400">${esc(fmtDate(slot.start_datetime))} → ${esc(fmtDate(slot.end_datetime))}</p>
         </div>
         ${window.BlackSlateUI.actionBtn({ icon: 'trash', title: 'Remove Blackout Window', variant: 'danger', size: 'icon', attrs: `data-del-blackout="${slot.id}"` })}
       </div>`
@@ -1043,9 +1095,7 @@
         })
         .join('');
 
-      const firstTime = items[0]
-        ? new Date(items[0].pickup_datetime).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
-        : '';
+      const firstTime = items[0] ? fmtTimeCT(items[0].pickup_datetime) : '';
 
       cells += `
         <button type="button" data-cal-date="${key}" class="cal-day-btn min-h-[64px] sm:min-h-[82px] p-2 rounded-xl border text-left flex flex-col justify-between transition ${
@@ -1110,10 +1160,8 @@
 
     $('calDayAgenda').innerHTML = pagedAgenda.slice
       .map((b) => {
-        const t = new Date(b.pickup_datetime).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-        const endT = b.estimated_end_datetime
-          ? new Date(b.estimated_end_datetime).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
-          : '';
+        const t = fmtTimeCT(b.pickup_datetime);
+        const endT = b.estimated_end_datetime ? fmtTimeCT(b.estimated_end_datetime) : '';
         const badge = statusBadgeCls(b.status);
         return `
         <div data-cal-card="${b.id}" class="cal-agenda-card p-4 rounded-xl bg-obsidian border border-white/[0.08] hover:border-gold/45 space-y-2.5 text-xs cursor-pointer transition group">
@@ -1176,23 +1224,29 @@
     document.querySelectorAll('.cal-quick-btn').forEach((btn) => {
       btn.addEventListener('click', async (e) => {
         e.stopPropagation();
-        const res = await api(`/api/admin/bookings/${btn.dataset.calStatus}`, {
-          method: 'PATCH',
-          body: JSON.stringify({
-            status: btn.dataset.next,
-            notify_client_sms: $('notifySmsOnStatus')?.checked ?? true,
-          }),
-        });
-        if (!res.ok) {
-          toast(res.error || 'Scheduling conflict prevented confirmation', true);
-          const bk = calBookingsCache.find((x) => Number(x.id) === Number(btn.dataset.calStatus));
-          if (bk && res.scheduling) openDispatchModal(bk, res.scheduling);
+        if (btn.disabled) return;
+        btn.disabled = true;
+        try {
+          const res = await api(`/api/admin/bookings/${btn.dataset.calStatus}`, {
+            method: 'PATCH',
+            body: JSON.stringify({
+              status: btn.dataset.next,
+              notify_client_sms: $('notifySmsOnStatus')?.checked ?? true,
+            }),
+          });
+          if (!res.ok) {
+            toast(res.error || 'Scheduling conflict prevented confirmation', true);
+            const bk = calBookingsCache.find((x) => Number(x.id) === Number(btn.dataset.calStatus));
+            if (bk && res.scheduling) openDispatchModal(bk, res.scheduling);
+            loadCalendar();
+            return;
+          }
+          toast('Reservation confirmed');
           loadCalendar();
-          return;
+          loadOverview();
+        } finally {
+          btn.disabled = false;
         }
-        toast('Reservation confirmed');
-        loadCalendar();
-        loadOverview();
       });
     });
 
@@ -1258,14 +1312,24 @@
 
     list.querySelectorAll('[data-toggle-driver]').forEach((btn) => {
       btn.addEventListener('click', async () => {
+        if (btn.disabled) return;
         const d = driversCache.find((x) => Number(x.id) === Number(btn.dataset.toggleDriver));
         if (!d) return;
-        await api(`/api/admin/drivers/${d.id}`, {
-          method: 'PUT',
-          body: JSON.stringify({ ...d, active: d.active ? 0 : 1 }),
-        });
-        toast(`Driver ${d.active ? 'disabled' : 'enabled'}`);
-        loadFleet();
+        btn.disabled = true;
+        try {
+          const res = await api(`/api/admin/drivers/${d.id}`, {
+            method: 'PUT',
+            body: JSON.stringify({ ...d, active: d.active ? 0 : 1 }),
+          });
+          if (!res.ok) {
+            toast(res.error || 'Could not update driver', true);
+            return;
+          }
+          toast(`Driver ${d.active ? 'disabled' : 'enabled'}`);
+          loadFleet();
+        } finally {
+          btn.disabled = false;
+        }
       });
     });
 
@@ -1274,7 +1338,7 @@
         if (!confirm('Remove this driver from the roster?')) return;
         const res = await api(`/api/admin/drivers/${btn.dataset.delDriver}`, { method: 'DELETE' });
         if (!res.ok) {
-          toast(res.error || 'Could not remove driver');
+          toast(res.error || 'Could not remove driver', true);
           return;
         }
         toast('Driver removed');
@@ -1395,15 +1459,25 @@
 
     document.querySelectorAll('[data-fleet-toggle-active]').forEach((btn) => {
       btn.addEventListener('click', async () => {
+        if (btn.disabled) return;
         const id = Number(btn.dataset.fleetToggleActive);
         const orig = fleetCache.find((x) => x.id === id);
         if (!orig) return;
-        await api(`/api/admin/fleet/${id}`, {
-          method: 'PUT',
-          body: JSON.stringify({ ...orig, active: !orig.active }),
-        });
-        toast(orig.active ? 'Vehicle hidden from website' : 'Vehicle visible on website');
-        loadFleet();
+        btn.disabled = true;
+        try {
+          const res = await api(`/api/admin/fleet/${id}`, {
+            method: 'PUT',
+            body: JSON.stringify({ ...orig, active: !orig.active }),
+          });
+          if (!res.ok) {
+            toast(res.error || 'Could not update vehicle visibility', true);
+            return;
+          }
+          toast(orig.active ? 'Vehicle hidden from website' : 'Vehicle visible on website');
+          loadFleet();
+        } finally {
+          btn.disabled = false;
+        }
       });
     });
 
@@ -1414,7 +1488,7 @@
         if (!confirm(`Delete "${orig?.name || 'this vehicle'}" from your fleet?`)) return;
         const res = await api(`/api/admin/fleet/${id}`, { method: 'DELETE' });
         if (!res.ok) {
-          toast(res.error || 'Could not delete vehicle');
+          toast(res.error || 'Could not delete vehicle', true);
           return;
         }
         toast('Vehicle deleted');
@@ -1425,25 +1499,31 @@
     document.querySelectorAll('.fleet-edit-form').forEach((form) => {
       form.addEventListener('submit', async (e) => {
         e.preventDefault();
-        const fd = new FormData(form);
-        const orig = fleetCache.find((x) => x.id === Number(form.dataset.fleetId));
-        await api(`/api/admin/fleet/${form.dataset.fleetId}`, {
-          method: 'PUT',
-          body: JSON.stringify({
-            name: fd.get('name'),
-            year: Number(fd.get('year')),
-            make_model: fd.get('name'),
-            color: fd.get('color'),
-            max_passengers: Number(fd.get('max_passengers')),
-            max_luggage: Number(fd.get('max_luggage')),
-            image_url: fd.get('image_url'),
-            description: fd.get('description'),
-            amenities: orig?.amenities || [],
-            active: form.querySelector('input[name="active"]').checked,
-          }),
+        await withSubmitLock(form, async () => {
+          const fd = new FormData(form);
+          const orig = fleetCache.find((x) => x.id === Number(form.dataset.fleetId));
+          const res = await api(`/api/admin/fleet/${form.dataset.fleetId}`, {
+            method: 'PUT',
+            body: JSON.stringify({
+              name: fd.get('name'),
+              year: Number(fd.get('year')),
+              make_model: fd.get('name'),
+              color: fd.get('color'),
+              max_passengers: Number(fd.get('max_passengers')),
+              max_luggage: Number(fd.get('max_luggage')),
+              image_url: fd.get('image_url'),
+              description: fd.get('description'),
+              amenities: orig?.amenities || [],
+              active: form.querySelector('input[name="active"]').checked,
+            }),
+          });
+          if (!res.ok) {
+            toast(res.error || 'Could not save vehicle', true);
+            return;
+          }
+          toast('Vehicle saved');
+          loadFleet();
         });
-        toast('Vehicle saved');
-        loadFleet();
       });
     });
 
@@ -1553,22 +1633,36 @@
 
     container.querySelectorAll('[data-save-zone]').forEach((btn) => {
       btn.addEventListener('click', async () => {
+        if (btn.disabled) return;
         const id = Number(btn.dataset.saveZone);
         const z = zonesCache.find((x) => x.id === id);
         const rate = Number(container.querySelector(`[data-zone-rate="${id}"]`).value);
-        await api(`/api/admin/zones/${id}`, {
-          method: 'PUT',
-          body: JSON.stringify({ ...z, flat_rate: rate }),
-        });
-        toast('Flat zone rate updated');
-        loadRatesAndZones();
+        btn.disabled = true;
+        try {
+          const res = await api(`/api/admin/zones/${id}`, {
+            method: 'PUT',
+            body: JSON.stringify({ ...z, flat_rate: rate }),
+          });
+          if (!res.ok) {
+            toast(res.error || 'Could not update flat rate', true);
+            return;
+          }
+          toast('Flat zone rate updated');
+          loadRatesAndZones();
+        } finally {
+          btn.disabled = false;
+        }
       });
     });
 
     container.querySelectorAll('[data-del-zone]').forEach((btn) => {
       btn.addEventListener('click', async () => {
         if (!confirm('Delete this flat zone?')) return;
-        await api(`/api/admin/zones/${btn.dataset.delZone}`, { method: 'DELETE' });
+        const res = await api(`/api/admin/zones/${btn.dataset.delZone}`, { method: 'DELETE' });
+        if (!res.ok) {
+          toast(res.error || 'Could not delete zone', true);
+          return;
+        }
         toast('Zone deleted');
         loadRatesAndZones();
       });
@@ -1708,12 +1802,22 @@
 
     container.querySelectorAll('[data-toggle-v]').forEach((btn) => {
       btn.addEventListener('click', async () => {
-        await api(`/api/admin/vouchers/${btn.dataset.toggleV}`, {
-          method: 'PUT',
-          body: JSON.stringify({ active: btn.dataset.active !== '1' }),
-        });
-        toast('Voucher updated');
-        loadVouchers();
+        if (btn.disabled) return;
+        btn.disabled = true;
+        try {
+          const res = await api(`/api/admin/vouchers/${btn.dataset.toggleV}`, {
+            method: 'PUT',
+            body: JSON.stringify({ active: btn.dataset.active !== '1' }),
+          });
+          if (!res.ok) {
+            toast(res.error || 'Could not update promo code', true);
+            return;
+          }
+          toast('Voucher updated');
+          loadVouchers();
+        } finally {
+          btn.disabled = false;
+        }
       });
     });
 
@@ -1739,7 +1843,11 @@
     container.querySelectorAll('[data-del-v]').forEach((btn) => {
       btn.addEventListener('click', async () => {
         if (!confirm('Delete this promo code?')) return;
-        await api(`/api/admin/vouchers/${btn.dataset.delV}`, { method: 'DELETE' });
+        const res = await api(`/api/admin/vouchers/${btn.dataset.delV}`, { method: 'DELETE' });
+        if (!res.ok) {
+          toast(res.error || 'Could not delete promo code', true);
+          return;
+        }
         toast('Voucher deleted');
         loadVouchers();
       });
@@ -1775,20 +1883,38 @@
   // Wire up controls
   $('loginForm').addEventListener('submit', async (e) => {
     e.preventDefault();
+    const btn = $('loginBtn');
+    if (btn?.disabled) return;
     $('loginError').classList.add('hidden');
-    const res = await fetch('/api/admin/login', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ password: $('adminPassword').value }),
-    });
-    const data = await res.json();
-    if (!data.ok) {
-      $('loginError').textContent = data.error || 'Invalid password';
-      $('loginError').classList.remove('hidden');
-      return;
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = 'Signing In...';
     }
-    showApp();
-    switchTab('overview');
+    try {
+      const res = await fetch('/api/admin/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password: $('adminPassword').value }),
+      });
+      const raw = await res.text();
+      let data = { ok: false, error: 'Unable to sign in.' };
+      try { data = JSON.parse(raw); } catch {}
+      if (!data.ok) {
+        $('loginError').textContent = data.error || 'Invalid password';
+        $('loginError').classList.remove('hidden');
+        return;
+      }
+      showApp();
+      switchTab('overview');
+    } catch {
+      $('loginError').textContent = 'Network error. Please check your connection and try again.';
+      $('loginError').classList.remove('hidden');
+    } finally {
+      if (btn) {
+        btn.disabled = false;
+        btn.textContent = 'Sign In';
+      }
+    }
   });
 
   const handleLogout = async () => {
@@ -1976,18 +2102,13 @@
 
   function findAdminBusyConflict(slotMs, durMs) {
     const slotEnd = slotMs + durMs;
-    const capacity = Math.max(1, adminDtState.activeFleetCount || 1);
-    let bookingOverlaps = 0;
-    let firstConflict = null;
+    // /api/availability busy_slots already represent full-fleet-occupied or blackout windows
+    // with fields: { start_datetime, end_datetime, kind: 'blackout' | 'reserved' }
     for (const s of adminDtState.busySlots || []) {
-      const sStart = new Date(s.start).getTime();
-      const sEnd = new Date(s.end).getTime();
-      if (Number.isNaN(sStart) || Number.isNaN(sEnd)) continue;
-      if (slotMs < sEnd && slotEnd > sStart) {
-        if (s.type === 'blackout') return s;
-        bookingOverlaps++;
-        if (!firstConflict) firstConflict = s;
-        if (bookingOverlaps >= capacity) return firstConflict;
+      const sStart = new Date(s.start_datetime || s.start).getTime();
+      const sEnd = new Date(s.end_datetime || s.end).getTime();
+      if (Number.isFinite(sStart) && Number.isFinite(sEnd) && slotMs < sEnd && slotEnd > sStart) {
+        return s;
       }
     }
     return null;
@@ -3717,11 +3838,45 @@
           <span>Arrived</span>
         </a>
       </div>
-      <button type="button" id="tbOpenDispatchBtn" class="px-4 py-2 rounded-xl bg-gold hover:bg-gold-light text-obsidian font-semibold inline-flex items-center gap-1.5 transition">
-        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="21" x2="14" y1="4" y2="4"/><line x1="10" x2="3" y1="4" y2="4"/><line x1="21" x2="12" y1="12" y2="12"/><line x1="8" x2="3" y1="12" y2="12"/><line x1="21" x2="16" y1="20" y2="20"/><line x1="12" x2="3" y1="20" y2="20"/><line x1="14" x2="14" y1="2" y2="6"/><line x1="8" x2="8" y1="10" y2="14"/><line x1="16" x2="16" y1="18" y2="22"/></svg>
-        <span>Dispatch</span>
-      </button>
+      <div class="flex flex-wrap items-center gap-2">
+        ${
+          b.status === 'confirmed'
+            ? `<button type="button" id="tbCompleteRideBtn" class="px-4 py-2 rounded-xl bg-blue-500/20 hover:bg-blue-500/30 border border-blue-400/40 text-blue-200 font-semibold inline-flex items-center gap-1.5 transition">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                <span>Complete Ride</span>
+              </button>`
+            : ''
+        }
+        <button type="button" id="tbOpenDispatchBtn" class="px-4 py-2 rounded-xl bg-gold hover:bg-gold-light text-obsidian font-semibold inline-flex items-center gap-1.5 transition">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="21" x2="14" y1="4" y2="4"/><line x1="10" x2="3" y1="4" y2="4"/><line x1="21" x2="12" y1="12" y2="12"/><line x1="8" x2="3" y1="12" y2="12"/><line x1="21" x2="16" y1="20" y2="20"/><line x1="12" x2="3" y1="20" y2="20"/><line x1="14" x2="14" y1="2" y2="6"/><line x1="8" x2="8" y1="10" y2="14"/><line x1="16" x2="16" y1="18" y2="22"/></svg>
+          <span>${b.status === 'completed' || b.status === 'cancelled' ? 'Reopen / Dispatch' : 'Dispatch'}</span>
+        </button>
+      </div>
     `;
+
+    $('tbCompleteRideBtn')?.addEventListener('click', async () => {
+      const btn = $('tbCompleteRideBtn');
+      if (!btn || btn.disabled) return;
+      if (!confirm(`Mark ${b.reference_code} (${b.customer_name}) as completed and send the final settled receipt email?`)) return;
+      btn.disabled = true;
+      try {
+        const res = await api(`/api/admin/bookings/${b.id}`, {
+          method: 'PATCH',
+          body: JSON.stringify({ status: 'completed' }),
+        });
+        if (!res.ok) {
+          toast(res.error || 'Could not complete ride', true);
+          return;
+        }
+        $('tripBriefModal').classList.add('hidden');
+        toast(`Reservation ${b.reference_code} marked completed`);
+        if (activeTab === 'bookings') loadBookings();
+        if (activeTab === 'calendar') loadCalendar();
+        loadOverview();
+      } finally {
+        btn.disabled = false;
+      }
+    });
 
     $('tbOpenDispatchBtn')?.addEventListener('click', () => {
       $('tripBriefModal').classList.add('hidden');

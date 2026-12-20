@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/bs-ui.css?v=20261221e" />
+  <link rel="stylesheet" href="/bs-ui.css?v=20261221i" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
@@ -77,10 +77,10 @@
   </main>
 
   <footer class="border-t border-white/10 py-6 text-center text-xs text-slate-500">
-    Need immediate assistance? Call <a href="tel:6154406254" class="text-gold-light font-semibold">(615) 440-6254</a>
+    Need immediate assistance? Call <a id="trackFooterPhone" href="tel:6154406254" class="text-gold-light font-semibold">(615) 440-6254</a>
   </footer>
 
-  <script src="/bs-ui.js?v=20261221e"></script>
+  <script src="/bs-ui.js?v=20261221i"></script>
   <script>
     window.BlackSlateUI?.initSpotlight();
     const $ = (id) => document.getElementById(id);
@@ -109,6 +109,23 @@
           return;
         }
         const b = data.booking;
+        const pubPhone = data.public_phone || '(615) 440-6254';
+        const phoneDigits = pubPhone.replace(/\D/g, '');
+        const telHref = `tel:${phoneDigits}`;
+        const smsPhone = phoneDigits.length === 10 ? `+1${phoneDigits}` : `+${phoneDigits}`;
+        if ($('trackFooterPhone')) {
+          $('trackFooterPhone').textContent = pubPhone;
+          $('trackFooterPhone').href = telHref;
+        }
+        const pickupCtLabel =
+          (window.BlackSlateUI?.formatNashville(b.pickup_datetime, {
+            weekday: 'short',
+            month: 'short',
+            day: 'numeric',
+            year: 'numeric',
+            hour: 'numeric',
+            minute: '2-digit',
+          }) || new Date(b.pickup_datetime).toLocaleString()) + ' CT';
         const statusStyle =
           b.status === 'confirmed'
             ? 'bg-emerald-500/15 border-emerald-400/40 text-emerald-300'
@@ -134,7 +151,7 @@
         const stage = b.status === 'completed' ? 3 : b.status === 'confirmed' ? 2 : 1;
         const progressHtml =
           b.status === 'cancelled'
-            ? `<div class="p-3 rounded-xl bg-red-500/10 border border-red-400/25 text-xs text-red-200">This reservation has been cancelled. Need to rebook? Call or text (615) 440-6254.</div>`
+            ? `<div class="p-3 rounded-xl bg-red-500/10 border border-red-400/25 text-xs text-red-200">This reservation has been cancelled. Need to rebook? Call or text ${esc(pubPhone)}.</div>`
             : `<div class="grid grid-cols-3 gap-2 pt-1 text-[10px]">
                 ${[
                   { n: 1, label: 'Requested' },
@@ -151,7 +168,7 @@
                   .join('')}
               </div>`;
 
-        const smsHref = `sms:+16154406254?&body=${encodeURIComponent(`Hi Kyle, checking in on my BlackSlate reservation ${b.reference_code}.`)}`;
+        const smsHref = `sms:${smsPhone}?&body=${encodeURIComponent(`Hi Kyle, checking in on my BlackSlate reservation ${b.reference_code}.`)}`;
 
         $('resultCard').innerHTML = `
           <div class="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-4">
@@ -168,7 +185,7 @@
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs text-slate-300">
             <div class="p-3.5 rounded-xl bg-obsidian border border-white/10">
               <p class="text-slate-500 uppercase text-[10px]">Pickup Time (Nashville CT)</p>
-              <p class="font-semibold text-white mt-0.5">${esc(window.BlackSlateUI?.formatNashville(b.pickup_datetime, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }) || new Date(b.pickup_datetime).toLocaleString())} CT</p>
+              <p class="font-semibold text-white mt-0.5">${esc(pickupCtLabel)}</p>
             </div>
             <div class="p-3.5 rounded-xl bg-obsidian border border-white/10">
               <p class="text-slate-500 uppercase text-[10px]">Estimated Total</p>
@@ -185,12 +202,12 @@
             <a href="${esc(b.ics_url)}" class="px-4 py-2.5 rounded-xl bg-obsidian border border-gold/40 text-gold-light text-xs font-semibold hover:bg-gold/10 transition">Download Calendar (.ics)</a>
             <a href="${esc(b.receipt_url)}" target="_blank" class="px-4 py-2.5 rounded-xl bg-gold text-obsidian text-xs font-semibold hover:bg-gold-light transition">Print / Save PDF Receipt</a>
             <a href="${esc(smsHref)}" class="px-4 py-2.5 rounded-xl bg-emerald-500/15 border border-emerald-400/35 text-emerald-300 text-xs font-semibold hover:bg-emerald-500/25 transition">Text Chauffeur</a>
-            <a href="tel:6154406254" class="px-4 py-2.5 rounded-xl bg-obsidian border border-white/15 text-white text-xs font-medium hover:border-gold/50 transition">Call (615) 440-6254</a>
+            <a href="${esc(telHref)}" class="px-4 py-2.5 rounded-xl bg-obsidian border border-white/15 text-white text-xs font-medium hover:border-gold/50 transition">Call ${esc(pubPhone)}</a>
             <button type="button" id="trackShareBtn" class="px-4 py-2.5 rounded-xl bg-obsidian border border-white/15 text-white text-xs font-medium hover:border-gold/50 transition">Share Itinerary</button>
           </div>`;
         $('resultCard').classList.remove('hidden');
         $('trackShareBtn').onclick = async () => {
-          const txt = `BlackSlate Transportation (${b.reference_code}) · ${new Date(b.pickup_datetime).toLocaleString()} · ${b.pickup_address}${b.dropoff_address ? ' -> ' + b.dropoff_address : ''} · ${b.vehicle_name} · (615) 440-6254`;
+          const txt = `BlackSlate Transportation (${b.reference_code}) · ${pickupCtLabel} · ${b.pickup_address}${b.dropoff_address ? ' -> ' + b.dropoff_address : ''} · ${b.vehicle_name} · ${pubPhone}`;
           if (navigator.share) {
             try { await navigator.share({ title: `BlackSlate ${b.reference_code}`, text: txt }); return; } catch {}
           }

@@ -17,7 +17,12 @@ import {
   verifyAdminPassword,
   verifySameOrigin,
 } from './lib/auth';
-import { dispatchBookingNotifications, notifyBookingStatusChange } from './lib/dispatch';
+import {
+  dispatchBookingNotifications,
+  getCostGuardrailCaps,
+  getDailyDispatchSentCount,
+  notifyBookingStatusChange,
+} from './lib/dispatch';
 import {
   formatBookingsCsv,
   validatePricingUpdate,
@@ -543,10 +548,20 @@ async function handleRequest(
         if (!env.GOOGLE_MAPS_API_KEY) {
           return json({ ok: false, error: 'Automatic distance lookup is not enabled; enter estimated miles manually.' }, 400);
         }
+        const clientIp = getClientIp(request);
+        const rate = await checkPublicRateLimit(env.DB, 'distance', clientIp);
+        if (!rate.allowed) {
+          return json(
+            { ok: false, error: 'Too many distance lookup requests. Please wait a few minutes or enter miles manually.' },
+            429,
+            { 'Retry-After': String(rate.retryAfterSeconds || 900) }
+          );
+        }
         const body = await parseJsonBody<{ origin?: string; destination?: string }>(request);
         if (!body?.origin?.trim() || !body?.destination?.trim()) {
           return json({ ok: false, error: 'Origin and destination are required.' }, 400);
         }
+        await recordPublicRateLimitFailure(env.DB, 'distance', clientIp);
         const gmUrl = new URL('https://maps.googleapis.com/maps/api/distancematrix/json');
         gmUrl.searchParams.set('origins', body.origin.trim());
         gmUrl.searchParams.set('destinations', body.destination.trim());
@@ -647,6 +662,15 @@ async function handleRequest(
       }
 
       if (pathname === '/api/bookings' && method === 'POST') {
+        const clientIp = getClientIp(request);
+        const bkRate = await checkPublicRateLimit(env.DB, 'booking_create', clientIp);
+        if (!bkRate.allowed) {
+          return json(
+            { ok: false, error: 'Too many booking requests from this network. Please wait a few minutes or call (615) 440-6254.' },
+            429,
+            { 'Retry-After': String(bkRate.retryAfterSeconds || 900) }
+          );
+        }
         const body = await parseJsonBody<{
           service_type?: ServiceType;
           pricing_mode?: PricingMode;
@@ -927,12 +951,59 @@ async function handleRequest(
           null;
         const assignedDriver =
           drivers.find((d) => d.id === outboundEval.driver_id) || drivers[0] || null;
-        const maxPax = assignedVehicle ? assignedVehicle.max_passengers : 7;
-        const passengers = Math.max(1, Math.min(maxPax, Number(body.passengers) || 1));
-        const luggage = Math.max(0, Math.min(20, Number(body.luggage) || 0));
+        const maxPax = assignedVehicle ? Math.max(1, Number(assignedVehicle.max_passengers) || 7) : 7;
+        const maxLug = assignedVehicle ? Math.max(0, Number(assignedVehicle.max_luggage) || 6) : 6;
+        const rawPax = Number(body.passengers ?? 1);
+        const rawLug = Number(body.luggage ?? 0);
+        if (!Number.isFinite(rawPax) || rawPax < 1 || rawPax > maxPax) {
+          return json(
+            {
+              ok: false,
+              error: `${assignedVehicle ? assignedVehicle.name : 'Our vehicle'} accommodates up to ${maxPax} passengers. For larger groups, please call ${settings.public_phone}.`,
+            },
+            400
+          );
+        }
+        if (!Number.isFinite(rawLug) || rawLug < 0 || rawLug > maxLug) {
+          return json(
+            {
+              ok: false,
+              error: `${assignedVehicle ? assignedVehicle.name : 'Our vehicle'} accommodates up to ${maxLug} luggage bags. For oversized cargo, please call ${settings.public_phone}.`,
+            },
+            400
+          );
+        }
+        const passengers = Math.round(rawPax);
+        const luggage = Math.round(rawLug);
 
         const referenceCode = generateBookingReference();
         const pickupIso = noticeCheck.parsedDate.toISOString();
+
+        // Prevent accidental duplicate submissions (double-tap / network retry) for same rider & pickup slot
+        try {
+          const dupRow = await env.DB.prepare(
+            `SELECT reference_code FROM bookings
+             WHERE LOWER(customer_email) = ?
+               AND pickup_datetime = ?
+               AND status != 'cancelled'
+               AND created_at >= datetime('now', '-5 minutes')
+             LIMIT 1`
+          )
+            .bind(body.customer_email.trim().toLowerCase(), pickupIso)
+            .first<{ reference_code: string }>();
+          if (dupRow?.reference_code) {
+            return json(
+              {
+                ok: false,
+                error: `A reservation for this exact pickup time was already received (Ref ${dupRow.reference_code}). Check /track or call ${settings.public_phone} to make changes.`,
+                existing_reference: dupRow.reference_code,
+              },
+              409
+            );
+          }
+        } catch {
+          // Non-fatal in minimal mock DBs
+        }
 
         const toCoord = (v: unknown): number | null => {
           const n = Number(v);
@@ -1036,6 +1107,7 @@ async function handleRequest(
           .run();
 
         const bookingId = Number(insertResult.meta.last_row_id);
+        await recordPublicRateLimitFailure(env.DB, 'booking_create', clientIp);
         const createdBooking = await env.DB.prepare('SELECT * FROM bookings WHERE id = ?')
           .bind(bookingId)
           .first<BookingRecord>();
@@ -1051,6 +1123,7 @@ async function handleRequest(
           pickup_datetime: string;
           estimated_total: number;
           ics_url: string;
+          receipt_url: string;
         } | null = null;
 
         if (body.round_trip && body.return_datetime && body.pricing_mode !== 'hourly') {
@@ -1139,13 +1212,15 @@ async function handleRequest(
               .bind(Number(retInsert.meta.last_row_id))
               .first<BookingRecord>();
             if (retCreated) {
-              await dispatchBookingNotifications(env, retCreated, settings);
+              // Cost Optimization: skip a 2nd driver SMS on round-trip return leg (email + .ics still sent)
+              await dispatchBookingNotifications(env, retCreated, settings, { skipDriverSms: true });
             }
             returnLeg = {
               reference_code: retRef,
               pickup_datetime: retIso,
               estimated_total: retTotal,
               ics_url: `/api/bookings/${encodeURIComponent(retRef)}/ics?verify=${encodeURIComponent(body.customer_email.trim())}`,
+              receipt_url: `/api/bookings/${encodeURIComponent(retRef)}/receipt?verify=${encodeURIComponent(body.customer_email.trim())}`,
             };
           }
         }
@@ -1208,8 +1283,10 @@ async function handleRequest(
           return json({ ok: false, error: 'No matching reservation found. Double-check your reference code and email/phone.' }, 404);
         }
         await clearPublicRateLimit(env.DB, 'lookup', clientIp);
+        const settings = await getSettings(env.DB);
         return json({
           ok: true,
+          public_phone: settings.public_phone,
           booking: {
             reference_code: booking.reference_code,
             status: booking.status,
@@ -1393,7 +1470,7 @@ async function handleRequest(
         }
 
         if (pathname === '/api/admin/overview' && method === 'GET') {
-          const [summary, byService, byDay, recentLogs, voucherStats, nextUpcoming] = await Promise.all([
+          const [summary, byService, byDay, recentLogs, voucherStats, nextUpcoming, smsSent24h, emailSent24h] = await Promise.all([
             env.DB.prepare(
               `SELECT
                 COUNT(*) AS total_bookings,
@@ -1410,9 +1487,9 @@ async function handleRequest(
                GROUP BY service_type`
             ).all(),
             env.DB.prepare(
-              `SELECT substr(created_at, 1, 10) AS day, COUNT(*) AS count, SUM(estimated_total) AS revenue
+              `SELECT substr(pickup_datetime, 1, 10) AS day, COUNT(*) AS count, SUM(estimated_total) AS revenue
                FROM bookings WHERE status != 'cancelled'
-               GROUP BY substr(created_at, 1, 10)
+               GROUP BY substr(pickup_datetime, 1, 10)
                ORDER BY day DESC LIMIT 14`
             ).all(),
             env.DB.prepare(
@@ -1427,7 +1504,10 @@ async function handleRequest(
                WHERE status IN ('pending', 'confirmed') AND pickup_datetime >= datetime('now', '-2 hours')
                ORDER BY pickup_datetime ASC LIMIT 1`
             ).first<BookingRecord>(),
+            getDailyDispatchSentCount(env.DB, 'sms'),
+            getDailyDispatchSentCount(env.DB, 'email'),
           ]);
+          const caps = getCostGuardrailCaps(env);
 
           return json({
             ok: true,
@@ -1447,13 +1527,38 @@ async function handleRequest(
               ),
               google_maps_configured: Boolean(env.GOOGLE_MAPS_API_KEY),
             },
+            cost_guardrails: {
+              sms_sent_24h: smsSent24h,
+              sms_daily_cap: caps.smsDailyCap,
+              email_sent_24h: emailSent24h,
+              email_daily_cap: caps.emailDailyCap,
+            },
             recent_logs: recentLogs.results || [],
           });
         }
 
-        // --- BOOKINGS CSV EXPORT ---
+        // --- BOOKINGS CSV EXPORT (Supports optional ?status=&from=&to= filters) ---
         if (pathname === '/api/admin/bookings/export.csv' && method === 'GET') {
-          const res = await env.DB.prepare('SELECT * FROM bookings ORDER BY pickup_datetime DESC LIMIT 1000').all<BookingRecord>();
+          const stFilter = (url.searchParams.get('status') || '').trim();
+          const fromFilter = (url.searchParams.get('from') || '').trim();
+          const toFilter = (url.searchParams.get('to') || '').trim();
+          const conds: string[] = [];
+          const bindArgs: unknown[] = [];
+          if (stFilter && stFilter !== 'all') {
+            conds.push('status = ?');
+            bindArgs.push(stFilter);
+          }
+          if (fromFilter) {
+            conds.push('pickup_datetime >= ?');
+            bindArgs.push(fromFilter);
+          }
+          if (toFilter) {
+            conds.push('pickup_datetime <= ?');
+            bindArgs.push(toFilter);
+          }
+          const whereClause = conds.length ? `WHERE ${conds.join(' AND ')}` : '';
+          const stmt = env.DB.prepare(`SELECT * FROM bookings ${whereClause} ORDER BY pickup_datetime DESC LIMIT 10000`);
+          const res = bindArgs.length ? await stmt.bind(...bindArgs).all<BookingRecord>() : await stmt.all<BookingRecord>();
           const rows = res.results || [];
           const csvBody = formatBookingsCsv(rows);
           const today = new Date().toISOString().slice(0, 10);
@@ -2104,9 +2209,15 @@ async function handleRequest(
             ctx.waitUntil(recalculateAffectedBookings(env, updated, existing));
           }
 
-          if (body.notify_client_sms && updated && nextStatus !== existing.status) {
-            const settings = await getSettings(env.DB);
-            ctx.waitUntil(notifyBookingStatusChange(env, updated, settings));
+          if (updated && nextStatus !== existing.status) {
+            if (nextStatus === 'completed') {
+              // Completed trips send a FREE settled Corporate Receipt email ($0 Twilio SMS cost)
+              const settings = await getSettings(env.DB);
+              ctx.waitUntil(notifyBookingStatusChange(env, updated, settings, { sendSms: false }));
+            } else if (body.notify_client_sms) {
+              const settings = await getSettings(env.DB);
+              ctx.waitUntil(notifyBookingStatusChange(env, updated, settings, { sendSms: true }));
+            }
           }
 
           return json({ ok: true, booking: updated, scheduling: evaluation });
@@ -2143,6 +2254,18 @@ async function handleRequest(
           const id = Number(driverIdMatch[1]);
           const body = await parseJsonBody<Partial<DriverRecord>>(request);
           if (!body?.name?.trim()) return json({ ok: false, error: 'Driver name is required.' }, 400);
+          const nextActive = body.active === 0 ? 0 : 1;
+          if (nextActive === 0) {
+            const otherActive = await env.DB.prepare('SELECT COUNT(*) AS cnt FROM drivers WHERE active = 1 AND id != ?')
+              .bind(id)
+              .first<{ cnt: number }>();
+            if (Number(otherActive?.cnt || 0) === 0) {
+              return json(
+                { ok: false, error: 'Cannot disable the only active driver. Add or enable another driver first.' },
+                409
+              );
+            }
+          }
           await env.DB.prepare(
             `UPDATE drivers SET name = ?, phone = ?, email = ?, license_class = ?, active = ?, notes = ? WHERE id = ?`
           )
@@ -2151,7 +2274,7 @@ async function handleRequest(
               (body.phone || '').trim(),
               (body.email || '').trim(),
               (body.license_class || 'Chauffeur').trim(),
-              body.active === 0 ? 0 : 1,
+              nextActive,
               (body.notes || '').trim(),
               id
             )
@@ -2204,6 +2327,18 @@ async function handleRequest(
             active?: boolean;
           }>(request);
           if (!body?.name?.trim()) return json({ ok: false, error: 'Vehicle name is required.' }, 400);
+          const fYear = Number(body.year ?? 2025);
+          const fPax = Number(body.max_passengers ?? 7);
+          const fLug = Number(body.max_luggage ?? 6);
+          if (!Number.isFinite(fYear) || fYear < 1990 || fYear > 2035) {
+            return json({ ok: false, error: 'Vehicle year must be between 1990 and 2035.' }, 400);
+          }
+          if (!Number.isFinite(fPax) || fPax < 1 || fPax > 20) {
+            return json({ ok: false, error: 'Max passengers must be between 1 and 20.' }, 400);
+          }
+          if (!Number.isFinite(fLug) || fLug < 0 || fLug > 30) {
+            return json({ ok: false, error: 'Max luggage must be between 0 and 30.' }, 400);
+          }
 
           const res = await env.DB.prepare(
             `INSERT INTO fleet (name, year, make_model, color, max_passengers, max_luggage, image_url, description, amenities_json, active)
@@ -2211,11 +2346,11 @@ async function handleRequest(
           )
             .bind(
               body.name.trim(),
-              Number(body.year) || 2025,
+              Math.round(fYear),
               body.make_model?.trim() || body.name.trim(),
               body.color?.trim() || 'Obsidian Black',
-              Number(body.max_passengers) || 7,
-              Number(body.max_luggage) || 6,
+              Math.round(fPax),
+              Math.round(fLug),
               body.image_url?.trim() || '/assets/suburban-hero.jpg',
               body.description?.trim() || '',
               JSON.stringify(Array.isArray(body.amenities) ? body.amenities : []),
@@ -2238,9 +2373,33 @@ async function handleRequest(
             image_url?: string;
             description?: string;
             amenities?: string[];
-            active?: boolean;
+            active?: boolean | number;
           }>(request);
           if (!body?.name?.trim()) return json({ ok: false, error: 'Vehicle name is required.' }, 400);
+          const fYear = Number(body.year ?? 2025);
+          const fPax = Number(body.max_passengers ?? 7);
+          const fLug = Number(body.max_luggage ?? 6);
+          if (!Number.isFinite(fYear) || fYear < 1990 || fYear > 2035) {
+            return json({ ok: false, error: 'Vehicle year must be between 1990 and 2035.' }, 400);
+          }
+          if (!Number.isFinite(fPax) || fPax < 1 || fPax > 20) {
+            return json({ ok: false, error: 'Max passengers must be between 1 and 20.' }, 400);
+          }
+          if (!Number.isFinite(fLug) || fLug < 0 || fLug > 30) {
+            return json({ ok: false, error: 'Max luggage must be between 0 and 30.' }, 400);
+          }
+          const nextActive = body.active === false || body.active === 0 ? 0 : 1;
+          if (nextActive === 0) {
+            const otherActive = await env.DB.prepare('SELECT COUNT(*) AS cnt FROM fleet WHERE active = 1 AND id != ?')
+              .bind(id)
+              .first<{ cnt: number }>();
+            if (Number(otherActive?.cnt || 0) === 0) {
+              return json(
+                { ok: false, error: 'Cannot hide the only active fleet vehicle. Add or enable another vehicle first.' },
+                409
+              );
+            }
+          }
 
           await env.DB.prepare(
             `UPDATE fleet
@@ -2250,15 +2409,15 @@ async function handleRequest(
           )
             .bind(
               body.name.trim(),
-              Number(body.year) || 2025,
+              Math.round(fYear),
               body.make_model?.trim() || body.name.trim(),
               body.color?.trim() || 'Obsidian Black',
-              Number(body.max_passengers) || 7,
-              Number(body.max_luggage) || 6,
+              Math.round(fPax),
+              Math.round(fLug),
               body.image_url?.trim() || '/assets/suburban-hero.jpg',
               body.description?.trim() || '',
               JSON.stringify(Array.isArray(body.amenities) ? body.amenities : []),
-              body.active === false ? 0 : 1,
+              nextActive,
               id
             )
             .run();
@@ -2500,9 +2659,20 @@ async function handleRequest(
 
           const nextValue =
             body.discount_value !== undefined ? Number(body.discount_value) : existing.discount_value;
-          if (!Number.isFinite(nextValue) || nextValue <= 0 || (nextType === 'percent' && nextValue > 100)) {
+          if (
+            !Number.isFinite(nextValue) ||
+            nextValue <= 0 ||
+            (nextType === 'percent' && nextValue > 100) ||
+            (nextType === 'fixed' && nextValue > 10000)
+          ) {
             return json(
-              { ok: false, error: nextType === 'percent' ? 'Percent discount must be between 1 and 100.' : 'Discount value must be greater than zero.' },
+              {
+                ok: false,
+                error:
+                  nextType === 'percent'
+                    ? 'Percent discount must be between 1 and 100.'
+                    : 'Discount value must be between $1 and $10,000.',
+              },
               400
             );
           }
@@ -2512,12 +2682,18 @@ async function handleRequest(
             return json({ ok: false, error: 'Minimum fare must be zero or greater.' }, 400);
           }
 
-          const nextMaxUses =
-            body.max_uses !== undefined
-              ? body.max_uses === null || body.max_uses === ('' as unknown as number)
-                ? null
-                : Math.max(1, Math.round(Number(body.max_uses)))
-              : existing.max_uses;
+          let nextMaxUses = existing.max_uses;
+          if (body.max_uses !== undefined) {
+            if (body.max_uses === null || (body.max_uses as unknown as string) === '') {
+              nextMaxUses = null;
+            } else {
+              const parsedMax = Math.round(Number(body.max_uses));
+              if (!Number.isFinite(parsedMax) || parsedMax < 1) {
+                return json({ ok: false, error: 'Max uses must be 1 or greater (or blank for unlimited).' }, 400);
+              }
+              nextMaxUses = parsedMax;
+            }
+          }
 
           const nextExpiresAt =
             body.expires_at !== undefined ? body.expires_at?.trim() || null : existing.expires_at;

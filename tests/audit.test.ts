@@ -11,7 +11,13 @@ import {
   LOGIN_MAX_ATTEMPTS,
   recordFailedLogin,
 } from '../src/lib/auth';
-import { buildBookingEmailHtml, escapeHtml } from '../src/lib/dispatch';
+import {
+  buildBookingEmailHtml,
+  buildCompletionEmailHtml,
+  escapeHtml,
+  normalizeUsPhone,
+  toGsm7SingleSegment,
+} from '../src/lib/dispatch';
 import {
   BOOKINGS_CSV_HEADERS,
   formatBookingsCsv,
@@ -206,6 +212,18 @@ function createMockDb(initial?: {
       if (q.startsWith('SELECT * FROM vouchers WHERE UPPER(code) = ?')) {
         const code = String(params[0]).toUpperCase();
         return (state.vouchers.find((v) => v.code.toUpperCase() === code) || null) as unknown as T;
+      }
+      if (q.startsWith('SELECT * FROM vouchers WHERE id = ?')) {
+        const id = Number(params[0]);
+        return (state.vouchers.find((v) => v.id === id) || null) as unknown as T;
+      }
+      if (q.startsWith('SELECT COUNT(*) AS cnt FROM fleet WHERE active = 1 AND id != ?')) {
+        const id = Number(params[0]);
+        return { cnt: state.fleet.filter((v) => v.active === 1 && v.id !== id).length } as unknown as T;
+      }
+      if (q.startsWith('SELECT COUNT(*) AS cnt FROM drivers WHERE active = 1 AND id != ?')) {
+        const id = Number(params[0]);
+        return { cnt: state.drivers.filter((d) => d.active === 1 && d.id !== id).length } as unknown as T;
       }
       if (q.includes('FROM admin_login_attempts WHERE ip = ?')) {
         const ip = String(params[0]);
@@ -1027,4 +1045,127 @@ test('14. Admin creation endpoints reject >100% vouchers, negative flat-zone rat
     ctx
   );
   assert.equal(badManualFare.status, 400);
+});
+
+test('15. Hourly estimator rejects >12h online charters (prevents unbounded fares)', () => {
+  const res = calculateEstimate(
+    { service_type: 'hourly_charter', pricing_mode: 'hourly', duration_hours: 500 },
+    BASE_PRICING,
+    [BASE_ZONE],
+    null
+  );
+  assert.equal(res.ok, false);
+  const okRes = calculateEstimate(
+    { service_type: 'hourly_charter', pricing_mode: 'hourly', duration_hours: 12 },
+    BASE_PRICING,
+    [BASE_ZONE],
+    null
+  );
+  assert.equal(okRes.ok, true);
+  if (okRes.ok) assert.equal(okRes.breakdown.estimated_total, 780);
+});
+
+test('16. SMS/Email cost guardrails enforce GSM-7 1-segment cap, US-only phones, and completion receipt HTML', () => {
+  // Unicode middot, em-dash, arrow, emoji stripped/converted so Twilio never bills 70-char UCS-2
+  const seg = toGsm7SingleSegment(
+    'BlackSlate · Confirmed — BNA → Downtown 🚘 ' + 'A'.repeat(200),
+    155
+  );
+  assert.ok(seg.length <= 155, `Expected <= 155 chars, got ${seg.length}`);
+  assert.ok(/^[\x20-\x7E]+$/.test(seg), `Expected pure ASCII GSM-7, got: ${seg}`);
+
+  // US/Canada NANP allowed; international toll-fraud numbers blocked
+  assert.equal(normalizeUsPhone('(615) 440-6254'), '+16154406254');
+  assert.equal(normalizeUsPhone('+1-615-555-0199'), '+16155550199');
+  assert.equal(normalizeUsPhone('+44 7911 123456'), null);
+  assert.equal(normalizeUsPhone('+63 917 123 4567'), null);
+  assert.equal(normalizeUsPhone('000-000-0000'), null);
+
+  // Completion receipt email escapes untrusted input and embeds verified receipt link
+  const bk = makeBooking({
+    reference_code: 'BS-COMP01',
+    status: 'completed',
+    customer_name: '<script>x</script>VIP',
+    customer_email: 'vip@example.com',
+  });
+  const html = buildCompletionEmailHtml(bk, BASE_SETTINGS, 'https://blackslate.test');
+  assert.ok(!html.includes('<script>'));
+  assert.ok(html.includes('&lt;script&gt;'));
+  assert.ok(html.includes('/api/bookings/BS-COMP01/receipt?verify=vip%40example.com'));
+});
+
+test('17. PUT /api/admin/vouchers/:id enforces fixed-discount <=$10,000 cap and max_uses >= 1', async () => {
+  const { db } = createMockDb({
+    vouchers: [
+      {
+        id: 1,
+        code: 'TEST25',
+        description: 'Test',
+        discount_type: 'fixed',
+        discount_value: 25,
+        min_fare: 50,
+        max_uses: 5,
+        uses_count: 0,
+        expires_at: null,
+        active: 1,
+        created_at: '2026-12-20T00:00:00Z',
+      },
+    ],
+  });
+  const env = makeMockEnv(db, { ADMIN_PASSWORD: 'secret', SESSION_SECRET: 'secret-session-key' });
+  const cookie = (await createSessionCookie(env, true)).split(';')[0];
+  const ctx = makeMockCtx();
+  const headers = { 'Content-Type': 'application/json', Cookie: cookie, Origin: 'https://blackslate.test' };
+
+  const huge = await worker.fetch(
+    new Request('https://blackslate.test/api/admin/vouchers/1', {
+      method: 'PUT',
+      headers,
+      body: JSON.stringify({ discount_type: 'fixed', discount_value: 999999 }),
+    }),
+    env,
+    ctx
+  );
+  assert.equal(huge.status, 400);
+
+  const zeroUses = await worker.fetch(
+    new Request('https://blackslate.test/api/admin/vouchers/1', {
+      method: 'PUT',
+      headers,
+      body: JSON.stringify({ max_uses: 0 }),
+    }),
+    env,
+    ctx
+  );
+  assert.equal(zeroUses.status, 400);
+});
+
+test('18. PUT /api/admin/fleet/:id and /drivers/:id block hiding/disabling the sole active resource', async () => {
+  const { db } = createMockDb();
+  const env = makeMockEnv(db, { ADMIN_PASSWORD: 'secret', SESSION_SECRET: 'secret-session-key' });
+  const cookie = (await createSessionCookie(env, true)).split(';')[0];
+  const ctx = makeMockCtx();
+  const headers = { 'Content-Type': 'application/json', Cookie: cookie, Origin: 'https://blackslate.test' };
+
+  const hideVeh = await worker.fetch(
+    new Request('https://blackslate.test/api/admin/fleet/1', {
+      method: 'PUT',
+      headers,
+      body: JSON.stringify({ ...BASE_VEHICLE, active: false }),
+    }),
+    env,
+    ctx
+  );
+  assert.equal(hideVeh.status, 409);
+
+  const disableDrv = await worker.fetch(
+    new Request('https://blackslate.test/api/admin/drivers/1', {
+      method: 'PUT',
+      headers,
+      body: JSON.stringify({ ...BASE_DRIVER, active: 0 }),
+    }),
+    env,
+    ctx
+  );
+  assert.equal(disableDrv.status, 409);
 });

@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/bs-ui.css?v=20261221h" />
+  <link rel="stylesheet" href="/bs-ui.css?v=20261221i" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" media="print" onload="this.media='all'" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -241,7 +241,7 @@
                 <svg class="w-4 h-4 text-gold/80" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
               </div>
               <p id="kpiRevenue" class="font-serif text-2xl sm:text-3xl font-semibold text-gold-light mt-1.5 tabular-nums">$0.00</p>
-              <p class="text-[11px] text-slate-500 mt-1">Projected (excl. cancelled)</p>
+              <p id="kpiCompletedRev" class="text-[11px] text-slate-400 mt-1 tabular-nums">Completed: $0.00</p>
             </div>
 
             <button type="button" id="kpiVouchersCard" class="bs-elev-card text-left p-4 sm:p-5 rounded-2xl bg-graphite border border-emerald-400/25 hover:border-emerald-300/60 transition group">
@@ -261,8 +261,8 @@
                 <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
               </span>
               <div>
-                <p class="text-xs font-semibold text-white">Dispatch &amp; API Status</p>
-                <p class="text-[11px] text-slate-400 hidden sm:block">Switch from dry-run to live delivery anytime via Cloudflare Worker secrets.</p>
+                <p class="text-xs font-semibold text-white">Dispatch, API &amp; Budget Guardrails</p>
+                <p class="text-[11px] text-slate-400 hidden sm:block">US-only 1-segment SMS cap · Resend Free Tier cap · $0 OSM/OSRM routing.</p>
               </div>
             </div>
             <div id="integrationBadges" class="flex flex-wrap gap-1.5 text-[11px]"></div>
@@ -1327,7 +1327,7 @@
     </div>
   </div>
 
-  <script src="/bs-ui.js?v=20261221h"></script>
-  <script src="/admin.js?v=20261221h"></script>
+  <script src="/bs-ui.js?v=20261221i"></script>
+  <script src="/admin.js?v=20261221i"></script>
 </body>
 </html>

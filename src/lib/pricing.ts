@@ -5,6 +5,7 @@ const BNA_CENTER = { lat: 36.1263, lng: -86.6774 };
 const MAX_SERVICE_RADIUS_MILES = 420; // ~6-hour driving radius around Nashville
 const MAX_BNA_FLAT_ZONE_MILES = 75;
 const MAX_P2P_ROAD_MILES = 480;
+export const MAX_ONLINE_HOURLY_HOURS = 12;
 
 function haversineAirMiles(lat1: number, lng1: number, lat2: number, lng2: number): number {
   const R = 3958.8;
@@ -121,6 +122,12 @@ export function calculateEstimate(
     const rawHours = Number(req.duration_hours);
     if (!Number.isFinite(rawHours) || rawHours <= 0) {
       return { ok: false, error: 'Please enter the number of charter hours.' };
+    }
+    if (rawHours > MAX_ONLINE_HOURLY_HOURS) {
+      return {
+        ok: false,
+        error: `Online hourly charters cover up to ${MAX_ONLINE_HOURLY_HOURS} hours. For longer or multi-day charters, please call (615) 440-6254.`,
+      };
     }
     const billedHours = Math.max(pricing.hourly_min_hours, Math.ceil(rawHours * 2) / 2);
     subtotal = roundMoney(billedHours * pricing.hourly_rate);
