@@ -14,10 +14,12 @@
   <link rel="preload" as="image" href="/assets/logo-gold-nsew.png" fetchpriority="high" />
   <link rel="preload" as="image" href="/assets/vip-skyline-hero.jpg" fetchpriority="high" />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/bs-ui.css?v=20261221n" />
+  <link rel="stylesheet" href="/bs-ui.css?v=20261221r" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" media="print" onload="this.media='all'" />
   <noscript><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" /></noscript>
   <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/gsap@3.12.7/dist/gsap.min.js" crossorigin=""></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/gsap@3.12.7/dist/ScrollTrigger.min.js" crossorigin=""></script>
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
@@ -105,20 +107,20 @@
     }
     .bs-map-dark .leaflet-control-attribution a { color: #C8A96A !important; }
 
-    /* Hero & Scroll Reveal Animations */
+    /* Hero & Scroll Reveal Animations (GSAP takes over smoothly on load; CSS keeps graceful no-JS/offline fallback) */
     .hero-bg-drift {
       animation: heroKenBurns 24s ease-in-out infinite alternate;
       will-change: transform;
     }
-    .hero-enter {
+    html:not(.gsap-ready) .hero-enter {
       opacity: 0;
       transform: translateY(16px);
       animation: heroFadeUp 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
-    .hero-enter-1 { animation-delay: 0.18s; }
-    .hero-enter-2 { animation-delay: 0.30s; }
-    .hero-enter-3 { animation-delay: 0.42s; }
-    .hero-enter-4 { animation-delay: 0.54s; }
+    html:not(.gsap-ready) .hero-enter-1 { animation-delay: 0.18s; }
+    html:not(.gsap-ready) .hero-enter-2 { animation-delay: 0.30s; }
+    html:not(.gsap-ready) .hero-enter-3 { animation-delay: 0.42s; }
+    html:not(.gsap-ready) .hero-enter-4 { animation-delay: 0.54s; }
 
     .exec-card {
       transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.35s ease, border-color 0.35s ease;
@@ -127,12 +129,12 @@
       transform: translateY(-4px);
     }
 
-    .reveal {
+    html:not(.gsap-ready) .reveal {
       opacity: 0;
       transform: translateY(20px);
       transition: opacity 0.72s cubic-bezier(0.22, 1, 0.36, 1), transform 0.72s cubic-bezier(0.22, 1, 0.36, 1);
     }
-    .reveal.is-visible {
+    html:not(.gsap-ready) .reveal.is-visible {
       opacity: 1;
       transform: translateY(0);
     }
@@ -176,8 +178,8 @@
     </div>
   </div>
 
-  <!-- Precision Scroll Progress Hairline -->
-  <div id="scrollProgressBar" class="fixed top-0 left-0 z-[60] h-[2px] w-0 bg-gradient-to-r from-gold-dark via-gold-light to-gold pointer-events-none transition-[width] duration-75"></div>
+  <!-- Precision Scroll Progress Hairline (Pure GPU scaleX) -->
+  <div id="scrollProgressBar" class="fixed top-0 left-0 right-0 z-[60] h-[2px] w-full origin-left scale-x-0 bg-gradient-to-r from-gold-dark via-gold-light to-gold pointer-events-none will-change-transform"></div>
 
   <!-- ===================================================================== -->
   <!-- STICKY EXECUTIVE NAVIGATION (Transparent on Hero -> Frosted on Scroll)-->
@@ -393,7 +395,7 @@
       <!-- Right: BNA Curbside Visual & 4 Service Pillars -->
       <div class="reveal lg:col-span-7 bs-elev-card bg-graphite/60 rounded-3xl border border-white/[0.07] overflow-hidden">
         <div class="relative h-44 sm:h-60 bg-obsidian">
-          <img src="/assets/suburban-bna-curbside.jpg" alt="2025 Black Chevrolet Suburban BNA Airport Curbside Arrival" class="w-full h-full object-cover" />
+          <img src="/assets/suburban-bna-curbside.jpg" alt="2025 Black Chevrolet Suburban BNA Airport Curbside Arrival" loading="lazy" decoding="async" class="w-full h-full object-cover" />
           <div class="absolute inset-0 bg-gradient-to-t from-obsidian/95 via-obsidian/30 to-transparent flex items-end justify-between gap-3 p-5 sm:p-6">
             <div>
               <p class="text-[10px] font-semibold uppercase tracking-[0.22em] text-gold-light">Nashville International (BNA)</p>
@@ -553,7 +555,9 @@
                   <button type="button" data-dir="departing" class="bna-dir-btn px-3 py-1 rounded-lg text-slate-400 hover:text-white font-medium transition">Heading to BNA</button>
                 </div>
               </div>
-              <select id="flatZoneSelect" class="w-full min-h-[48px] px-4 py-3 rounded-xl bg-[#0B0E15] border border-white/15 text-sm font-medium text-white focus:outline-none focus:border-gold transition"></select>
+              <!-- 1-Tap Executive Flat Zone Cards (Synced directly to #flatZoneSelect) -->
+              <div id="flatZoneCards" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+              <select id="flatZoneSelect" data-bs-native="1" aria-label="Flat BNA Airport Zone" class="sr-only"></select>
             </div>
 
             <div id="distanceSection" class="hidden space-y-1.5">
@@ -562,7 +566,7 @@
                 <span id="modeP2PSub" class="text-[11px] text-slate-400 tabular-nums">$25 base + $3/mi ($50 min)</span>
               </div>
               <div class="flex gap-2">
-                <input type="number" id="distanceMiles" min="1" max="500" step="0.5" value="15" class="w-full min-h-[48px] px-4 py-3 rounded-xl bg-[#0B0E15] border border-white/15 text-sm text-white focus:outline-none focus:border-gold transition tabular-nums" />
+                <input type="number" id="distanceMiles" min="1" max="480" step="0.5" value="15" class="w-full min-h-[48px] px-4 py-3 rounded-xl bg-[#0B0E15] border border-white/15 text-sm text-white focus:outline-none focus:border-gold transition tabular-nums" />
                 <button type="button" id="calcDistanceBtn" class="hidden shrink-0 px-4 py-3 rounded-xl bg-gold text-obsidian text-xs font-semibold transition">
                   Auto-Calc
                 </button>
@@ -587,35 +591,55 @@
               <p class="text-[11px] text-slate-400">As-directed standby service. Drive time must fit within booked hours; additional time billed at your hourly rate.</p>
             </div>
 
-            <!-- Addresses (with optional $0 Pin on Map) -->
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div class="space-y-1.5">
-                <div class="flex items-center justify-between gap-2">
-                  <label for="pickupAddress" class="block text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-300">Pickup Address / Terminal <span class="text-gold">*</span></label>
-                  <button type="button" data-open-map="pickup" class="open-map-btn inline-flex items-center gap-1 text-[11px] font-semibold text-gold-light hover:text-white transition">
+            <!-- Connected A -> B Executive Route Card (Live Nashville Autocomplete + Pin on Map) -->
+            <div class="rounded-2xl bg-obsidian/75 border border-white/[0.09] p-4 sm:p-5 space-y-4">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[10px] font-semibold uppercase tracking-[0.2em] text-gold">Trip Route</span>
+                <div class="flex items-center gap-2.5">
+                  <button type="button" id="swapAddressesBtn" title="Swap Pickup &amp; Drop-off" aria-label="Swap Pickup and Drop-off" class="hidden inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/[0.05] hover:bg-gold/15 border border-white/10 hover:border-gold/40 text-[11px] font-medium text-slate-300 hover:text-gold-light transition">
+                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m16 3 4 4-4 4"/><path d="M20 7H4"/><path d="m8 21-4-4 4-4"/><path d="M4 17h16"/></svg>
+                    <span>Swap</span>
+                  </button>
+                  <button type="button" data-open-map="pickup" class="open-map-btn inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-gold/10 hover:bg-gold/20 border border-gold/35 text-[11px] font-semibold text-gold-light transition">
                     <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
                     <span>Pin on Map</span>
                   </button>
                 </div>
-                <input type="text" id="pickupAddress" required placeholder="e.g., BNA Airport or 2800 Opryland Dr" class="w-full min-h-[48px] px-4 py-3 rounded-xl bg-[#0B0E15] border border-white/15 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-gold transition" />
-                <p id="pickupPinBadge" class="hidden text-[11px] text-emerald-400 font-medium"></p>
               </div>
-              <div class="space-y-1.5">
-                <div class="flex items-center justify-between gap-2">
-                  <label for="dropoffAddress" class="block text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-300">Drop-off Address <span id="dropoffReqStar" class="text-gold">*</span></label>
-                  <div class="flex items-center gap-2.5">
-                    <button type="button" id="swapAddressesBtn" title="Swap Pickup & Drop-off" aria-label="Swap Pickup and Drop-off" class="hidden inline-flex items-center gap-1 text-[11px] font-medium text-slate-400 hover:text-gold-light transition">
-                      <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m16 3 4 4-4 4"/><path d="M20 7H4"/><path d="m8 21-4-4 4-4"/><path d="M4 17h16"/></svg>
-                      <span>Swap</span>
-                    </button>
-                    <button type="button" data-open-map="dropoff" class="open-map-btn inline-flex items-center gap-1 text-[11px] font-semibold text-gold-light hover:text-white transition">
-                      <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
-                      <span>Pin on Map</span>
-                    </button>
+
+              <div class="space-y-3.5">
+                <!-- Pickup A -->
+                <div class="flex items-start gap-3">
+                  <div class="flex flex-col items-center pt-3 shrink-0 self-stretch">
+                    <span class="w-5 h-5 rounded-full bg-gold text-obsidian text-[10px] font-bold flex items-center justify-center shadow-[0_0_10px_rgba(200,169,106,0.45)]">A</span>
+                    <span class="w-px flex-1 min-h-[26px] my-1.5 bg-gradient-to-b from-gold/65 via-white/15 to-emerald-400/65"></span>
+                  </div>
+                  <div class="min-w-0 flex-1 relative space-y-1">
+                    <div class="flex items-center justify-between gap-2">
+                      <label for="pickupAddress" class="block text-[10px] font-semibold uppercase tracking-[0.16em] text-gold-light/90">Pickup Address / Terminal <span class="text-gold">*</span></label>
+                      <button type="button" data-open-map="pickup" class="open-map-btn text-[10px] font-medium text-slate-400 hover:text-gold-light transition">Pin Pickup</button>
+                    </div>
+                    <input type="text" id="pickupAddress" required autocomplete="off" placeholder="Search airport, hotel, or street address..." class="w-full min-h-[46px] px-3.5 py-2.5 rounded-xl bg-[#0B0E15] border border-white/15 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-gold transition" />
+                    <div id="pickupAddressList" class="hidden absolute left-0 right-0 top-full mt-1 z-40 bg-obsidian border border-gold/35 rounded-xl shadow-2xl overflow-hidden text-xs divide-y divide-white/10"></div>
+                    <p id="pickupPinBadge" class="hidden text-[11px] text-emerald-400 font-medium"></p>
                   </div>
                 </div>
-                <input type="text" id="dropoffAddress" placeholder="e.g., Downtown Nashville or Franklin, TN" class="w-full min-h-[48px] px-4 py-3 rounded-xl bg-[#0B0E15] border border-white/15 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-gold transition" />
-                <p id="dropoffPinBadge" class="hidden text-[11px] text-emerald-400 font-medium"></p>
+
+                <!-- Drop-off B -->
+                <div class="flex items-start gap-3">
+                  <div class="flex flex-col items-center pt-3 shrink-0">
+                    <span class="w-5 h-5 rounded-full bg-emerald-400 text-obsidian text-[10px] font-bold flex items-center justify-center shadow-[0_0_10px_rgba(52,211,153,0.4)]">B</span>
+                  </div>
+                  <div class="min-w-0 flex-1 relative space-y-1">
+                    <div class="flex items-center justify-between gap-2">
+                      <label for="dropoffAddress" class="block text-[10px] font-semibold uppercase tracking-[0.16em] text-emerald-300/90">Drop-off Destination <span id="dropoffReqStar" class="text-gold">*</span></label>
+                      <button type="button" data-open-map="dropoff" class="open-map-btn text-[10px] font-medium text-slate-400 hover:text-emerald-300 transition">Pin Drop-off</button>
+                    </div>
+                    <input type="text" id="dropoffAddress" autocomplete="off" placeholder="Search destination, venue, or city..." class="w-full min-h-[46px] px-3.5 py-2.5 rounded-xl bg-[#0B0E15] border border-white/15 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-gold transition" />
+                    <div id="dropoffAddressList" class="hidden absolute left-0 right-0 top-full mt-1 z-40 bg-obsidian border border-gold/35 rounded-xl shadow-2xl overflow-hidden text-xs divide-y divide-white/10"></div>
+                    <p id="dropoffPinBadge" class="hidden text-[11px] text-emerald-400 font-medium"></p>
+                  </div>
+                </div>
               </div>
             </div>
 
@@ -625,9 +649,9 @@
               <select id="vehicleSelect" class="w-full min-h-[48px] px-4 py-3 rounded-xl bg-[#0B0E15] border border-white/15 text-sm text-white focus:outline-none focus:border-gold transition"></select>
             </div>
 
-            <!-- Date/Time + Passengers + Luggage -->
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <div class="space-y-1.5">
+            <!-- Date/Time + 1-Tap Tactile Party Steppers -->
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-4 items-end">
+              <div class="sm:col-span-6 space-y-1.5">
                 <label for="pickupDatetimeBtn" class="block text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-300">Pickup Date &amp; Time <span class="text-gold">*</span></label>
                 <input type="hidden" id="pickupDatetime" />
                 <button type="button" id="pickupDatetimeBtn" class="w-full min-h-[48px] px-3.5 py-3 rounded-xl bg-[#0B0E15] border border-white/15 hover:border-gold/60 text-sm text-white focus:outline-none focus:border-gold transition flex items-center justify-between gap-2 text-left">
@@ -635,9 +659,9 @@
                   <svg class="w-4 h-4 text-gold-light shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
                 </button>
               </div>
-              <div class="space-y-1.5">
+              <div class="sm:col-span-3 space-y-1.5">
                 <label for="passengers" class="block text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-300">Passengers</label>
-                <select id="passengers" class="w-full min-h-[48px] px-4 py-3 rounded-xl bg-[#0B0E15] border border-white/15 text-sm text-white focus:outline-none focus:border-gold transition">
+                <select id="passengers" data-bs-native="1" aria-label="Passengers" class="sr-only">
                   <option value="1">1 Passenger</option>
                   <option value="2" selected>2 Passengers</option>
                   <option value="3">3 Passengers</option>
@@ -646,10 +670,15 @@
                   <option value="6">6 Passengers</option>
                   <option value="7">7 Passengers (Max)</option>
                 </select>
+                <div class="min-h-[48px] px-2 rounded-xl bg-[#0B0E15] border border-white/15 flex items-center justify-between gap-1">
+                  <button type="button" id="paxMinusBtn" aria-label="Decrease passengers" class="w-9 h-9 rounded-lg bg-white/[0.04] hover:bg-gold/15 text-slate-200 hover:text-gold-light text-base font-semibold flex items-center justify-center active:scale-95 transition">−</button>
+                  <span id="paxStepperVal" class="text-sm font-semibold text-white tabular-nums">2</span>
+                  <button type="button" id="paxPlusBtn" aria-label="Increase passengers" class="w-9 h-9 rounded-lg bg-white/[0.04] hover:bg-gold/15 text-slate-200 hover:text-gold-light text-base font-semibold flex items-center justify-center active:scale-95 transition">+</button>
+                </div>
               </div>
-              <div class="space-y-1.5">
+              <div class="sm:col-span-3 space-y-1.5">
                 <label for="luggage" class="block text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-300">Luggage</label>
-                <select id="luggage" class="w-full min-h-[48px] px-4 py-3 rounded-xl bg-[#0B0E15] border border-white/15 text-sm text-white focus:outline-none focus:border-gold transition">
+                <select id="luggage" data-bs-native="1" aria-label="Luggage" class="sr-only">
                   <option value="0">0 Bags</option>
                   <option value="1">1 Bag</option>
                   <option value="2" selected>2 Bags</option>
@@ -658,6 +687,11 @@
                   <option value="5">5 Bags</option>
                   <option value="6">6 Bags</option>
                 </select>
+                <div class="min-h-[48px] px-2 rounded-xl bg-[#0B0E15] border border-white/15 flex items-center justify-between gap-1">
+                  <button type="button" id="lugMinusBtn" aria-label="Decrease luggage" class="w-9 h-9 rounded-lg bg-white/[0.04] hover:bg-gold/15 text-slate-200 hover:text-gold-light text-base font-semibold flex items-center justify-center active:scale-95 transition">−</button>
+                  <span id="lugStepperVal" class="text-sm font-semibold text-white tabular-nums">2</span>
+                  <button type="button" id="lugPlusBtn" aria-label="Increase luggage" class="w-9 h-9 rounded-lg bg-white/[0.04] hover:bg-gold/15 text-slate-200 hover:text-gold-light text-base font-semibold flex items-center justify-center active:scale-95 transition">+</button>
+                </div>
               </div>
             </div>
 
@@ -847,9 +881,12 @@
               <span id="estimateTotalDisplay" class="font-serif text-3xl font-semibold text-gold-light tabular-nums">$40.00</span>
             </div>
 
-            <p class="text-[11px] text-slate-400 leading-relaxed">
-              Pay conveniently in-person at pickup. Free cancellation up to 24 hours prior.
-            </p>
+            <div class="grid grid-cols-2 gap-2 pt-2 border-t border-white/[0.07] text-[10px] text-slate-300">
+              <span class="inline-flex items-center gap-1.5"><svg class="w-3.5 h-3.5 text-emerald-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>Pay In-Person</span>
+              <span class="inline-flex items-center gap-1.5"><svg class="w-3.5 h-3.5 text-gold-light shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>24h Free Cancel</span>
+              <span class="inline-flex items-center gap-1.5"><svg class="w-3.5 h-3.5 text-gold-light shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></svg>45m BNA Wait</span>
+              <span class="inline-flex items-center gap-1.5"><svg class="w-3.5 h-3.5 text-gold-light shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/></svg>No Surge Pricing</span>
+            </div>
           </div>
         </aside>
       </form>
@@ -1342,7 +1379,7 @@
     </div>
   </div>
 
-  <script src="/bs-ui.js?v=20261221n"></script>
-  <script src="/app.js?v=20261221n"></script>
+  <script src="/bs-ui.js?v=20261221r"></script>
+  <script src="/app.js?v=20261221r"></script>
 </body>
 </html>

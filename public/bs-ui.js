@@ -75,7 +75,7 @@
   function enhanceSelects(root = document, opts = {}) {
     const compact = Boolean(opts.compact);
     root.querySelectorAll('select').forEach((select) => {
-      if (select.dataset.bsEnhanced === '1' || select.dataset.bsNative === '1') return;
+      if (select.dataset.bsEnhanced === '1' || select.dataset.bsNative === '1' || select.classList.contains('sr-only')) return;
       select.dataset.bsEnhanced = '1';
 
       const isHero = Boolean(select.closest('#heroQuickForm'));
