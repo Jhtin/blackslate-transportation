@@ -768,6 +768,7 @@
           <input type="checkbox" id="mbSendConf" checked class="accent-[#C8A96A]" />
           <span>Send confirmation Email (.ics) &amp; SMS to rider</span>
         </label>
+        <div id="mbErrorAlert" class="hidden p-3.5 rounded-xl bg-red-500/10 border border-red-400/40 text-red-200 text-xs leading-relaxed"></div>
         <div class="flex justify-end gap-2 pt-2 border-t border-white/10">
           <button type="button" id="cancelManualBookingBtn" class="px-4 py-2.5 rounded-xl border border-white/15 text-slate-300">Cancel</button>
           <button type="submit" class="px-6 py-2.5 rounded-xl bg-gold hover:bg-gold-light text-obsidian font-semibold">Save &amp; Add to Calendar</button>
@@ -802,9 +803,13 @@
             <span class="text-slate-400">Assigned Vehicle</span>
             <select id="dmVehicle" class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian border border-white/15 text-white"></select>
           </label>
-          <label class="space-y-1 sm:col-span-2">
-            <span class="text-slate-400">Pickup Date &amp; Time (Reschedule)</span>
-            <input type="datetime-local" id="dmDatetime" class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian border border-white/15 text-white" />
+          <label class="space-y-1">
+            <span class="text-slate-400">Pickup Date</span>
+            <input type="date" id="dmDate" class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian border border-white/15 text-white" />
+          </label>
+          <label class="space-y-1">
+            <span class="text-slate-400">Pickup Time</span>
+            <select id="dmTime" class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian border border-white/15 text-white"></select>
           </label>
           <label class="space-y-1">
             <span class="text-slate-400">Pickup Address</span>
@@ -816,18 +821,18 @@
           </label>
         </div>
 
-        <!-- Live Scheduling Evaluation Output -->
+        <!-- Live Auto-Validated Scheduling Status -->
         <div id="dmEvalBox" class="p-4 rounded-2xl bg-obsidian border border-white/10 space-y-3">
-          <p class="text-slate-400">Click <strong>Validate Schedule</strong> to check driver, vehicle, road travel time, and turnaround buffer.</p>
+          <p class="text-slate-400">Automatically checking driver, vehicle, road travel time &amp; buffer...</p>
         </div>
 
         <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/10">
-          <button type="button" id="dmValidateBtn" class="px-4 py-2.5 rounded-xl bg-obsidian border border-gold/45 hover:bg-gold/15 text-gold-light font-semibold transition">
-            Validate Schedule
+          <button type="button" id="cancelDispatchModalBtn" class="px-4 py-2.5 rounded-xl border border-white/15 hover:border-white/30 text-slate-300 font-medium transition">
+            Cancel
           </button>
           <div class="flex flex-wrap items-center gap-2">
-            <button type="button" id="dmSavePendingBtn" class="px-4 py-2.5 rounded-xl border border-white/15 hover:border-amber-400/50 text-amber-300 font-medium transition">
-              Leave Pending / Manual Review
+            <button type="button" id="dmSavePendingBtn" class="px-4 py-2.5 rounded-xl border border-amber-400/35 hover:bg-amber-500/10 text-amber-300 font-medium transition">
+              Save Pending
             </button>
             <button type="button" id="dmConfirmBtn" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold transition">
               Confirm &amp; Dispatch

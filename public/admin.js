@@ -1614,9 +1614,15 @@
       }),
     });
     if (!res.ok) {
-      toast(res.error || 'Could not log booking');
+      const errBox = $('mbErrorAlert');
+      if (errBox) {
+        errBox.textContent = res.error || 'Could not log booking';
+        errBox.classList.remove('hidden');
+      }
+      toast(res.error || 'Could not log booking', true);
       return;
     }
+    $('mbErrorAlert')?.classList.add('hidden');
     e.target.reset();
     $('manualBookingModal').classList.add('hidden');
     toast(`Logged phone booking ${res.booking.reference_code}`);
@@ -1865,6 +1871,60 @@
     });
   }
 
+  let dmValidationSeq = 0;
+  let dmDebounceTimer = null;
+
+  function buildTimeOptionsHtml(selectedHHMM) {
+    const pad = (n) => String(n).padStart(2, '0');
+    const slots = [];
+    for (let h = 0; h < 24; h++) {
+      for (let m = 0; m < 60; m += 15) {
+        const val = `${pad(h)}:${pad(m)}`;
+        const hr12 = h % 12 === 0 ? 12 : h % 12;
+        const ampm = h < 12 ? 'AM' : 'PM';
+        slots.push({ val, label: `${hr12}:${pad(m)} ${ampm}` });
+      }
+    }
+    if (selectedHHMM && !slots.some((s) => s.val === selectedHHMM)) {
+      const [sh, sm] = selectedHHMM.split(':').map(Number);
+      if (Number.isFinite(sh) && Number.isFinite(sm)) {
+        const hr12 = sh % 12 === 0 ? 12 : sh % 12;
+        const ampm = sh < 12 ? 'AM' : 'PM';
+        slots.push({ val: selectedHHMM, label: `${hr12}:${pad(sm)} ${ampm}` });
+        slots.sort((a, b) => a.val.localeCompare(b.val));
+      }
+    }
+    return slots.map((s) => `<option value="${s.val}">${s.label}</option>`).join('');
+  }
+
+  function getDispatchSelectedIso() {
+    const dateVal = $('dmDate')?.value;
+    const timeVal = $('dmTime')?.value;
+    if (!dateVal || !timeVal) return undefined;
+    const d = new Date(`${dateVal}T${timeVal}`);
+    return Number.isNaN(d.getTime()) ? undefined : d.toISOString();
+  }
+
+  function setDispatchConfirmLock(locked) {
+    const btn = $('dmConfirmBtn');
+    if (!btn) return;
+    btn.disabled = locked;
+    btn.classList.toggle('opacity-50', locked);
+    btn.classList.toggle('cursor-not-allowed', locked);
+  }
+
+  function scheduleDispatchValidation(immediate = false) {
+    clearTimeout(dmDebounceTimer);
+    setDispatchConfirmLock(true);
+    $('dmEvalBox').innerHTML =
+      '<div class="flex items-center gap-2 text-slate-400"><span class="w-2 h-2 rounded-full bg-gold animate-pulse"></span><span>Auto-validating driver, vehicle, road travel &amp; buffer...</span></div>';
+    if (immediate) {
+      runDispatchValidation();
+    } else {
+      dmDebounceTimer = setTimeout(runDispatchValidation, 450);
+    }
+  }
+
   async function openDispatchModal(booking, preloadedEval) {
     if (!fleetCache.length || !driversCache.length) {
       const [fData, dData] = await Promise.all([api('/api/admin/fleet'), api('/api/admin/drivers')]);
@@ -1885,36 +1945,46 @@
 
     if (booking.driver_id) $('dmDriver').value = String(booking.driver_id);
     if (booking.vehicle_id) $('dmVehicle').value = String(booking.vehicle_id);
-    $('dmDatetime').value = toDatetimeLocalVal(booking.pickup_datetime);
+
+    const localStr = toDatetimeLocalVal(booking.pickup_datetime);
+    const [dPart, tPart] = localStr ? localStr.split('T') : ['', '09:00'];
+    $('dmDate').value = dPart || '';
+    $('dmTime').innerHTML = buildTimeOptionsHtml(tPart);
+    if (tPart) $('dmTime').value = tPart;
+
     $('dmPickup').value = booking.pickup_address || '';
     $('dmDropoff').value = booking.dropoff_address || '';
+    $('dmConfirmBtn').textContent = booking.status === 'confirmed' ? 'Save & Confirm' : 'Confirm & Dispatch';
     window.BlackSlateUI?.syncSelects($('dispatchModal'));
 
     $('dispatchModal').classList.remove('hidden');
     if (preloadedEval) {
       renderSchedulingEvaluationBox(preloadedEval);
     } else {
-      await runDispatchValidation();
+      scheduleDispatchValidation(true);
     }
   }
 
   async function runDispatchValidation() {
     const id = $('dmBookingId').value;
     if (!id) return;
-    $('dmEvalBox').innerHTML = '<p class="text-slate-400">Checking driver, vehicle, road travel time &amp; operational buffer...</p>';
+    const seq = ++dmValidationSeq;
+    setDispatchConfirmLock(true);
     const res = await api(`/api/admin/bookings/${id}/validate`, {
       method: 'POST',
       body: JSON.stringify({
         driver_id: Number($('dmDriver').value) || null,
         vehicle_id: Number($('dmVehicle').value) || null,
-        pickup_datetime: $('dmDatetime').value ? new Date($('dmDatetime').value).toISOString() : undefined,
+        pickup_datetime: getDispatchSelectedIso(),
         pickup_address: $('dmPickup').value.trim(),
         dropoff_address: $('dmDropoff').value.trim() || null,
       }),
     });
+    if (seq !== dmValidationSeq) return; // Ignore stale out-of-order response
     if (res.ok && res.scheduling) {
       renderSchedulingEvaluationBox(res.scheduling);
     } else {
+      setDispatchConfirmLock(true);
       $('dmEvalBox').innerHTML = `<p class="text-red-300">${esc(res.error || 'Validation failed')}</p>`;
     }
   }
@@ -1928,7 +1998,7 @@
         status: targetStatus,
         driver_id: Number($('dmDriver').value) || null,
         vehicle_id: Number($('dmVehicle').value) || null,
-        pickup_datetime: $('dmDatetime').value ? new Date($('dmDatetime').value).toISOString() : undefined,
+        pickup_datetime: getDispatchSelectedIso(),
         pickup_address: $('dmPickup').value.trim(),
         dropoff_address: $('dmDropoff').value.trim() || null,
         notify_client_sms: $('notifySmsOnStatus')?.checked || false,
@@ -1946,14 +2016,17 @@
   }
 
   $('closeDispatchModalBtn')?.addEventListener('click', () => $('dispatchModal').classList.add('hidden'));
+  $('cancelDispatchModalBtn')?.addEventListener('click', () => $('dispatchModal').classList.add('hidden'));
   $('dispatchModal')?.addEventListener('click', (e) => {
     if (e.target === $('dispatchModal')) $('dispatchModal').classList.add('hidden');
   });
-  $('dmValidateBtn')?.addEventListener('click', runDispatchValidation);
   $('dmSavePendingBtn')?.addEventListener('click', () => saveDispatchChanges('pending'));
   $('dmConfirmBtn')?.addEventListener('click', () => saveDispatchChanges('confirmed'));
-  ['dmDriver', 'dmVehicle', 'dmDatetime'].forEach((id) => {
-    $(id)?.addEventListener('change', runDispatchValidation);
+  ['dmDriver', 'dmVehicle', 'dmDate', 'dmTime'].forEach((id) => {
+    $(id)?.addEventListener('change', () => scheduleDispatchValidation(true));
+  });
+  ['dmPickup', 'dmDropoff'].forEach((id) => {
+    $(id)?.addEventListener('input', () => scheduleDispatchValidation(false));
   });
 
   // =========================================================================

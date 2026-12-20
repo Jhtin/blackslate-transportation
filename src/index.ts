@@ -1430,6 +1430,11 @@ export default {
             getUpcomingConfirmedBookingsFull(env.DB),
           ]);
 
+          const valPickupAddr = body?.pickup_address !== undefined ? body.pickup_address.trim() : existing.pickup_address;
+          const valDropoffAddr = body?.dropoff_address !== undefined ? (body.dropoff_address?.trim() || null) : existing.dropoff_address;
+          const valPickupChanged = valPickupAddr !== existing.pickup_address;
+          const valDropoffChanged = valDropoffAddr !== existing.dropoff_address;
+
           const routeEstimator = createRoadRouteEstimator({ googleMapsApiKey: env.GOOGLE_MAPS_API_KEY });
           const evaluation = await evaluateBookingSchedule({
             candidate: {
@@ -1437,11 +1442,18 @@ export default {
               driver_id: body?.driver_id !== undefined ? body.driver_id : existing.driver_id,
               vehicle_id: body?.vehicle_id !== undefined ? body.vehicle_id : existing.vehicle_id,
               pickup_datetime: body?.pickup_datetime || existing.pickup_datetime,
-              pickup_address: body?.pickup_address !== undefined ? body.pickup_address : existing.pickup_address,
-              dropoff_address: body?.dropoff_address !== undefined ? body.dropoff_address : existing.dropoff_address,
+              pickup_address: valPickupAddr,
+              dropoff_address: valDropoffAddr,
+              pickup_lat: valPickupChanged ? null : existing.pickup_lat,
+              pickup_lng: valPickupChanged ? null : existing.pickup_lng,
+              dropoff_lat: valDropoffChanged ? null : existing.dropoff_lat,
+              dropoff_lng: valDropoffChanged ? null : existing.dropoff_lng,
               duration_hours: body?.duration_hours !== undefined ? body.duration_hours : existing.duration_hours,
               distance_miles: body?.distance_miles !== undefined ? body.distance_miles : existing.distance_miles,
-              estimated_end_datetime: body?.pickup_datetime || body?.duration_hours !== undefined ? null : existing.estimated_end_datetime,
+              estimated_end_datetime:
+                body?.pickup_datetime || body?.duration_hours !== undefined || valPickupChanged || valDropoffChanged
+                  ? null
+                  : existing.estimated_end_datetime,
             },
             existingConfirmedBookings: confirmedBookings,
             blackouts,
@@ -1497,12 +1509,19 @@ export default {
           const nextDuration = body.duration_hours !== undefined ? body.duration_hours : existing.duration_hours;
           const nextDistance = body.distance_miles !== undefined ? body.distance_miles : existing.distance_miles;
 
+          const pickupAddrChanged = nextPickupAddr !== existing.pickup_address;
+          const dropoffAddrChanged = nextDropoffAddr !== existing.dropoff_address;
+          const nextPickupLat = pickupAddrChanged ? null : existing.pickup_lat;
+          const nextPickupLng = pickupAddrChanged ? null : existing.pickup_lng;
+          const nextDropoffLat = dropoffAddrChanged ? null : existing.dropoff_lat;
+          const nextDropoffLng = dropoffAddrChanged ? null : existing.dropoff_lng;
+
           const driverObj = nextDriverId ? drivers.find((d) => d.id === nextDriverId) || null : null;
           const vehicleObj = nextVehicleId ? fleet.find((v) => v.id === nextVehicleId) || null : null;
           const scheduleChanged =
             nextPickupDt !== existing.pickup_datetime ||
-            nextPickupAddr !== existing.pickup_address ||
-            nextDropoffAddr !== existing.dropoff_address ||
+            pickupAddrChanged ||
+            dropoffAddrChanged ||
             nextDriverId !== existing.driver_id ||
             nextVehicleId !== existing.vehicle_id ||
             nextDuration !== existing.duration_hours ||
@@ -1520,6 +1539,10 @@ export default {
                 pickup_datetime: nextPickupDt,
                 pickup_address: nextPickupAddr,
                 dropoff_address: nextDropoffAddr,
+                pickup_lat: nextPickupLat,
+                pickup_lng: nextPickupLng,
+                dropoff_lat: nextDropoffLat,
+                dropoff_lng: nextDropoffLng,
                 duration_hours: nextDuration,
                 distance_miles: nextDistance,
                 estimated_end_datetime: scheduleChanged ? null : existing.estimated_end_datetime,
@@ -1555,6 +1578,7 @@ export default {
                  driver_id = ?, driver_name = ?,
                  vehicle_id = ?, vehicle_name = ?,
                  pickup_datetime = ?, pickup_address = ?, dropoff_address = ?,
+                 pickup_lat = ?, pickup_lng = ?, dropoff_lat = ?, dropoff_lng = ?,
                  duration_hours = ?, distance_miles = ?,
                  estimated_end_datetime = COALESCE(?, estimated_end_datetime),
                  scheduling_status = COALESCE(?, scheduling_status),
@@ -1577,6 +1601,10 @@ export default {
               nextPickupDt,
               nextPickupAddr,
               nextDropoffAddr,
+              nextPickupLat,
+              nextPickupLng,
+              nextDropoffLat,
+              nextDropoffLng,
               nextDuration,
               nextDistance,
               evaluation?.estimated_end_datetime ?? null,
