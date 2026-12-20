@@ -374,11 +374,17 @@
 
             <!-- Blackout / Driver Unavailable Control -->
             <div class="p-5 rounded-2xl bg-graphite border border-red-400/25 space-y-3.5 text-xs">
-              <div>
-                <p class="text-[10px] font-semibold uppercase tracking-[0.2em] text-red-300">Prevent Double-Booking</p>
-                <h3 class="text-sm font-semibold text-white mt-0.5">Block Unavailable Time</h3>
+              <div class="flex items-center justify-between gap-2">
+                <div>
+                  <p class="text-[10px] font-semibold uppercase tracking-[0.2em] text-red-300">Prevent Double-Booking</p>
+                  <h3 class="text-sm font-semibold text-white mt-0.5">Unavailable Windows</h3>
+                </div>
+                <button type="button" data-collapse-toggle="addBlackoutForm" aria-expanded="false" class="px-3 py-1.5 rounded-xl bg-red-500/15 hover:bg-red-500/25 border border-red-400/35 text-red-200 font-semibold inline-flex items-center gap-1.5 transition shrink-0">
+                  <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+                  <span>Block Time</span>
+                </button>
               </div>
-              <form id="addBlackoutForm" class="space-y-2.5">
+              <form id="addBlackoutForm" class="hidden pt-3 border-t border-white/10 space-y-2.5">
                 <div class="space-y-2.5">
                   <label class="block space-y-1">
                     <span class="text-slate-400 text-[11px]">Start Date &amp; Time</span>
@@ -391,7 +397,7 @@
                 </div>
                 <input type="text" id="blackoutReason" placeholder="Reason (e.g., All-Day Atlanta Charter / Off Duty)" class="w-full px-3 py-2 rounded-xl bg-obsidian border border-white/15 text-white text-xs" />
                 <button type="submit" class="w-full py-2.5 rounded-xl bg-red-500/20 hover:bg-red-500/30 border border-red-400/40 text-red-200 font-semibold transition">
-                  Block Time Window
+                  Save Blocked Window
                 </button>
               </form>
               <div id="blackoutsList" class="space-y-2 pt-2 border-t border-white/10"></div>
@@ -404,13 +410,26 @@
         <!-- TAB: FLEET                                                      -->
         <!-- =============================================================== -->
         <section id="tab-fleet" class="tab-panel hidden space-y-6">
-          <div id="fleetAdminList" class="space-y-4"></div>
-          <div id="fleetPager" class="hidden"></div>
-
-          <div class="p-6 rounded-2xl bg-graphite border border-white/10 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 class="text-sm font-semibold text-gold uppercase tracking-wider">Add New Vehicle</h2>
-              <p class="text-xs text-slate-400 mt-0.5">Add additional SUVs or sedans as your fleet expands.</p>
+              <h2 class="text-sm font-semibold text-gold uppercase tracking-wider">Fleet Vehicles</h2>
+              <p class="text-xs text-slate-400 mt-0.5">Active vehicles available for reservations and scheduling.</p>
+            </div>
+            <button type="button" data-collapse-toggle="addFleetWrap" aria-expanded="false" class="px-4 py-2 rounded-xl bg-gold hover:bg-gold-light text-obsidian font-semibold text-xs inline-flex items-center gap-1.5 transition shadow-md shadow-gold/15">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+              <span>Add Vehicle</span>
+            </button>
+          </div>
+
+          <div id="addFleetWrap" class="hidden p-5 sm:p-6 rounded-2xl bg-graphite border border-gold/30 space-y-4">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <h3 class="text-sm font-semibold text-gold uppercase tracking-wider">Add New Vehicle</h3>
+                <p class="text-xs text-slate-400 mt-0.5">Add additional SUVs or sedans as your fleet expands.</p>
+              </div>
+              <button type="button" data-collapse-toggle="addFleetWrap" aria-label="Close" class="w-8 h-8 rounded-lg bg-obsidian border border-white/10 hover:border-gold/40 text-slate-400 hover:text-white flex items-center justify-center transition">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+              </button>
             </div>
             <form id="addFleetForm" class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
               <label class="space-y-1">
@@ -441,25 +460,35 @@
                 <span class="text-slate-400">Executive Description</span>
                 <textarea id="newFleetDesc" rows="2" placeholder="Describe cabin features and comfort..." class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian border border-white/15 text-white"></textarea>
               </label>
-              <div class="sm:col-span-3 flex justify-end">
-                <button type="submit" class="px-6 py-2.5 rounded-xl bg-gold hover:bg-gold-light text-obsidian font-semibold">Add Vehicle</button>
+              <div class="sm:col-span-3 flex justify-end gap-2">
+                <button type="button" data-collapse-toggle="addFleetWrap" class="px-4 py-2.5 rounded-xl border border-white/15 text-slate-300">Cancel</button>
+                <button type="submit" class="px-6 py-2.5 rounded-xl bg-gold hover:bg-gold-light text-obsidian font-semibold">Save Vehicle</button>
               </div>
             </form>
           </div>
 
+          <div id="fleetAdminList" class="space-y-4"></div>
+          <div id="fleetPager" class="hidden"></div>
+
           <!-- Independent Chauffeur / Driver Roster -->
-          <div class="p-6 rounded-2xl bg-graphite border border-white/10 space-y-4">
-            <div>
-              <h2 class="text-sm font-semibold text-gold uppercase tracking-wider">Chauffeurs &amp; Drivers</h2>
-              <p class="text-xs text-slate-400 mt-0.5">Drivers are evaluated independently from vehicles for travel-time and conflict validation.</p>
+          <div class="p-5 sm:p-6 rounded-2xl bg-graphite border border-white/[0.08] space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 class="text-sm font-semibold text-gold uppercase tracking-wider">Chauffeurs &amp; Drivers</h2>
+                <p class="text-xs text-slate-400 mt-0.5">Evaluated independently from vehicles for travel-time validation.</p>
+              </div>
+              <button type="button" data-collapse-toggle="addDriverForm" aria-expanded="false" class="px-3.5 py-2 rounded-xl bg-obsidian border border-gold/40 hover:bg-gold/15 text-gold-light font-semibold text-xs inline-flex items-center gap-1.5 transition shrink-0">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+                <span>Add Driver</span>
+              </button>
             </div>
-            <div id="driversAdminList" class="space-y-3"></div>
-            <form id="addDriverForm" class="pt-4 border-t border-white/10 grid grid-cols-1 sm:grid-cols-4 gap-3 text-xs">
+            <form id="addDriverForm" class="hidden p-4 rounded-xl bg-obsidian/70 border border-gold/25 grid grid-cols-1 sm:grid-cols-4 gap-3 text-xs">
               <input type="text" id="newDriverName" required placeholder="Driver Full Name *" class="px-3.5 py-2.5 rounded-xl bg-obsidian border border-white/15 text-white" />
               <input type="tel" id="newDriverPhone" placeholder="Mobile Phone" class="px-3.5 py-2.5 rounded-xl bg-obsidian border border-white/15 text-white" />
               <input type="email" id="newDriverEmail" placeholder="Email" class="px-3.5 py-2.5 rounded-xl bg-obsidian border border-white/15 text-white" />
-              <button type="submit" class="py-2.5 rounded-xl bg-gold hover:bg-gold-light text-obsidian font-semibold">Add Driver</button>
+              <button type="submit" class="py-2.5 rounded-xl bg-gold hover:bg-gold-light text-obsidian font-semibold">Save Driver</button>
             </form>
+            <div id="driversAdminList" class="space-y-3"></div>
           </div>
         </section>
 
@@ -510,72 +539,86 @@
           </form>
 
           <div class="lg:col-span-7 space-y-4">
-            <div class="p-6 rounded-2xl bg-graphite border border-white/10 space-y-4">
-              <div class="flex items-center justify-between gap-2">
+            <div class="p-5 sm:p-6 rounded-2xl bg-graphite border border-white/[0.08] space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <h2 class="text-sm font-semibold text-gold uppercase tracking-wider">Flat BNA Airport Zones</h2>
-                  <p class="text-xs text-slate-400 mt-0.5">Click any column header to sort · Edit rates inline and click Save.</p>
+                  <p class="text-xs text-slate-400 mt-0.5">Click any column header to sort · Edit rates inline and save.</p>
                 </div>
+                <button type="button" data-collapse-toggle="addZoneForm" aria-expanded="false" class="px-3.5 py-2 rounded-xl bg-obsidian border border-gold/40 hover:bg-gold/15 text-gold-light font-semibold text-xs inline-flex items-center gap-1.5 transition shrink-0">
+                  <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+                  <span>Add Zone</span>
+                </button>
               </div>
+              <form id="addZoneForm" class="hidden p-4 rounded-xl bg-obsidian/70 border border-gold/25 grid grid-cols-1 sm:grid-cols-4 gap-3 text-xs">
+                <input type="text" id="newZoneName" required placeholder="New Zone (e.g., Rutherford ↔ BNA)" class="sm:col-span-2 px-3.5 py-2.5 rounded-xl bg-obsidian border border-white/15 text-white" />
+                <input type="number" step="1" id="newZoneRate" required placeholder="Flat Rate ($)" class="px-3.5 py-2.5 rounded-xl bg-obsidian border border-white/15 text-white" />
+                <button type="submit" class="py-2.5 rounded-xl bg-gold hover:bg-gold-light text-obsidian font-semibold">Save Zone</button>
+              </form>
               <div id="zonesAdminList" class="overflow-x-auto bs-dark-scroll"></div>
               <div id="zonesPager" class="hidden"></div>
             </div>
-            <form id="addZoneForm" class="p-5 rounded-2xl bg-graphite border border-white/10 grid grid-cols-1 sm:grid-cols-4 gap-3 text-xs">
-              <input type="text" id="newZoneName" required placeholder="New Zone (e.g., Rutherford ↔ BNA)" class="sm:col-span-2 px-3.5 py-2.5 rounded-xl bg-obsidian border border-white/15 text-white" />
-              <input type="number" step="1" id="newZoneRate" required placeholder="Flat Rate ($)" class="px-3.5 py-2.5 rounded-xl bg-obsidian border border-white/15 text-white" />
-              <button type="submit" class="py-2.5 rounded-xl bg-gold hover:bg-gold-light text-obsidian font-semibold">Add Zone</button>
-            </form>
           </div>
         </section>
 
         <!-- =============================================================== -->
         <!-- TAB: VOUCHERS & PROMOS                                          -->
         <!-- =============================================================== -->
-        <section id="tab-vouchers" class="tab-panel hidden grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <form id="addVoucherForm" class="lg:col-span-5 p-6 rounded-2xl bg-graphite border border-white/10 space-y-4 h-fit text-xs">
-            <div class="flex items-center justify-between gap-2">
-              <h2 class="text-sm font-semibold text-gold uppercase tracking-wider">Create Promo Code</h2>
-              <button type="button" id="genRandomCodeBtn" class="px-3 py-1.5 rounded-lg bg-obsidian border border-gold/40 text-gold-light text-[11px] hover:bg-gold/10 transition">Generate Random</button>
-            </div>
-            <label class="block space-y-1">
-              <span class="text-slate-400">Code *</span>
-              <input type="text" id="vCode" required placeholder="e.g., VIP15" class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian border border-white/15 text-white uppercase font-mono" />
-            </label>
-            <label class="block space-y-1">
-              <span class="text-slate-400">Description</span>
-              <input type="text" id="vDesc" placeholder="e.g., Repeat corporate client courtesy" class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian border border-white/15 text-white" />
-            </label>
-            <div class="grid grid-cols-2 gap-3">
-              <div class="space-y-1">
-                <label for="vType" class="block text-slate-400">Discount Type</label>
-                <select id="vType" class="w-full px-3 py-2.5 rounded-xl bg-obsidian border border-white/15 text-white">
-                  <option value="percent">Percent (%)</option>
-                  <option value="fixed">Fixed Dollar ($)</option>
-                </select>
+        <section id="tab-vouchers" class="tab-panel hidden space-y-5">
+          <div class="p-5 sm:p-6 rounded-2xl bg-graphite border border-white/[0.08] space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 class="text-sm font-semibold text-gold uppercase tracking-wider">Active &amp; Past Promos</h2>
+                <p class="text-xs text-slate-400 mt-0.5">Click any column header to sort · Pause or remove with one click.</p>
               </div>
-              <label class="space-y-1">
-                <span class="text-slate-400">Amount *</span>
-                <input type="number" step="0.5" id="vValue" required value="10" class="w-full px-3 py-2.5 rounded-xl bg-obsidian border border-white/15 text-white tabular-nums" />
-              </label>
+              <button type="button" data-collapse-toggle="addVoucherForm" aria-expanded="false" class="px-4 py-2 rounded-xl bg-gold hover:bg-gold-light text-obsidian font-semibold text-xs inline-flex items-center gap-1.5 transition shadow-md shadow-gold/15 shrink-0">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+                <span>Create Promo</span>
+              </button>
             </div>
-            <div class="grid grid-cols-2 gap-3">
-              <label class="space-y-1">
-                <span class="text-slate-400">Minimum Fare ($)</span>
-                <input type="number" step="1" id="vMinFare" value="50" class="w-full px-3 py-2.5 rounded-xl bg-obsidian border border-white/15 text-white tabular-nums" />
-              </label>
-              <label class="space-y-1">
-                <span class="text-slate-400">Max Uses (optional)</span>
-                <input type="number" step="1" id="vMaxUses" placeholder="Unlimited" class="w-full px-3 py-2.5 rounded-xl bg-obsidian border border-white/15 text-white tabular-nums" />
-              </label>
-            </div>
-            <button type="submit" class="w-full py-3 rounded-xl bg-gold hover:bg-gold-light text-obsidian font-semibold uppercase tracking-wider">Create Promo Code</button>
-          </form>
 
-          <div class="lg:col-span-7 p-6 rounded-2xl bg-graphite border border-white/10 space-y-4">
-            <div>
-              <h2 class="text-sm font-semibold text-gold uppercase tracking-wider">Active &amp; Past Promos</h2>
-              <p class="text-xs text-slate-400 mt-0.5">Click any column header to sort · Pause or delete with one click.</p>
-            </div>
+            <form id="addVoucherForm" class="hidden p-5 rounded-xl bg-obsidian/75 border border-gold/30 space-y-4 text-xs">
+              <div class="flex items-center justify-between gap-2">
+                <h3 class="text-xs font-semibold text-gold uppercase tracking-wider">New Promo Code</h3>
+                <button type="button" id="genRandomCodeBtn" class="px-3 py-1.5 rounded-lg bg-obsidian border border-gold/40 text-gold-light text-[11px] hover:bg-gold/10 transition">Generate Random</button>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+                <label class="block space-y-1">
+                  <span class="text-slate-400">Code *</span>
+                  <input type="text" id="vCode" required placeholder="e.g., VIP15" class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian border border-white/15 text-white uppercase font-mono" />
+                </label>
+                <label class="block space-y-1 sm:col-span-2">
+                  <span class="text-slate-400">Description</span>
+                  <input type="text" id="vDesc" placeholder="e.g., Repeat corporate client courtesy" class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian border border-white/15 text-white" />
+                </label>
+                <div class="space-y-1">
+                  <label for="vType" class="block text-slate-400">Discount Type</label>
+                  <select id="vType" class="w-full px-3 py-2.5 rounded-xl bg-obsidian border border-white/15 text-white">
+                    <option value="percent">Percent (%)</option>
+                    <option value="fixed">Fixed Dollar ($)</option>
+                  </select>
+                </div>
+                <label class="space-y-1">
+                  <span class="text-slate-400">Amount *</span>
+                  <input type="number" step="0.5" id="vValue" required value="10" class="w-full px-3 py-2.5 rounded-xl bg-obsidian border border-white/15 text-white tabular-nums" />
+                </label>
+                <div class="grid grid-cols-2 gap-3">
+                  <label class="space-y-1">
+                    <span class="text-slate-400">Min Fare ($)</span>
+                    <input type="number" step="1" id="vMinFare" value="50" class="w-full px-3 py-2.5 rounded-xl bg-obsidian border border-white/15 text-white tabular-nums" />
+                  </label>
+                  <label class="space-y-1">
+                    <span class="text-slate-400">Max Uses</span>
+                    <input type="number" step="1" id="vMaxUses" placeholder="Unlimited" class="w-full px-3 py-2.5 rounded-xl bg-obsidian border border-white/15 text-white tabular-nums" />
+                  </label>
+                </div>
+              </div>
+              <div class="flex justify-end gap-2 pt-1">
+                <button type="button" data-collapse-toggle="addVoucherForm" class="px-4 py-2 rounded-xl border border-white/15 text-slate-300">Cancel</button>
+                <button type="submit" class="px-5 py-2 rounded-xl bg-gold hover:bg-gold-light text-obsidian font-semibold uppercase tracking-wider">Save Promo</button>
+              </div>
+            </form>
+
             <div id="vouchersAdminList" class="overflow-x-auto bs-dark-scroll"></div>
             <div id="vouchersPager" class="hidden"></div>
           </div>

@@ -2254,6 +2254,41 @@
     });
   });
 
+  // Collapsible add/create forms across all Admin Portal tabs (collapsed by default)
+  document.querySelectorAll('[data-collapse-toggle]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const targetId = btn.dataset.collapseToggle;
+      const panel = $(targetId);
+      if (!panel) return;
+      const willOpen = panel.classList.contains('hidden');
+      panel.classList.toggle('hidden', !willOpen);
+      document.querySelectorAll(`[data-collapse-toggle="${targetId}"]`).forEach((b) => {
+        b.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+      });
+      if (willOpen) {
+        panel.querySelector('input, select, textarea')?.focus();
+      }
+    });
+  });
+
+  // Auto-collapse add/create drawers smoothly after submitting
+  [
+    ['addBlackoutForm', 'addBlackoutForm'],
+    ['addFleetForm', 'addFleetWrap'],
+    ['addDriverForm', 'addDriverForm'],
+    ['addZoneForm', 'addZoneForm'],
+    ['addVoucherForm', 'addVoucherForm'],
+  ].forEach(([formId, panelId]) => {
+    $(formId)?.addEventListener('submit', () => {
+      setTimeout(() => {
+        $(panelId)?.classList.add('hidden');
+        document.querySelectorAll(`[data-collapse-toggle="${panelId}"]`).forEach((b) => {
+          b.setAttribute('aria-expanded', 'false');
+        });
+      }, 250);
+    });
+  });
+
   // Boot shared BlackSlate Executive UI components (Spotlight + Custom Dropdowns)
   window.BlackSlateUI?.initSpotlight();
   window.BlackSlateUI?.enhanceSelects(document, { compact: true });
