@@ -2118,6 +2118,9 @@
     if (mbState.routeLine && mbState.map) { mbState.map.removeLayer(mbState.routeLine); mbState.routeLine = null; }
     $('mbMapWrap')?.classList.add('hidden');
     $('mbToggleMapBtn')?.setAttribute('aria-expanded', 'false');
+    $('mbMorePanel')?.classList.add('hidden');
+    $('mbMoreToggleBtn')?.setAttribute('aria-expanded', 'false');
+    $('mbMoreChevron')?.classList.remove('rotate-180');
     $('mbErrorAlert')?.classList.add('hidden');
 
     const pad = (n) => String(n).padStart(2, '0');
@@ -2153,8 +2156,40 @@
     updateMbPinBadges();
     syncMbServiceUi(!b);
     window.BlackSlateUI?.syncSelects();
+    updateMbDefaultsSummary();
     $('manualBookingModal')?.classList.remove('hidden');
   }
+
+  function updateMbDefaultsSummary() {
+    const el = $('mbDefaultsSummary');
+    if (!el) return;
+    const pax = $('mbPassengers')?.value || '2';
+    const drvText = ($('mbDriver')?.selectedOptions?.[0]?.textContent || 'Kyle').split(' ')[0];
+    const vehText = ($('mbVehicle')?.selectedOptions?.[0]?.textContent || 'Suburban').replace(/\s*\(.*?\)/, '').split(' ').slice(-1)[0] || 'Suburban';
+    const statusText = $('mbStatus')?.value === 'pending' ? 'Pending' : 'Confirmed';
+    const flight = ($('mbFlight')?.value || '').trim();
+    el.textContent = [
+      `${pax} pax`,
+      drvText,
+      vehText,
+      statusText,
+      flight ? `Flight ${flight}` : null,
+    ].filter(Boolean).join(' · ');
+  }
+
+  $('mbMoreToggleBtn')?.addEventListener('click', () => {
+    const panel = $('mbMorePanel');
+    if (!panel) return;
+    const willOpen = panel.classList.contains('hidden');
+    panel.classList.toggle('hidden', !willOpen);
+    $('mbMoreToggleBtn')?.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+    $('mbMoreChevron')?.classList.toggle('rotate-180', willOpen);
+  });
+
+  ['mbPassengers', 'mbLuggage', 'mbDriver', 'mbVehicle', 'mbStatus', 'mbFlight'].forEach((id) => {
+    $(id)?.addEventListener('change', updateMbDefaultsSummary);
+    $(id)?.addEventListener('input', updateMbDefaultsSummary);
+  });
 
   $('mbService')?.addEventListener('change', () => {
     mbState.userEditedFare = false;
