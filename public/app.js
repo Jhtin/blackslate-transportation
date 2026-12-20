@@ -1047,50 +1047,9 @@
         });
       }
 
-      // Signature Scroll-Scrubbed Rolling 2025 Suburban Choreography (Desktop + Mobile Optimized)
-      const suvStage = $('suvDriveStage');
-      const suvTrack = $('suvRunwayTrack');
-      const suvRig = $('suvVehicleRig');
-      const suvRoadProg = $('suvRoadProgress');
-      const suvRoadDashes = $('suvRoadDashes');
-      const suvWheelRear = $('suvWheelRear');
-      const suvWheelFront = $('suvWheelFront');
-      const suvBodyShell = $('suvBodyShell');
-      const suvBeam = $('suvHeadlightBeam');
-      const suvMileBadge = $('suvLiveMileBadge');
-      const suvMilestones = Array.from(document.querySelectorAll('.suv-milestone'));
-
-      let lastRoundedPct = -1;
-      let lastStageIdx = -1;
-      const setMilestoneState = (pct) => {
-        const rounded = Math.round(pct);
-        if (rounded === lastRoundedPct) return;
-        lastRoundedPct = rounded;
-        const stageIdx = rounded < 45 ? 0 : rounded < 86 ? 1 : 2;
-        if (suvMileBadge) {
-          const stageLabel = stageIdx === 0 ? 'BNA' : stageIdx === 1 ? 'DOWNTOWN' : 'ARRIVED';
-          suvMileBadge.textContent = `${stageLabel} · ${rounded}%`;
-        }
-        if (stageIdx !== lastStageIdx) {
-          lastStageIdx = stageIdx;
-          suvMilestones.forEach((el, idx) => {
-            const lit = idx <= stageIdx;
-            el.classList.toggle('text-gold-light', lit);
-            el.classList.toggle('font-semibold', lit);
-            el.classList.toggle('text-slate-500', !lit);
-            const dot = el.querySelector('.suv-ms-dot');
-            if (dot) {
-              dot.classList.toggle('bg-gold', lit);
-              dot.classList.toggle('shadow-[0_0_10px_rgba(200,169,106,0.85)]', lit);
-              dot.classList.toggle('bg-white/25', !lit);
-            }
-          });
-        }
-      };
-
       const mm = gsap.matchMedia();
 
-      // Responsive Rolling SUV Rig (smoothly drives across track width with mathematically locked wheel rotation!)
+      // Responsive scroll choreography (desktop full scrub, mobile 60fps-optimized)
       mm.add(
         {
           isDesktop: '(min-width: 768px)',
@@ -1098,59 +1057,6 @@
         },
         (ctx) => {
           const { isDesktop } = ctx.conditions;
-
-          if (suvStage && suvTrack && suvRig) {
-            const getTravelX = () => Math.max(40, suvTrack.clientWidth - suvRig.offsetWidth);
-            const wheelSpins = isDesktop ? 760 : 520;
-
-            const driveTl = gsap.timeline({
-              defaults: { ease: 'none', force3D: true },
-              scrollTrigger: {
-                trigger: suvStage,
-                start: isDesktop ? 'top 88%' : 'top 92%',
-                end: isDesktop ? 'bottom 22%' : 'bottom 28%',
-                scrub: isDesktop ? 0.85 : 0.45,
-                invalidateOnRefresh: true,
-                onUpdate: (self) => setMilestoneState(self.progress * 100),
-              },
-            });
-
-            // Horizontal cruise across the runway
-            driveTl.fromTo(
-              suvRig,
-              { x: 0 },
-              { x: () => getTravelX(), duration: 1 },
-              0
-            );
-
-            // Both alloy wheels rotate around their exact SVG centers in lockstep with travel
-            if (suvWheelRear) {
-              driveTl.to(suvWheelRear, { rotation: wheelSpins, svgOrigin: '58 72', duration: 1 }, 0);
-            }
-            if (suvWheelFront) {
-              driveTl.to(suvWheelFront, { rotation: wheelSpins, svgOrigin: '204 72', duration: 1 }, 0);
-            }
-
-            // Brushed gold route progress trace unfurls right behind the Suburban
-            if (suvRoadProg) {
-              driveTl.fromTo(suvRoadProg, { scaleX: 0 }, { scaleX: 1, duration: 1 }, 0);
-            }
-
-            // Counter-moving dashed road markings create authentic parallax speed sensation
-            if (suvRoadDashes) {
-              driveTl.fromTo(suvRoadDashes, { xPercent: 0 }, { xPercent: isDesktop ? -26 : -18, duration: 1 }, 0);
-            }
-
-            // Headlight beam intensifies as the chauffeur enters cruise
-            if (suvBeam) {
-              driveTl.fromTo(suvBeam, { opacity: 0.25 }, { opacity: 1, duration: 0.35 }, 0);
-            }
-
-            // Subtle luxury air-suspension micro-glide on desktop
-            if (isDesktop && suvBodyShell) {
-              driveTl.to(suvBodyShell, { y: -1.4, duration: 0.25, yoyo: true, repeat: 3, ease: 'sine.inOut' }, 0);
-            }
-          }
 
           // Hero editorial depth fade (pure opacity + gentle scale on desktop; light opacity-only on mobile)
           const heroBg = $('heroParallaxBg');
@@ -1276,19 +1182,7 @@
         );
       });
     } else {
-      // Reduced-motion or offline fallback: park the Suburban cleanly with all milestones illuminated
-      const suvProg = $('suvRoadProgress');
-      if (suvProg) suvProg.style.transform = 'scaleX(1)';
-      if ($('suvLiveMileBadge')) $('suvLiveMileBadge').textContent = 'ARRIVED · 100%';
-      document.querySelectorAll('.suv-milestone').forEach((el) => {
-        el.classList.add('text-gold-light', 'font-semibold');
-        el.classList.remove('text-slate-500');
-        const dot = el.querySelector('.suv-ms-dot');
-        if (dot) {
-          dot.classList.add('bg-gold');
-          dot.classList.remove('bg-white/25');
-        }
-      });
+      // Lightweight fallback when reduced-motion is enabled or GSAP CDN is offline
       const els = document.querySelectorAll('.reveal');
       if ('IntersectionObserver' in window && !reduceMotion) {
         const io = new IntersectionObserver(
