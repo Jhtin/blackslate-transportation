@@ -1005,55 +1005,85 @@
     $('calDayAgenda').innerHTML = pagedAgenda.slice
       .map((b) => {
         const t = new Date(b.pickup_datetime).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-        const badge =
-          b.status === 'confirmed'
-            ? 'bg-emerald-500/15 text-emerald-300 border-emerald-400/40'
-            : b.status === 'completed'
-            ? 'bg-blue-500/15 text-blue-300 border-blue-400/40'
-            : b.status === 'cancelled'
-            ? 'bg-red-500/15 text-red-300 border-red-400/40'
-            : 'bg-amber-500/15 text-amber-300 border-amber-400/40';
+        const endT = b.estimated_end_datetime
+          ? new Date(b.estimated_end_datetime).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
+          : '';
+        const badge = statusBadgeCls(b.status);
         return `
-        <div class="p-4 rounded-xl bg-obsidian border border-white/10 space-y-2.5 text-xs">
+        <div data-cal-card="${b.id}" class="cal-agenda-card p-4 rounded-xl bg-obsidian border border-white/[0.08] hover:border-gold/45 space-y-2.5 text-xs cursor-pointer transition group">
           <div class="flex items-center justify-between gap-2">
-            <span class="font-semibold text-gold-light tabular-nums">${esc(t)} · <span class="font-mono">${esc(b.reference_code)}</span></span>
+            <span class="font-semibold text-gold-light tabular-nums">${esc(t)}${endT ? ` → ${esc(endT)}` : ''} · <span class="font-mono">${esc(b.reference_code)}</span></span>
             <span class="px-2 py-0.5 rounded-full border text-[10px] uppercase font-semibold ${badge}">${esc(b.status)}</span>
           </div>
-          <div>
-            <p class="font-semibold text-white">${esc(b.customer_name)} <a href="tel:${esc(b.customer_phone.replace(/\D/g, ''))}" class="font-normal text-gold-light hover:underline ml-1">${esc(b.customer_phone)}</a></p>
-            <p class="text-slate-400 mt-0.5">${esc(b.pickup_address)}${
-              b.pickup_lat != null && b.pickup_lng != null
-                ? ` <a href="https://maps.google.com/?q=${b.pickup_lat},${b.pickup_lng}" target="_blank" class="text-gold-light underline">[GPS]</a>`
+          <div class="space-y-1">
+            <div class="flex items-center justify-between gap-2">
+              <p class="font-semibold text-white truncate">${esc(b.customer_name)}</p>
+              <span class="text-[11px] text-slate-400 shrink-0">${esc(b.driver_name || 'Unassigned')} · ${b.passengers} pax</span>
+            </div>
+            <p class="text-slate-300 flex items-center gap-1.5 truncate">
+              <svg class="w-3 h-3 text-gold-light shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+              <span class="truncate">${esc(b.pickup_address)}</span>
+            </p>
+            ${
+              b.dropoff_address
+                ? `<p class="text-slate-400 flex items-center gap-1.5 truncate">
+                    <svg class="w-3 h-3 text-emerald-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" x2="4" y1="22" y2="15"/></svg>
+                    <span class="truncate">${esc(b.dropoff_address)}</span>
+                  </p>`
                 : ''
-            }</p>
-            ${b.dropoff_address ? `<p class="text-slate-500">→ ${esc(b.dropoff_address)}</p>` : ''}
-            ${b.flight_number ? `<p class="text-slate-300 mt-0.5">Flight: ${esc(b.flight_number)}</p>` : ''}
+            }
           </div>
-          <div class="flex items-center justify-between gap-2 pt-2 border-t border-white/10">
-            <span class="font-semibold text-white tabular-nums">${money(b.estimated_total)}</span>
+          <div class="flex items-center justify-between gap-2 pt-2 border-t border-white/[0.07]">
+            <span class="font-serif text-base font-semibold text-white tabular-nums">${money(b.estimated_total)}</span>
             <div class="flex items-center gap-1.5">
               ${
                 b.status === 'pending'
-                  ? `<button data-cal-status="${b.id}" data-next="confirmed" class="cal-quick-btn px-2.5 py-1 rounded-lg bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 font-semibold">Confirm</button>`
+                  ? `<button type="button" data-cal-status="${b.id}" data-next="confirmed" class="cal-quick-btn px-2.5 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-300 font-semibold transition">Confirm</button>`
                   : ''
               }
-              <a href="/api/bookings/${encodeURIComponent(b.reference_code)}/receipt" target="_blank" class="px-2 py-1 rounded-lg bg-graphite border border-white/15 text-slate-200">Receipt</a>
-              <a href="/api/bookings/${encodeURIComponent(b.reference_code)}/ics" class="px-2 py-1 rounded-lg bg-graphite border border-white/15 text-gold-light">.ics</a>
+              <button type="button" data-cal-brief="${b.id}" class="cal-brief-btn px-3 py-1.5 rounded-lg bg-gold/15 group-hover:bg-gold group-hover:text-obsidian border border-gold/40 text-gold-light font-semibold inline-flex items-center gap-1.5 transition">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" x2="9" y1="3" y2="18"/><line x1="15" x2="15" y1="6" y2="21"/></svg>
+                <span>Trip Brief</span>
+              </button>
             </div>
           </div>
         </div>`;
       })
       .join('');
 
+    document.querySelectorAll('.cal-agenda-card').forEach((card) => {
+      card.addEventListener('click', (e) => {
+        if (e.target.closest('button, a')) return;
+        const bk = calBookingsCache.find((x) => Number(x.id) === Number(card.dataset.calCard));
+        if (bk) openTripBriefModal(bk);
+      });
+    });
+
+    document.querySelectorAll('.cal-brief-btn').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const bk = calBookingsCache.find((x) => Number(x.id) === Number(btn.dataset.calBrief));
+        if (bk) openTripBriefModal(bk);
+      });
+    });
+
     document.querySelectorAll('.cal-quick-btn').forEach((btn) => {
-      btn.addEventListener('click', async () => {
-        await api(`/api/admin/bookings/${btn.dataset.calStatus}`, {
+      btn.addEventListener('click', async (e) => {
+        e.stopPropagation();
+        const res = await api(`/api/admin/bookings/${btn.dataset.calStatus}`, {
           method: 'PATCH',
           body: JSON.stringify({
             status: btn.dataset.next,
             notify_client_sms: $('notifySmsOnStatus')?.checked ?? true,
           }),
         });
+        if (!res.ok) {
+          toast(res.error || 'Scheduling conflict prevented confirmation', true);
+          const bk = calBookingsCache.find((x) => Number(x.id) === Number(btn.dataset.calStatus));
+          if (bk && res.scheduling) openDispatchModal(bk, res.scheduling);
+          loadCalendar();
+          return;
+        }
         toast('Reservation confirmed');
         loadCalendar();
         loadOverview();
