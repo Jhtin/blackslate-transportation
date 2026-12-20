@@ -1,6 +1,7 @@
 import {
   checkTimeSlotAvailability,
   computePublicBusySlots,
+  estimateTripDurationMinutes,
 } from './lib/availability';
 import {
   checkLoginRateLimit,
@@ -53,6 +54,7 @@ import type {
   SchedulingEvaluation,
   ServiceType,
   SiteSettings,
+  TripAdjustmentEntry,
   Voucher,
 } from './types';
 
@@ -1299,6 +1301,7 @@ async function handleRequest(
             status: booking.status,
             service_type: booking.service_type,
             pickup_datetime: booking.pickup_datetime,
+            estimated_end_datetime: booking.estimated_end_datetime,
             pickup_address: booking.pickup_address,
             dropoff_address: booking.dropoff_address,
             flat_zone_name: booking.flat_zone_name,
@@ -1309,6 +1312,7 @@ async function handleRequest(
             airport_pickup_style: booking.airport_pickup_style,
             subtotal: booking.subtotal,
             discount_amount: booking.discount_amount,
+            adjustment_amount: Number(booking.adjustment_amount || 0),
             estimated_total: booking.estimated_total,
             voucher_code: booking.voucher_code,
             customer_name: booking.customer_name,
@@ -1901,6 +1905,261 @@ async function handleRequest(
           });
 
           return json({ ok: true, scheduling: evaluation });
+        }
+
+        // --- LIVE IN-TRIP EXTENSION, OVERTIME & DROP-OFF REROUTE ---
+        const bookingAdjustMatch = pathname.match(/^\/api\/admin\/bookings\/(\d+)\/adjust$/);
+        if (bookingAdjustMatch && method === 'POST') {
+          const id = Number(bookingAdjustMatch[1]);
+          const body = await parseJsonBody<{
+            dry_run?: boolean;
+            extra_minutes?: number;
+            new_dropoff_address?: string | null;
+            new_dropoff_lat?: number | null;
+            new_dropoff_lng?: number | null;
+            extra_miles?: number | null;
+            fee_override?: number | null;
+            note?: string | null;
+          }>(request);
+          if (!body) return json({ ok: false, error: 'Invalid JSON.' }, 400);
+
+          const existing = await env.DB.prepare('SELECT * FROM bookings WHERE id = ?')
+            .bind(id)
+            .first<BookingRecord>();
+          if (!existing) return json({ ok: false, error: 'Booking not found.' }, 404);
+          if (existing.status === 'cancelled') {
+            return json({ ok: false, error: 'Cancelled bookings cannot be adjusted. Reopen the booking first.' }, 409);
+          }
+
+          const extraMinutes = body.extra_minutes !== undefined && body.extra_minutes !== null ? Number(body.extra_minutes) : 0;
+          if (!Number.isFinite(extraMinutes) || extraMinutes < 0 || extraMinutes > 720) {
+            return json({ ok: false, error: 'Extra time must be between 0 and 720 minutes (12 hours).' }, 400);
+          }
+          const cleanExtraMin = Math.round(extraMinutes);
+
+          const rawExtraMiles =
+            body.extra_miles !== undefined && body.extra_miles !== null && String(body.extra_miles) !== ''
+              ? Number(body.extra_miles)
+              : null;
+          if (rawExtraMiles !== null && (!Number.isFinite(rawExtraMiles) || rawExtraMiles < 0 || rawExtraMiles > 480)) {
+            return json({ ok: false, error: 'Extra distance must be between 0 and 480 miles.' }, 400);
+          }
+
+          const rawOverride =
+            body.fee_override !== undefined && body.fee_override !== null && String(body.fee_override) !== ''
+              ? Number(body.fee_override)
+              : null;
+          if (rawOverride !== null && (!Number.isFinite(rawOverride) || rawOverride < -10000 || rawOverride > 10000)) {
+            return json({ ok: false, error: 'Fee override must be between -$10,000 and $10,000.' }, 400);
+          }
+
+          const newDropoffTrimmed =
+            typeof body.new_dropoff_address === 'string' && body.new_dropoff_address.trim().length > 0
+              ? body.new_dropoff_address.trim().slice(0, 300)
+              : null;
+          const dropoffChanged = Boolean(
+            newDropoffTrimmed && newDropoffTrimmed.toLowerCase() !== (existing.dropoff_address || '').trim().toLowerCase()
+          );
+
+          if (cleanExtraMin === 0 && !dropoffChanged && !(rawExtraMiles && rawExtraMiles > 0) && rawOverride === null) {
+            return json({ ok: false, error: 'Add extra time, enter a new drop-off/extra miles, or enter an adjustment amount.' }, 400);
+          }
+
+          const [pricing, drivers, fleet, blackouts, confirmedBookings] = await Promise.all([
+            getPricing(env.DB),
+            getDrivers(env.DB, false),
+            getFleet(env.DB, false),
+            getUpcomingBlackouts(env.DB),
+            getUpcomingConfirmedBookingsFull(env.DB),
+          ]);
+
+          const routeEstimator = createRoadRouteEstimator({ googleMapsApiKey: env.GOOGLE_MAPS_API_KEY });
+
+          let addedMiles = rawExtraMiles !== null ? Math.round(rawExtraMiles * 10) / 10 : 0;
+          let addedRouteMins = addedMiles > 0 ? Math.round(addedMiles * 2) : 0;
+          let routeWarning: string | null = null;
+
+          const nextDropoffAddr = dropoffChanged ? newDropoffTrimmed : existing.dropoff_address;
+          const sanitizeCoord = (v: unknown, min: number, max: number): number | null => {
+            if (v === null || v === undefined || v === '') return null;
+            const n = Number(v);
+            return Number.isFinite(n) && n >= min && n <= max ? n : null;
+          };
+          const nextDropoffLat = dropoffChanged ? sanitizeCoord(body.new_dropoff_lat, -90, 90) : existing.dropoff_lat;
+          const nextDropoffLng = dropoffChanged ? sanitizeCoord(body.new_dropoff_lng, -180, 180) : existing.dropoff_lng;
+
+          if (dropoffChanged && rawExtraMiles === null) {
+            const fromLoc =
+              existing.dropoff_address || existing.dropoff_lat != null
+                ? { address: existing.dropoff_address, lat: existing.dropoff_lat, lng: existing.dropoff_lng }
+                : { address: existing.pickup_address, lat: existing.pickup_lat, lng: existing.pickup_lng };
+            const toLoc = { address: nextDropoffAddr, lat: nextDropoffLat, lng: nextDropoffLng };
+            try {
+              const rt = await routeEstimator(fromLoc, toLoc);
+              if (rt.ok && typeof rt.distance_miles === 'number' && typeof rt.duration_minutes === 'number') {
+                addedMiles = Math.round(rt.distance_miles * 10) / 10;
+                addedRouteMins = Math.max(0, Math.round(rt.duration_minutes));
+              } else {
+                addedRouteMins = 15;
+                routeWarning = 'Live road mileage unavailable — enter extra miles or an exact fee if needed.';
+              }
+            } catch {
+              addedRouteMins = 15;
+              routeWarning = 'Live road mileage unavailable — enter extra miles or an exact fee if needed.';
+            }
+          }
+
+          const timeFee = cleanExtraMin > 0 ? Math.round((cleanExtraMin / 60) * pricing.hourly_rate * 100) / 100 : 0;
+          const mileageFee = addedMiles > 0 ? Math.round(addedMiles * pricing.p2p_per_mile * 100) / 100 : 0;
+          const suggestedAmount = Math.round((timeFee + mileageFee) * 100) / 100;
+          const appliedAmount = rawOverride !== null ? Math.round(rawOverride * 100) / 100 : suggestedAmount;
+
+          const pickupMs = new Date(existing.pickup_datetime).getTime();
+          const currentEndMs = existing.estimated_end_datetime
+            ? new Date(existing.estimated_end_datetime).getTime()
+            : pickupMs + estimateTripDurationMinutes(existing) * 60 * 1000;
+          const totalAddedMins = cleanExtraMin + addedRouteMins;
+          const newEndIso = new Date(currentEndMs + totalAddedMins * 60 * 1000).toISOString();
+
+          const newDurationHours =
+            existing.duration_hours !== null && existing.duration_hours !== undefined
+              ? Math.round((Number(existing.duration_hours) + cleanExtraMin / 60) * 100) / 100
+              : existing.pricing_mode === 'hourly' && cleanExtraMin > 0
+                ? Math.round((cleanExtraMin / 60) * 100) / 100
+                : existing.duration_hours;
+          const newDistanceMiles =
+            addedMiles > 0
+              ? Math.round((Number(existing.distance_miles || existing.route_distance_miles || 0) + addedMiles) * 10) / 10
+              : existing.distance_miles;
+          const newAdjustmentTotal = Math.round((Number(existing.adjustment_amount || 0) + appliedAmount) * 100) / 100;
+          const newEstimatedTotal = Math.round(Math.max(0, Number(existing.estimated_total || 0) + appliedAmount) * 100) / 100;
+
+          // Evaluate impact on downstream confirmed bookings (next pickup overlap or travel-time conflict!)
+          const evaluation = await evaluateBookingSchedule({
+            candidate: {
+              ...existing,
+              dropoff_address: nextDropoffAddr,
+              dropoff_lat: nextDropoffLat,
+              dropoff_lng: nextDropoffLng,
+              distance_miles: newDistanceMiles,
+              duration_hours: newDurationHours,
+              estimated_end_datetime: newEndIso,
+            },
+            existingConfirmedBookings: confirmedBookings,
+            blackouts,
+            drivers,
+            vehicles: fleet,
+            config: {
+              operational_buffer_minutes: pricing.operational_buffer_minutes,
+              traffic_safety_multiplier: pricing.traffic_safety_multiplier,
+            },
+            routeEstimator,
+          });
+
+          const kind: TripAdjustmentEntry['kind'] =
+            cleanExtraMin > 0 && (dropoffChanged || addedMiles > 0)
+              ? 'combined'
+              : cleanExtraMin > 0
+                ? 'overtime'
+                : dropoffChanged || addedMiles > 0
+                  ? 'reroute'
+                  : 'custom';
+
+          const defaultNoteParts: string[] = [];
+          if (cleanExtraMin > 0) defaultNoteParts.push(`+${cleanExtraMin} min extra time`);
+          if (dropoffChanged && nextDropoffAddr) defaultNoteParts.push(`Drop-off updated to ${nextDropoffAddr}`);
+          if (addedMiles > 0) defaultNoteParts.push(`+${addedMiles} mi added distance`);
+          if (!defaultNoteParts.length) defaultNoteParts.push('In-trip fare adjustment');
+          const cleanNote = (body.note?.trim() || defaultNoteParts.join(' · ')).slice(0, 240);
+
+          const entry: TripAdjustmentEntry = {
+            timestamp: new Date().toISOString(),
+            kind,
+            extra_minutes: cleanExtraMin,
+            extra_miles: addedMiles,
+            previous_dropoff: dropoffChanged ? existing.dropoff_address : null,
+            new_dropoff: dropoffChanged ? nextDropoffAddr : null,
+            amount: appliedAmount,
+            note: cleanNote,
+          };
+
+          const preview = {
+            extra_minutes: cleanExtraMin,
+            added_route_minutes: addedRouteMins,
+            extra_miles: addedMiles,
+            time_fee: timeFee,
+            mileage_fee: mileageFee,
+            suggested_amount: suggestedAmount,
+            applied_amount: appliedAmount,
+            previous_total: existing.estimated_total,
+            new_total: newEstimatedTotal,
+            new_adjustment_total: newAdjustmentTotal,
+            previous_end_datetime: existing.estimated_end_datetime || new Date(currentEndMs).toISOString(),
+            new_end_datetime: newEndIso,
+            new_dropoff_address: nextDropoffAddr,
+            hourly_rate: pricing.hourly_rate,
+            per_mile_rate: pricing.p2p_per_mile,
+            route_warning: routeWarning,
+            has_conflict: !evaluation.can_confirm,
+            conflict_summary: evaluation.summary,
+          };
+
+          if (body.dry_run) {
+            return json({ ok: true, preview, scheduling: evaluation });
+          }
+
+          let existingList: TripAdjustmentEntry[] = [];
+          if (existing.adjustments_json) {
+            try {
+              const parsed = JSON.parse(existing.adjustments_json);
+              if (Array.isArray(parsed)) existingList = parsed;
+            } catch {}
+          }
+          existingList.push(entry);
+
+          await env.DB.prepare(
+            `UPDATE bookings
+             SET dropoff_address = ?, dropoff_lat = ?, dropoff_lng = ?,
+                 distance_miles = ?, duration_hours = ?,
+                 estimated_end_datetime = ?,
+                 adjustment_amount = ?, adjustments_json = ?,
+                 estimated_total = ?,
+                 scheduling_status = ?, scheduling_evaluation_json = ?, scheduling_evaluated_at = ?,
+                 updated_at = datetime('now')
+             WHERE id = ?`
+          )
+            .bind(
+              nextDropoffAddr,
+              nextDropoffLat,
+              nextDropoffLng,
+              newDistanceMiles,
+              newDurationHours,
+              newEndIso,
+              newAdjustmentTotal,
+              JSON.stringify(existingList),
+              newEstimatedTotal,
+              evaluation.outcome,
+              JSON.stringify(evaluation),
+              evaluation.evaluated_at,
+              id
+            )
+            .run();
+
+          const updated = await env.DB.prepare('SELECT * FROM bookings WHERE id = ?')
+            .bind(id)
+            .first<BookingRecord>();
+
+          if (updated) {
+            ctx.waitUntil(recalculateAffectedBookings(env, updated, existing));
+          }
+
+          return json({
+            ok: true,
+            booking: updated,
+            adjustment: entry,
+            preview,
+            scheduling: evaluation,
+          });
         }
 
         const bookingIdMatch = pathname.match(/^\/api\/admin\/bookings\/(\d+)$/);

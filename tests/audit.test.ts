@@ -26,6 +26,7 @@ import {
 } from '../src/lib/export';
 import { generateBookingIcs } from '../src/lib/ics';
 import { calculateEstimate, validateServiceArea } from '../src/lib/pricing';
+import { renderCorporateReceiptHtml } from '../src/lib/receipt';
 import { evaluateBookingSchedule } from '../src/lib/scheduling';
 import type {
   AppEnv,
@@ -312,6 +313,24 @@ function createMockDb(initial?: {
         if (!v) return { meta: { changes: 0, last_row_id: 0 } };
         v.uses_count = Math.max(0, v.uses_count - 1);
         return { meta: { changes: 1, last_row_id: v.id } };
+      }
+
+      // In-trip extension / reroute adjustment update
+      if (q.startsWith('UPDATE bookings SET dropoff_address = ?, dropoff_lat = ?, dropoff_lng = ?,')) {
+        const id = Number(params[params.length - 1]);
+        const bk = state.bookings.find((b) => b.id === id);
+        if (!bk) return { meta: { changes: 0, last_row_id: 0 } };
+        bk.dropoff_address = params[0] as string | null;
+        bk.dropoff_lat = params[1] as number | null;
+        bk.dropoff_lng = params[2] as number | null;
+        bk.distance_miles = params[3] as number | null;
+        bk.duration_hours = params[4] as number | null;
+        bk.estimated_end_datetime = String(params[5]);
+        bk.adjustment_amount = Number(params[6]);
+        bk.adjustments_json = params[7] as string | null;
+        bk.estimated_total = Number(params[8]);
+        bk.scheduling_status = params[9] as BookingRecord['scheduling_status'];
+        return { meta: { changes: 1, last_row_id: id } };
       }
 
       // PATCH bookings update
@@ -1249,4 +1268,86 @@ test('20. Manual phone booking with blank email cannot be verified via public_em
     ctx
   );
   assert.equal(valid.status, 200);
+});
+
+test('21. POST /api/admin/bookings/:id/adjust handles overtime, reroute miles, next-booking conflict warning, and receipt itemization', async () => {
+  const trip1 = makeBooking({
+    id: 81,
+    reference_code: 'BS-ADJ81',
+    status: 'confirmed',
+    service_type: 'hourly_charter',
+    pricing_mode: 'hourly',
+    duration_hours: 2,
+    pickup_datetime: '2026-12-28T18:00:00.000Z',
+    estimated_end_datetime: '2026-12-28T20:00:00.000Z',
+    pickup_address: 'Downtown Nashville, TN',
+    dropoff_address: 'Downtown Nashville, TN',
+    subtotal: 130,
+    discount_amount: 0,
+    estimated_total: 130,
+  });
+  // Next confirmed booking starts at 21:00Z — extending trip1 by +90 min (to 21:30Z) must trigger conflict warning!
+  const trip2 = makeBooking({
+    id: 82,
+    reference_code: 'BS-NEXT82',
+    status: 'confirmed',
+    pickup_datetime: '2026-12-28T21:00:00.000Z',
+    estimated_end_datetime: '2026-12-28T22:30:00.000Z',
+    pickup_address: 'Nashville International Airport (BNA)',
+    dropoff_address: 'Franklin, TN',
+  });
+
+  const { db, state } = createMockDb({ bookings: [trip1, trip2] });
+  const env = makeMockEnv(db, { ADMIN_PASSWORD: 'secret', SESSION_SECRET: 'secret-session-key' });
+  const cookie = (await createSessionCookie(env, true)).split(';')[0];
+  const ctx = makeMockCtx();
+  const headers = { 'Content-Type': 'application/json', Cookie: cookie, Origin: 'https://blackslate.test' };
+
+  // 1. Dry-run preview for +90 min extension -> $97.50 suggested AND flags conflict with BS-NEXT82 without mutating DB
+  const previewRes = await worker.fetch(
+    new Request('https://blackslate.test/api/admin/bookings/81/adjust', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ dry_run: true, extra_minutes: 90 }),
+    }),
+    env,
+    ctx
+  );
+  assert.equal(previewRes.status, 200);
+  const previewJson = (await previewRes.json()) as {
+    ok: boolean;
+    preview: { suggested_amount: number; new_total: number; has_conflict: boolean };
+  };
+  assert.equal(previewJson.preview.suggested_amount, 97.5);
+  assert.equal(previewJson.preview.new_total, 227.5);
+  assert.equal(previewJson.preview.has_conflict, true);
+  assert.equal(state.bookings[0].estimated_total, 130, 'Dry run must not mutate DB');
+
+  // 2. Apply +30 min overtime + reroute to Franklin (+10 mi) -> $32.50 + $30.00 = +$62.50 (new total $192.50)
+  const applyRes = await worker.fetch(
+    new Request('https://blackslate.test/api/admin/bookings/81/adjust', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        extra_minutes: 30,
+        new_dropoff_address: 'Franklin, TN',
+        extra_miles: 10,
+        note: 'Client added +30m & changed drop-off to Franklin',
+      }),
+    }),
+    env,
+    ctx
+  );
+  assert.equal(applyRes.status, 200);
+  const applyJson = (await applyRes.json()) as { ok: boolean; booking: BookingRecord };
+  assert.equal(applyJson.booking.dropoff_address, 'Franklin, TN');
+  assert.equal(applyJson.booking.adjustment_amount, 62.5);
+  assert.equal(applyJson.booking.estimated_total, 192.5);
+
+  // 3. Verify Corporate Receipt HTML itemizes the in-trip adjustment & new total
+  const receiptHtml = renderCorporateReceiptHtml(applyJson.booking, BASE_SETTINGS);
+  assert.ok(receiptHtml.includes('In-Trip Adjustment'));
+  assert.ok(receiptHtml.includes('Client added +30m &amp; changed drop-off to Franklin'));
+  assert.ok(receiptHtml.includes('+$62.50'));
+  assert.ok(receiptHtml.includes('$192.50'));
 });

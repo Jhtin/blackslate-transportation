@@ -169,6 +169,17 @@ export type ServiceType =
 export type PricingMode = 'flat_zone' | 'distance' | 'hourly';
 export type AirportPickupStyle = 'curbside' | 'meet_and_greet';
 
+export interface TripAdjustmentEntry {
+  timestamp: string;
+  kind: 'overtime' | 'reroute' | 'combined' | 'custom';
+  extra_minutes: number;
+  extra_miles: number;
+  previous_dropoff: string | null;
+  new_dropoff: string | null;
+  amount: number;
+  note: string;
+}
+
 export interface BookingRecord {
   id: number;
   reference_code: string;
@@ -211,6 +222,8 @@ export interface BookingRecord {
   voucher_restored?: number;
   subtotal: number;
   discount_amount: number;
+  adjustment_amount?: number;
+  adjustments_json?: string | null;
   estimated_total: number;
   payment_method: string;
   sms_dispatch_status: string;
@@ -241,6 +254,8 @@ export interface EstimateBreakdown {
   pricing_mode: PricingMode;
   subtotal: number;
   discount_amount: number;
+  adjustment_amount?: number;
+  adjustments_json?: string | null;
   estimated_total: number;
   voucher_applied: {
     code: string;

@@ -188,6 +188,11 @@
           Number(b.discount_amount || 0) > 0
             ? `<p class="text-[11px] text-emerald-300 mt-0.5 tabular-nums">Includes ${b.voucher_code ? esc(b.voucher_code) + ' ' : ''}(-$${Number(b.discount_amount).toFixed(2)})</p>`
             : '';
+        const adjAmt = Number(b.adjustment_amount || 0);
+        const adjustmentNote =
+          adjAmt !== 0
+            ? `<p class="text-[11px] text-gold-light mt-0.5 tabular-nums">Includes in-trip update (${adjAmt < 0 ? '-' : '+'}$${Math.abs(adjAmt).toFixed(2)})</p>`
+            : '';
         const paymentSub = b.status === 'completed' ? 'Settled In-Person' : 'Pay In-Person · No Deposit';
 
         $('resultCard').innerHTML = `
@@ -225,6 +230,7 @@
                 <p class="font-serif text-2xl sm:text-3xl font-semibold text-gold-light leading-tight tabular-nums">$${Number(b.estimated_total).toFixed(2)}</p>
                 <p class="text-[11px] text-slate-400">${paymentSub}</p>
                 ${discountNote}
+                ${adjustmentNote}
               </div>
             </div>
 

@@ -1,4 +1,4 @@
-import type { BookingRecord, SiteSettings } from '../types';
+import type { BookingRecord, SiteSettings, TripAdjustmentEntry } from '../types';
 
 function esc(str: string | null | undefined): string {
   return String(str ?? '')
@@ -32,6 +32,27 @@ export function renderCorporateReceiptHtml(
   const serviceLabel = booking.service_type
     .replace(/_/g, ' ')
     .replace(/\b\w/g, (c) => c.toUpperCase());
+
+  let adjustments: TripAdjustmentEntry[] = [];
+  if (booking.adjustments_json) {
+    try {
+      const parsed = JSON.parse(booking.adjustments_json);
+      if (Array.isArray(parsed)) adjustments = parsed;
+    } catch {}
+  }
+  const adjustmentRowsHtml =
+    adjustments.length > 0
+      ? adjustments
+          .map((adj) => {
+            const amt = Number(adj.amount || 0);
+            const sign = amt < 0 ? '-' : '+';
+            const color = amt < 0 ? 'color:#059669;' : 'color:#92400E;';
+            return `<tr><td>In-Trip Adjustment (${esc(adj.note)})</td><td class="right" style="${color}">${sign}$${Math.abs(amt).toFixed(2)}</td></tr>`;
+          })
+          .join('')
+      : Number(booking.adjustment_amount || 0) !== 0
+        ? `<tr><td>In-Trip Time / Route Adjustment</td><td class="right" style="color:#92400E;">${Number(booking.adjustment_amount) < 0 ? '-' : '+'}$${Math.abs(Number(booking.adjustment_amount)).toFixed(2)}</td></tr>`
+        : '';
 
   return `<!DOCTYPE html>
 <html lang="en">
@@ -199,6 +220,7 @@ export function renderCorporateReceiptHtml(
               ? `<tr><td>Promo Courtesy (${esc(booking.voucher_code)})</td><td class="right" style="color:#059669;">-$${booking.discount_amount.toFixed(2)}</td></tr>`
               : ''
           }
+          ${adjustmentRowsHtml}
           <tr class="total-row">
             <td>Total (${booking.status === 'completed' ? 'Settled In-Person' : 'Estimated · Pay In-Person'})</td>
             <td class="right">$${booking.estimated_total.toFixed(2)}</td>
