@@ -1242,8 +1242,7 @@
         <div class="md:col-span-6 space-y-3">
           <div class="flex items-center justify-between gap-2">
             <h4 id="dtCalMonthLabel" class="font-serif text-lg font-semibold text-white tracking-wide">December 2026</h4>
-            <div class="flex items-center gap-2">
-              <button type="button" data-dt-quick="next" class="dt-quick-btn text-[11px] font-semibold text-gold-light hover:text-white transition px-1.5 py-1">Next Open</button>
+            <div class="flex items-center gap-1">
               <button type="button" id="dtCalPrevBtn" title="Previous Month" aria-label="Previous Month" class="w-8 h-8 rounded-full hover:bg-white/[0.08] text-slate-300 hover:text-gold-light flex items-center justify-center transition">
                 <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
               </button>
@@ -1286,15 +1285,20 @@
       </div>
 
       <!-- Clean Minimal iOS Footer -->
-      <div class="px-5 sm:px-6 py-4 bg-graphite border-t border-white/10 flex items-center justify-between gap-3">
+      <div class="px-5 sm:px-6 py-4 bg-graphite border-t border-white/10 flex flex-wrap items-center justify-between gap-3">
         <div id="dtSelectedPreview" class="flex flex-col leading-tight min-w-0">
           <span id="dtPreviewText" class="text-sm font-semibold text-gold-light tabular-nums truncate"></span>
           <span class="text-[10px] uppercase tracking-[0.16em] text-slate-400">Nashville Central Time (CT)</span>
         </div>
-        <button type="button" id="confirmDtPickerBtn" class="btn-gold-sheen px-5 sm:px-6 py-2.5 rounded-full bg-gradient-to-r from-gold-light via-gold to-gold-dark text-obsidian font-semibold text-xs uppercase tracking-[0.14em] inline-flex items-center gap-1.5 transition shadow-lg disabled:opacity-40 disabled:cursor-not-allowed shrink-0">
-          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
-          <span>Confirm</span>
-        </button>
+        <div class="flex items-center gap-2 shrink-0 ml-auto">
+          <button type="button" data-dt-quick="next" class="dt-quick-btn px-4 py-2.5 rounded-full bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 hover:border-gold/40 text-slate-200 hover:text-gold-light font-medium text-xs transition">
+            Next Open
+          </button>
+          <button type="button" id="confirmDtPickerBtn" class="btn-gold-sheen px-5 sm:px-6 py-2.5 rounded-full bg-gradient-to-r from-gold-light via-gold to-gold-dark text-obsidian font-semibold text-xs uppercase tracking-[0.14em] inline-flex items-center gap-1.5 transition shadow-lg disabled:opacity-40 disabled:cursor-not-allowed">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+            <span>Confirm</span>
+          </button>
+        </div>
       </div>
     </div>
   </div>
