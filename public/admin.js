@@ -35,6 +35,7 @@
   let zonesPageSize = 10;
 
   let vouchersCache = [];
+  let editingVoucherId = null;
   const vouchersSort = { key: 'code', dir: 'asc' };
   let vouchersPage = 1;
   let vouchersPageSize = 10;
@@ -1646,7 +1647,10 @@
                 })}
               </td>
               <td class="py-3 pl-3 text-right whitespace-nowrap">
-                ${ui.actionBtn({ icon: 'trash', title: 'Delete Promo Code', variant: 'danger', size: 'icon', attrs: `data-del-v="${v.id}"` })}
+                <div class="inline-flex items-center gap-1.5">
+                  ${ui.actionBtn({ icon: 'pencil', title: 'Edit Promo Code', variant: 'goldOutline', size: 'icon', attrs: `data-edit-v="${v.id}"` })}
+                  ${ui.actionBtn({ icon: 'trash', title: 'Delete Promo Code', variant: 'danger', size: 'icon', attrs: `data-del-v="${v.id}"` })}
+                </div>
               </td>
             </tr>`
             )
@@ -1667,6 +1671,25 @@
         });
         toast('Voucher updated');
         loadVouchers();
+      });
+    });
+
+    container.querySelectorAll('[data-edit-v]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const v = vouchersCache.find((x) => Number(x.id) === Number(btn.dataset.editV));
+        if (!v) return;
+        editingVoucherId = v.id;
+        $('vCode').value = v.code || '';
+        $('vDesc').value = v.description || '';
+        $('vType').value = v.discount_type || 'percent';
+        $('vValue').value = v.discount_value ?? 10;
+        $('vMinFare').value = v.min_fare ?? 0;
+        $('vMaxUses').value = v.max_uses ?? '';
+        if ($('voucherFormTitle')) $('voucherFormTitle').textContent = `Edit Promo Code · ${v.code}`;
+        if ($('voucherFormSubmitBtn')) $('voucherFormSubmitBtn').textContent = 'Update Promo';
+        window.BlackSlateUI?.syncSelects();
+        $('addVoucherForm')?.classList.remove('hidden');
+        $('addVoucherForm')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
       });
     });
 
@@ -1944,25 +1967,37 @@
     $('vCode').value = code;
   });
 
+  function resetVoucherFormMode() {
+    editingVoucherId = null;
+    $('addVoucherForm')?.reset();
+    if ($('voucherFormTitle')) $('voucherFormTitle').textContent = 'New Promo Code';
+    if ($('voucherFormSubmitBtn')) $('voucherFormSubmitBtn').textContent = 'Save Promo';
+    window.BlackSlateUI?.syncSelects();
+  }
+
+  $('cancelVoucherFormBtn')?.addEventListener('click', resetVoucherFormMode);
+
   $('addVoucherForm').addEventListener('submit', async (e) => {
     e.preventDefault();
-    const res = await api('/api/admin/vouchers', {
-      method: 'POST',
-      body: JSON.stringify({
-        code: $('vCode').value.trim().toUpperCase(),
-        description: $('vDesc').value.trim(),
-        discount_type: $('vType').value,
-        discount_value: Number($('vValue').value),
-        min_fare: Number($('vMinFare').value || 0),
-        max_uses: $('vMaxUses').value ? Number($('vMaxUses').value) : null,
-      }),
+    const payload = {
+      code: $('vCode').value.trim().toUpperCase(),
+      description: $('vDesc').value.trim(),
+      discount_type: $('vType').value,
+      discount_value: Number($('vValue').value),
+      min_fare: Number($('vMinFare').value || 0),
+      max_uses: $('vMaxUses').value ? Number($('vMaxUses').value) : null,
+    };
+    const isEdit = Boolean(editingVoucherId);
+    const res = await api(isEdit ? `/api/admin/vouchers/${editingVoucherId}` : '/api/admin/vouchers', {
+      method: isEdit ? 'PUT' : 'POST',
+      body: JSON.stringify(payload),
     });
     if (!res.ok) {
-      toast(res.error || 'Error creating voucher');
+      toast(res.error || (isEdit ? 'Error updating voucher' : 'Error creating voucher'));
       return;
     }
-    e.target.reset();
-    toast(`Created promo code ${res.code}`);
+    resetVoucherFormMode();
+    toast(isEdit ? `Updated promo code ${res.code || payload.code}` : `Created promo code ${res.code}`);
     loadVouchers();
   });
 

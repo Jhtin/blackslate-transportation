@@ -2366,23 +2366,81 @@ async function handleRequest(
         const voucherMatch = pathname.match(/^\/api\/admin\/vouchers\/(\d+)$/);
         if (voucherMatch && method === 'PUT') {
           const id = Number(voucherMatch[1]);
-          const body = await parseJsonBody<{ active?: boolean; description?: string; max_uses?: number | null }>(request);
+          const body = await parseJsonBody<{
+            code?: string;
+            description?: string;
+            discount_type?: 'percent' | 'fixed';
+            discount_value?: number;
+            min_fare?: number;
+            max_uses?: number | null;
+            expires_at?: string | null;
+            active?: boolean;
+          }>(request);
           if (!body) return json({ ok: false, error: 'Invalid JSON.' }, 400);
 
           const existing = await env.DB.prepare('SELECT * FROM vouchers WHERE id = ?').bind(id).first<Voucher>();
           if (!existing) return json({ ok: false, error: 'Voucher not found.' }, 404);
 
-          await env.DB.prepare(
-            `UPDATE vouchers SET active = ?, description = ?, max_uses = ? WHERE id = ?`
-          )
-            .bind(
-              body.active !== undefined ? (body.active ? 1 : 0) : existing.active,
-              body.description !== undefined ? body.description : existing.description,
-              body.max_uses !== undefined ? body.max_uses : existing.max_uses,
-              id
+          const nextCode =
+            body.code !== undefined
+              ? body.code.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '')
+              : existing.code;
+          if (!nextCode) {
+            return json({ ok: false, error: 'Valid alphanumeric promo code is required.' }, 400);
+          }
+
+          const nextType = body.discount_type !== undefined ? body.discount_type : existing.discount_type;
+          if (nextType !== 'percent' && nextType !== 'fixed') {
+            return json({ ok: false, error: 'Discount type must be percent or fixed.' }, 400);
+          }
+
+          const nextValue =
+            body.discount_value !== undefined ? Number(body.discount_value) : existing.discount_value;
+          if (!Number.isFinite(nextValue) || nextValue <= 0 || (nextType === 'percent' && nextValue > 100)) {
+            return json(
+              { ok: false, error: nextType === 'percent' ? 'Percent discount must be between 1 and 100.' : 'Discount value must be greater than zero.' },
+              400
+            );
+          }
+
+          const nextMinFare = body.min_fare !== undefined ? Number(body.min_fare) : existing.min_fare;
+          if (!Number.isFinite(nextMinFare) || nextMinFare < 0) {
+            return json({ ok: false, error: 'Minimum fare must be zero or greater.' }, 400);
+          }
+
+          const nextMaxUses =
+            body.max_uses !== undefined
+              ? body.max_uses === null || body.max_uses === ('' as unknown as number)
+                ? null
+                : Math.max(1, Math.round(Number(body.max_uses)))
+              : existing.max_uses;
+
+          const nextExpiresAt =
+            body.expires_at !== undefined ? body.expires_at?.trim() || null : existing.expires_at;
+
+          try {
+            await env.DB.prepare(
+              `UPDATE vouchers
+               SET code = ?, description = ?, discount_type = ?, discount_value = ?,
+                   min_fare = ?, max_uses = ?, expires_at = ?, active = ?
+               WHERE id = ?`
             )
-            .run();
-          return json({ ok: true });
+              .bind(
+                nextCode,
+                body.description !== undefined ? body.description.trim() : existing.description,
+                nextType,
+                nextValue,
+                nextMinFare,
+                nextMaxUses,
+                nextExpiresAt,
+                body.active !== undefined ? (body.active ? 1 : 0) : existing.active,
+                id
+              )
+              .run();
+            return json({ ok: true, code: nextCode });
+          } catch {
+            return json({ ok: false, error: 'Could not update promo code. That code may already exist.' }, 409);
+          }
         }
 
         if (voucherMatch && method === 'DELETE') {
