@@ -3876,16 +3876,12 @@
                 <div class="space-y-2">
                   <div class="flex flex-wrap items-center justify-between gap-2">
                     <label for="tbAdjDropoff" class="text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-400">
-                      ${isHourly ? 'Update Drop-off <span class="text-emerald-300/90 normal-case font-normal">(Included in hourly)</span>' : 'Change Drop-off / Add Stop'}
+                      Change Drop-off / Add Stop
                     </label>
-                    ${
-                      !isHourly
-                        ? `<div class="inline-flex items-center p-0.5 rounded-full bg-obsidian border border-white/10 text-[10px]">
-                            <button type="button" data-reroute-mode="replace" class="tb-reroute-mode-btn px-2.5 py-0.5 rounded-full bg-gold/20 text-gold-light font-semibold transition">Replace</button>
-                            <button type="button" data-reroute-mode="extra_stop" class="tb-reroute-mode-btn px-2.5 py-0.5 rounded-full text-slate-400 hover:text-white font-medium transition">Add Stop</button>
-                          </div>`
-                        : ''
-                    }
+                    <div class="inline-flex items-center p-0.5 rounded-full bg-obsidian border border-white/10 text-[10px]">
+                      <button type="button" data-reroute-mode="replace" class="tb-reroute-mode-btn px-2.5 py-0.5 rounded-full bg-gold/20 text-gold-light font-semibold transition">Replace</button>
+                      <button type="button" data-reroute-mode="extra_stop" class="tb-reroute-mode-btn px-2.5 py-0.5 rounded-full text-slate-400 hover:text-white font-medium transition">Add Stop</button>
+                    </div>
                   </div>
                   <div class="relative">
                     <input type="text" id="tbAdjDropoff" autocomplete="off" placeholder="Search new address or tap Pin on Map..." class="w-full min-h-[40px] px-3.5 py-2 rounded-xl bg-obsidian border border-white/15 text-white text-xs placeholder-slate-500 focus:outline-none focus:border-gold" />
@@ -3896,14 +3892,10 @@
                       <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
                       <span>Pin on Map</span>
                     </button>
-                    ${
-                      !isHourly
-                        ? `<button type="button" id="tbAdjUseGpsBtn" title="Measure mid-ride reroute from your current GPS location" class="px-3 py-1.5 rounded-full bg-white/[0.05] hover:bg-sky-500/15 border border-white/12 hover:border-sky-400/40 text-slate-300 hover:text-sky-200 text-[11px] font-medium inline-flex items-center gap-1.5 transition">
-                            <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3"/><path d="M12 19v3"/><path d="M2 12h3"/><path d="M19 12h3"/></svg>
-                            <span>From My GPS</span>
-                          </button>`
-                        : ''
-                    }
+                    <button type="button" id="tbAdjUseGpsBtn" title="Measure mid-ride reroute from your current GPS location" class="px-3 py-1.5 rounded-full bg-white/[0.05] hover:bg-sky-500/15 border border-white/12 hover:border-sky-400/40 text-slate-300 hover:text-sky-200 text-[11px] font-medium inline-flex items-center gap-1.5 transition">
+                      <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3"/><path d="M12 19v3"/><path d="M2 12h3"/><path d="M19 12h3"/></svg>
+                      <span>From My GPS</span>
+                    </button>
                     <span id="tbAdjPinHint" class="hidden text-[11px] text-emerald-300"></span>
                   </div>
                 </div>`;
@@ -4031,10 +4023,12 @@
         }
       };
 
+      let prevMapStatsHtml = '';
       const setPinMode = (enabled) => {
         adjPinMode = enabled;
         const mapBox = $('tbMapCanvas')?.parentElement;
         const pinBtn = $('tbAdjPinMapBtn');
+        const statsEl = $('tbMapStats');
         if (mapBox) {
           mapBox.classList.toggle('ring-2', enabled);
           mapBox.classList.toggle('ring-emerald-400', enabled);
@@ -4047,8 +4041,20 @@
           if (sp) sp.textContent = enabled ? 'Tap Map Below to Drop Pin...' : 'Pin on Map';
         }
         if (enabled) {
-          if ($('tbMapStats')) $('tbMapStats').innerHTML = '<strong class="text-emerald-300">Tap anywhere on map</strong> to set new Drop-off';
+          if (statsEl) {
+            if (!statsEl.dataset.pinPromptActive) {
+              prevMapStatsHtml = statsEl.innerHTML;
+              statsEl.dataset.pinPromptActive = '1';
+            }
+            statsEl.innerHTML = '<strong class="text-emerald-300">Tap anywhere on map</strong> to set new Drop-off';
+          }
           $('tbMapCanvas')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        } else if (statsEl && statsEl.dataset.pinPromptActive) {
+          delete statsEl.dataset.pinPromptActive;
+          statsEl.innerHTML =
+            adjDropoffLat != null && adjDropoffLng != null
+              ? '<strong class="text-emerald-300">New drop-off pinned (B2)</strong> ✓'
+              : prevMapStatsHtml || 'Live route map';
         }
       };
 
@@ -4231,11 +4237,12 @@
         const newEndShort =
           window.BlackSlateUI?.formatNashville(p.new_end_datetime, { hour: 'numeric', minute: '2-digit' }) ||
           fmtDate(p.new_end_datetime);
-        const metaNote = p.is_hourly && p.extra_minutes === 0 && payload.new_dropoff_address
-          ? ' · <span class="text-emerald-300">Included in hourly</span>'
-          : p.extra_miles > 0
+        const metaNote =
+          p.extra_miles > 0
             ? ` · <span class="text-gold-light">+${p.extra_miles} mi${p.used_driver_gps ? ' (via GPS)' : ''}</span>`
-            : '';
+            : payload.new_dropoff_address
+              ? ' · <span class="text-slate-300">No extra miles</span>'
+              : '';
         const conflictBox = p.has_conflict
           ? `<div class="mt-1.5 px-2.5 py-2 rounded-lg bg-amber-500/15 border border-amber-400/45 text-amber-200 leading-snug">
               <strong class="text-amber-300">Next Pickup Heads-Up:</strong> ${esc(p.conflict_summary)}

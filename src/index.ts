@@ -2063,9 +2063,9 @@ async function handleRequest(
             }
           }
 
-          // Service-aware pricing: Hourly charters include stops/reroutes inside booked hours ($0 mileage fee unless overtime or explicit fee_override)
+          // Per-mile reroute fee ($3/mi default via pricing.p2p_per_mile) applies to all service types (Hourly, P2P, and BNA) when extra distance is added
           const timeFee = cleanExtraMin > 0 ? Math.round((cleanExtraMin / 60) * pricing.hourly_rate * 100) / 100 : 0;
-          const mileageFee = !isHourly && addedMiles > 0 ? Math.round(addedMiles * pricing.p2p_per_mile * 100) / 100 : 0;
+          const mileageFee = addedMiles > 0 ? Math.round(addedMiles * pricing.p2p_per_mile * 100) / 100 : 0;
           const suggestedAmount = Math.round((timeFee + mileageFee) * 100) / 100;
           const appliedAmount = rawOverride !== null ? Math.round(rawOverride * 100) / 100 : suggestedAmount;
 
@@ -2130,7 +2130,7 @@ async function handleRequest(
                 : `Drop-off changed to ${nextDropoffAddr}`
             );
           }
-          if (!isHourly && addedMiles > 0) defaultNoteParts.push(`+${addedMiles} mi`);
+          if (addedMiles > 0) defaultNoteParts.push(`+${addedMiles} mi`);
           if (!defaultNoteParts.length) defaultNoteParts.push('In-trip fare adjustment');
           const cleanNote = (body.note?.trim() || defaultNoteParts.join(' · ')).slice(0, 240);
 

@@ -1323,7 +1323,7 @@ test('21. POST /api/admin/bookings/:id/adjust handles overtime, reroute miles, n
   assert.equal(previewJson.preview.has_conflict, true);
   assert.equal(state.bookings[0].estimated_total, 130, 'Dry run must not mutate DB');
 
-  // 2. Apply +30 min overtime + reroute to Franklin on HOURLY charter -> $32.50 overtime ONLY ($0 mileage fee on hourly!) -> $162.50
+  // 2. Apply +30 min overtime + reroute to Franklin (+10 mi) on HOURLY charter -> $32.50 overtime + $30.00 mileage ($3/mi) -> +$62.50 -> $192.50
   const applyRes = await worker.fetch(
     new Request('https://blackslate.test/api/admin/bookings/81/adjust', {
       method: 'POST',
@@ -1345,18 +1345,18 @@ test('21. POST /api/admin/bookings/:id/adjust handles overtime, reroute miles, n
     preview: { is_hourly: boolean; mileage_fee: number; time_fee: number };
   };
   assert.equal(applyJson.preview.is_hourly, true);
-  assert.equal(applyJson.preview.mileage_fee, 0, 'Hourly charter reroute must not double-charge mileage');
+  assert.equal(applyJson.preview.mileage_fee, 30, 'Hourly charter reroute charges per-mile rate on added distance');
   assert.equal(applyJson.preview.time_fee, 32.5);
   assert.equal(applyJson.booking.dropoff_address, 'Franklin, TN');
-  assert.equal(applyJson.booking.adjustment_amount, 32.5);
-  assert.equal(applyJson.booking.estimated_total, 162.5);
+  assert.equal(applyJson.booking.adjustment_amount, 62.5);
+  assert.equal(applyJson.booking.estimated_total, 192.5);
 
   // 3. Verify Corporate Receipt HTML itemizes the in-trip adjustment & new total
   const receiptHtml = renderCorporateReceiptHtml(applyJson.booking, BASE_SETTINGS);
   assert.ok(receiptHtml.includes('In-Trip Adjustment'));
   assert.ok(receiptHtml.includes('Client added +30m &amp; changed drop-off to Franklin'));
-  assert.ok(receiptHtml.includes('+$32.50'));
-  assert.ok(receiptHtml.includes('$162.50'));
+  assert.ok(receiptHtml.includes('+$62.50'));
+  assert.ok(receiptHtml.includes('$192.50'));
 });
 
 test('22. Point-to-Point reroute charges mileage fairly (replace vs extra_stop + extra wait time)', async () => {
