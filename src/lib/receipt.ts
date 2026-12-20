@@ -39,7 +39,7 @@ export function renderCorporateReceiptHtml(
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Receipt ${esc(booking.reference_code)} — ${esc(settings.business_name)}</title>
-  <link rel="icon" type="image/png" href="/assets/logo.png" />
+  <link rel="icon" type="image/png" href="/assets/logo-gold-nsew.png" />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style>
     * { box-sizing: border-box; }
@@ -140,7 +140,7 @@ export function renderCorporateReceiptHtml(
   <div class="sheet">
     <div class="top">
       <div class="brand">
-        <img src="/assets/logo.png" alt="BlackSlate Logo" />
+        <img src="/assets/logo-gold-nsew.png" alt="BlackSlate Logo" />
         <div>
           <h1>${esc(settings.business_name)}</h1>
           <p>Corporate &amp; Executive Trip Receipt</p>

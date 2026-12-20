@@ -167,10 +167,10 @@
   background: conic-gradient(
     from 0deg,
     transparent 0deg,
-    rgba(226, 232, 240, 0.16) 100deg,
-    rgba(200, 169, 106, 0.45) 220deg,
+    rgba(200, 169, 106, 0.2) 100deg,
+    rgba(200, 169, 106, 0.62) 220deg,
     #F5E6C4 320deg,
-    #E2E8F0 352deg,
+    #E3CC9A 352deg,
     transparent 360deg
   );
   -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 calc(100% - 1.5px));
@@ -185,16 +185,16 @@
   position: absolute;
   inset: 7px;
   border-radius: 9999px;
-  border: 1px solid rgba(226, 232, 240, 0.18);
-  box-shadow: inset 0 0 18px rgba(200, 169, 106, 0.12);
+  border: 1px solid rgba(227, 204, 154, 0.28);
+  box-shadow: inset 0 0 18px rgba(200, 169, 106, 0.18);
   animation: bsSpinReverse 5.5s linear infinite;
 }
-/* Elongated 4-point beveled compass diamonds matching logo.png */
+/* Elongated 4-point beveled Champagne Gold compass diamonds matching logo-gold-nsew.png */
 .bs-compass-cardinal {
   position: absolute;
-  background: linear-gradient(135deg, #F8FAFC 0%, #CBD5E1 45%, #C8A96A 100%);
+  background: linear-gradient(135deg, #F5E6C4 0%, #E3CC9A 48%, #9B7B3C 100%);
   clip-path: polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%);
-  filter: drop-shadow(0 0 6px rgba(227, 204, 154, 0.75));
+  filter: drop-shadow(0 0 7px rgba(227, 204, 154, 0.85));
   animation: bsCardinalPulse 1.8s ease-in-out infinite;
 }
 .bs-compass-cardinal.n { width: 7px; height: 13px; top: -6px; left: calc(50% - 3.5px); animation-delay: 0s; }
