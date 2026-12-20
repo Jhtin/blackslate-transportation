@@ -1986,17 +1986,18 @@
     return `BS-${suffix}`;
   }
 
-  document.querySelectorAll('.card-preset-btn').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const t = btn.dataset.cardType;
-      const v = btn.dataset.cardVal;
+  $('cardCodePanel')?.addEventListener('click', (e) => {
+    const presetBtn = e.target.closest('.card-preset-btn');
+    if (presetBtn) {
+      const t = presetBtn.dataset.cardType;
+      const v = presetBtn.dataset.cardVal;
       cardCodeState.isCustom = t === 'custom';
       if (!cardCodeState.isCustom) {
         cardCodeState.type = t;
         cardCodeState.value = Number(v);
       }
       document.querySelectorAll('.card-preset-btn').forEach((b) => {
-        const active = b === btn;
+        const active = b === presetBtn;
         b.className = `card-preset-btn min-h-[40px] px-2.5 py-2 rounded-xl transition ${
           active
             ? 'bg-gold text-obsidian font-bold'
@@ -2004,18 +2005,30 @@
         }`;
       });
       $('cardCodeCustomRow')?.classList.toggle('hidden', !cardCodeState.isCustom);
-    });
-  });
+      if (cardCodeState.isCustom) {
+        $('cardCustomVal')?.focus();
+      }
+      return;
+    }
 
-  document.querySelectorAll('.card-qty-btn').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      cardCodeState.qty = Number(btn.dataset.cardQty) || 1;
+    const qtyBtn = e.target.closest('.card-qty-btn');
+    if (qtyBtn) {
+      cardCodeState.qty = Number(qtyBtn.dataset.cardQty) || 1;
       document.querySelectorAll('.card-qty-btn').forEach((b) => {
-        const active = b === btn;
+        const active = b === qtyBtn;
         b.className = `card-qty-btn py-1.5 rounded-lg text-[11px] transition ${
           active ? 'bg-gold text-obsidian font-bold' : 'text-slate-300 hover:text-white font-medium'
         }`;
       });
+    }
+  });
+
+  ['cardCodeNote', 'cardCustomVal'].forEach((id) => {
+    $(id)?.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        $('generateCardCodeBtn')?.click();
+      }
     });
   });
 
@@ -2037,6 +2050,7 @@
     btn.disabled = true;
     btn.textContent = 'Generating...';
     const created = [];
+    let lastErr = '';
 
     try {
       for (let i = 0; i < qty; i++) {
@@ -2070,6 +2084,7 @@
           });
         }
         if (res.ok) created.push(res.code || code);
+        else lastErr = res.error || 'Could not create promo code';
       }
 
       if (created.length && resultBox) {
@@ -2097,6 +2112,12 @@
         });
         toast(created.length === 1 ? `Generated 1-use card code ${created[0]}` : `Generated ${created.length} one-time card codes`);
         loadVouchers();
+      } else {
+        toast(lastErr || 'Could not generate card code. Please refresh and try again.');
+      }
+    } catch (err) {
+      if (err?.message !== 'Unauthorized') {
+        toast('Network error while generating card code.');
       }
     } finally {
       btn.disabled = false;
@@ -2740,6 +2761,14 @@
       const panel = $(targetId);
       if (!panel) return;
       const willOpen = panel.classList.contains('hidden');
+      // Keep Card Code Generator and Event/Custom Promo Form mutually exclusive
+      if (willOpen && targetId === 'cardCodePanel') {
+        $('addVoucherForm')?.classList.add('hidden');
+        document.querySelectorAll('[data-collapse-toggle="addVoucherForm"]').forEach((b) => b.setAttribute('aria-expanded', 'false'));
+      } else if (willOpen && targetId === 'addVoucherForm') {
+        $('cardCodePanel')?.classList.add('hidden');
+        document.querySelectorAll('[data-collapse-toggle="cardCodePanel"]').forEach((b) => b.setAttribute('aria-expanded', 'false'));
+      }
       panel.classList.toggle('hidden', !willOpen);
       document.querySelectorAll(`[data-collapse-toggle="${targetId}"]`).forEach((b) => {
         b.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
