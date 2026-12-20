@@ -51,6 +51,30 @@ import type {
   Voucher,
 } from './types';
 
+const PUBLIC_EDGE_CACHE_CONTROL = 'public, max-age=15, s-maxage=30, stale-while-revalidate=60';
+
+function getEdgeCache(): Cache | null {
+  try {
+    const c = (globalThis as unknown as { caches?: { default?: Cache } }).caches?.default;
+    return c || null;
+  } catch {
+    return null;
+  }
+}
+
+async function purgePublicEdgeCaches(origin: string): Promise<void> {
+  const cache = getEdgeCache();
+  if (!cache) return;
+  try {
+    await Promise.all([
+      cache.delete(new Request(`${origin}/api/config`, { method: 'GET' })),
+      cache.delete(new Request(`${origin}/api/availability`, { method: 'GET' })),
+    ]);
+  } catch {
+    // Non-fatal in local/test runtimes
+  }
+}
+
 function json(data: unknown, status = 200, extraHeaders?: Record<string, string>): Response {
   return new Response(JSON.stringify(data), {
     status,
@@ -406,6 +430,16 @@ async function handleRequest(
       }
 
       if (pathname === '/api/config' && method === 'GET') {
+        const cache = getEdgeCache();
+        const cacheKey = new Request(`${url.origin}/api/config`, { method: 'GET' });
+        if (cache) {
+          const cached = await cache.match(cacheKey);
+          if (cached) {
+            const hit = new Response(cached.body, cached);
+            hit.headers.set('X-Cache', 'HIT');
+            return hit;
+          }
+        }
         const [settings, pricing, zones, fleet, drivers, blackouts, confirmedBookings] = await Promise.all([
           getSettings(env.DB),
           getPricing(env.DB),
@@ -424,31 +458,49 @@ async function handleRequest(
           effectiveCapacity,
           pricing.operational_buffer_minutes
         );
-        return json({
-          settings: sanitizePublicSettings(settings),
-          pricing,
-          flat_zones: zones,
-          fleet: fleet.map((v) => ({
-            ...v,
-            amenities: safeParseJsonArray(v.amenities_json),
-          })),
-          active_fleet_count: effectiveCapacity,
-          blackouts: blackouts.map((b) => ({
-            id: b.id,
-            start_datetime: b.start_datetime,
-            end_datetime: b.end_datetime,
-            reason: b.reason,
-          })),
-          busy_slots: busySlots,
-          features: {
-            google_maps_enabled: Boolean(env.GOOGLE_MAPS_API_KEY),
-            sms_enabled: settings.sms_enabled === 1,
-            email_enabled: settings.email_enabled === 1,
+        const res = json(
+          {
+            settings: sanitizePublicSettings(settings),
+            pricing,
+            flat_zones: zones,
+            fleet: fleet.map((v) => ({
+              ...v,
+              amenities: safeParseJsonArray(v.amenities_json),
+            })),
+            active_fleet_count: effectiveCapacity,
+            blackouts: blackouts.map((b) => ({
+              id: b.id,
+              start_datetime: b.start_datetime,
+              end_datetime: b.end_datetime,
+              reason: b.reason,
+            })),
+            busy_slots: busySlots,
+            features: {
+              google_maps_enabled: Boolean(env.GOOGLE_MAPS_API_KEY),
+              sms_enabled: settings.sms_enabled === 1,
+              email_enabled: settings.email_enabled === 1,
+            },
           },
-        });
+          200,
+          { 'Cache-Control': PUBLIC_EDGE_CACHE_CONTROL, 'X-Cache': 'MISS' }
+        );
+        if (cache) {
+          ctx.waitUntil(cache.put(cacheKey, res.clone()));
+        }
+        return res;
       }
 
       if (pathname === '/api/availability' && method === 'GET') {
+        const cache = getEdgeCache();
+        const cacheKey = new Request(`${url.origin}/api/availability`, { method: 'GET' });
+        if (cache) {
+          const cached = await cache.match(cacheKey);
+          if (cached) {
+            const hit = new Response(cached.body, cached);
+            hit.headers.set('X-Cache', 'HIT');
+            return hit;
+          }
+        }
         const [pricing, fleet, drivers, blackouts, confirmedBookings] = await Promise.all([
           getPricing(env.DB),
           getFleet(env.DB, true),
@@ -463,11 +515,19 @@ async function handleRequest(
           effectiveCapacity,
           pricing.operational_buffer_minutes
         );
-        return json({
-          ok: true,
-          active_fleet_count: effectiveCapacity,
-          busy_slots: busySlots,
-        });
+        const res = json(
+          {
+            ok: true,
+            active_fleet_count: effectiveCapacity,
+            busy_slots: busySlots,
+          },
+          200,
+          { 'Cache-Control': PUBLIC_EDGE_CACHE_CONTROL, 'X-Cache': 'MISS' }
+        );
+        if (cache) {
+          ctx.waitUntil(cache.put(cacheKey, res.clone()));
+        }
+        return res;
       }
 
       if (pathname === '/api/distance' && method === 'POST') {
@@ -1287,6 +1347,10 @@ async function handleRequest(
         const authenticated = await isAuthenticatedAdmin(request, env);
         if (!authenticated) {
           return json({ ok: false, error: 'Unauthorized. Please sign in.' }, 401);
+        }
+        // Any admin mutation automatically invalidates public edge caches so changes reflect immediately
+        if (method !== 'GET' && method !== 'HEAD') {
+          ctx.waitUntil(purgePublicEdgeCaches(url.origin));
         }
 
         if (pathname === '/api/admin/overview' && method === 'GET') {

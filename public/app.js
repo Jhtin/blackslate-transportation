@@ -755,7 +755,7 @@
     // Dismiss signature CSS Compass preloader smoothly once DOM & initial paint settle
     const preloader = $('bsPreloader');
     if (preloader) {
-      setTimeout(() => preloader.classList.add('is-done'), 480);
+      setTimeout(() => preloader.classList.add('is-done'), 240);
     }
 
     // Scroll-reactive frosted obsidian navbar + gold progress hairline + subtle hero depth parallax

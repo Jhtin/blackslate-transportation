@@ -572,7 +572,11 @@ test('SEC-8: Responses include security headers and /api/config never leaks priv
   assert.equal(apiRes.headers.get('Referrer-Policy'), 'strict-origin-when-cross-origin');
   assert.match(apiRes.headers.get('Strict-Transport-Security') || '', /max-age=31536000/);
   assert.match(apiRes.headers.get('Content-Security-Policy') || '', /frame-ancestors 'none'/);
-  assert.equal(apiRes.headers.get('Cache-Control'), 'no-store');
+  assert.match(apiRes.headers.get('Cache-Control') || '', /public, max-age=15/);
+
+  // Private/auth endpoints must remain strictly no-store
+  const privRes = await worker.fetch(new Request('https://blackslate.test/api/admin/me'), env, mockCtx);
+  assert.equal(privRes.headers.get('Cache-Control'), 'no-store');
 
   const configText = await apiRes.text();
   assert.doesNotMatch(configText, /private-dispatch-secret@icloud\.com/);
