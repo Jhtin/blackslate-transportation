@@ -360,6 +360,135 @@
     </div>
   </section>
 
+    <!-- ===================================================================== -->
+  <!-- SCROLL-SCRUBBED LUXURY SUV RUNWAY STAGE (GPU-Only GSAP Showcase)      -->
+  <!-- ===================================================================== -->
+  <section id="suvDriveStage" aria-label="Nashville Executive Route Showcase" class="relative z-20 bg-obsidian border-y border-white/[0.06] overflow-hidden py-7 sm:py-12 lg:py-14" style="contain: layout paint;">
+    <!-- Subtle ambient gold horizon glow (static, zero repaint cost) -->
+    <div class="pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2 h-24 bg-[radial-gradient(ellipse_at_center,rgba(200,169,106,0.11)_0%,transparent_70%)]"></div>
+
+    <div class="relative max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-3 sm:space-y-4">
+      <div class="flex items-center justify-between gap-3">
+        <p class="text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.26em] text-gold-light/90 inline-flex items-center gap-2">
+          <span class="w-1.5 h-1.5 rounded-full bg-gold"></span>
+          <span>Nashville · Curbside to Destination</span>
+        </p>
+        <span id="suvLiveMileBadge" class="text-[10px] sm:text-[11px] font-mono uppercase tracking-[0.16em] text-slate-400 tabular-nums">BNA · 0%</span>
+      </div>
+
+      <!-- Rolling 2025 Suburban Track -->
+      <div id="suvRunwayTrack" class="relative h-[86px] sm:h-[118px] w-full overflow-hidden select-none">
+        <!-- Subtle Scrolling Highway Dashes (GPU translateX) -->
+        <div class="pointer-events-none absolute inset-x-0 bottom-[26px] sm:bottom-[30px] h-px overflow-hidden opacity-35">
+          <div id="suvRoadDashes" class="w-[160%] h-full will-change-transform" style="background-image: repeating-linear-gradient(90deg, rgba(227,204,154,0.65) 0 18px, transparent 18px 42px);"></div>
+        </div>
+
+        <!-- Road Horizon Base + Scrubbed Brushed Gold Route Trace -->
+        <div class="absolute inset-x-0 bottom-[18px] sm:bottom-[22px] h-[2px] bg-white/[0.1] rounded-full"></div>
+        <div id="suvRoadProgress" class="absolute inset-x-0 bottom-[18px] sm:bottom-[22px] h-[2px] origin-left scale-x-0 bg-gradient-to-r from-gold-dark via-gold to-gold-light rounded-full shadow-[0_0_12px_rgba(200,169,106,0.65)] will-change-transform"></div>
+
+        <!-- Rolling 2025 Black Chevrolet Suburban Vector Rig (Wheels spin in exact scroll lockstep) -->
+        <div id="suvVehicleRig" class="absolute bottom-[18px] sm:bottom-[22px] left-0 w-[168px] sm:w-[238px] lg:w-[268px] will-change-transform pointer-events-none">
+          <svg viewBox="0 0 330 96" class="w-full h-auto overflow-visible" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <defs>
+              <linearGradient id="suvBodyGrad" x1="16" y1="16" x2="250" y2="78" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#1E2433"/>
+                <stop offset="48%" stop-color="#0E121B"/>
+                <stop offset="100%" stop-color="#1A202E"/>
+              </linearGradient>
+              <linearGradient id="suvGlassGrad" x1="56" y1="22" x2="188" y2="44" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#293244" stop-opacity="0.92"/>
+                <stop offset="55%" stop-color="#121722" stop-opacity="0.96"/>
+                <stop offset="100%" stop-color="#354056" stop-opacity="0.88"/>
+              </linearGradient>
+              <linearGradient id="suvHeadBeam" x1="248" y1="54" x2="328" y2="62" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#E3CC9A" stop-opacity="0.46"/>
+                <stop offset="55%" stop-color="#C8A96A" stop-opacity="0.14"/>
+                <stop offset="100%" stop-color="#C8A96A" stop-opacity="0"/>
+              </linearGradient>
+              <linearGradient id="suvTailGlow" x1="14" y1="50" x2="0" y2="54" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#FB7185" stop-opacity="0.55"/>
+                <stop offset="100%" stop-color="#FB7185" stop-opacity="0"/>
+              </linearGradient>
+              <linearGradient id="suvGroundShadow" x1="20" y1="90" x2="246" y2="90" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#000000" stop-opacity="0"/>
+                <stop offset="20%" stop-color="#000000" stop-opacity="0.65"/>
+                <stop offset="80%" stop-color="#000000" stop-opacity="0.65"/>
+                <stop offset="100%" stop-color="#000000" stop-opacity="0"/>
+              </linearGradient>
+            </defs>
+
+            <!-- Soft Ground Contact Shadow -->
+            <ellipse cx="133" cy="89" rx="112" ry="4.5" fill="url(#suvGroundShadow)"/>
+
+            <!-- Warm Gold Headlight Beam + Subtle Tail Light Trail -->
+            <polygon id="suvHeadlightBeam" points="248,49 328,36 328,84 248,60" fill="url(#suvHeadBeam)"/>
+            <polygon points="15,44 0,41 0,58 15,54" fill="url(#suvTailGlow)"/>
+
+            <!-- Full-Size 2025 Suburban Body Shell -->
+            <g id="suvBodyShell">
+              <path d="M18 68 L14 64 L15 44 C15 39 18 35 23 33 L38 22 C44 18 52 16 62 16 L154 16 C166 16 175 19 183 26 L199 38 L236 42 C244 43 249 48 250 56 L251 67 C251 71 248 74 243 74 L226 74 C225 60 215 51 204 51 C192 51 182 60 181 74 L80 74 C79 60 69 51 58 51 C46 51 36 60 35 74 L23 74 C19 74 18 71 18 68 Z" fill="url(#suvBodyGrad)" stroke="#C8A96A" stroke-opacity="0.55" stroke-width="1.35" stroke-linejoin="round"/>
+
+              <!-- Executive Deep-Tinted Panoramic Windows -->
+              <path d="M36 37 L46 24 C49 21 54 20 60 20 L84 20 L84 39 L36 39 Z" fill="url(#suvGlassGrad)" stroke="#E3CC9A" stroke-opacity="0.28" stroke-width="0.9"/>
+              <path d="M90 20 L132 20 L132 39 L90 39 Z" fill="url(#suvGlassGrad)" stroke="#E3CC9A" stroke-opacity="0.28" stroke-width="0.9"/>
+              <path d="M138 20 L154 20 C162 20 169 22 175 27 L189 39 L138 39 Z" fill="url(#suvGlassGrad)" stroke="#E3CC9A" stroke-opacity="0.28" stroke-width="0.9"/>
+
+              <!-- Champagne Gold Shoulder Beltline & Rocker Trim -->
+              <path d="M24 44 L238 46" stroke="#E3CC9A" stroke-opacity="0.45" stroke-width="1.1" stroke-linecap="round"/>
+              <path d="M84 68 L178 68" stroke="#C8A96A" stroke-opacity="0.65" stroke-width="1.4" stroke-linecap="round"/>
+
+              <!-- Door Handles & Side Mirror -->
+              <line x1="108" y1="47" x2="117" y2="47" stroke="#E3CC9A" stroke-opacity="0.7" stroke-width="1.5" stroke-linecap="round"/>
+              <line x1="154" y1="47" x2="163" y2="47" stroke="#E3CC9A" stroke-opacity="0.7" stroke-width="1.5" stroke-linecap="round"/>
+              <rect x="174" y="34" width="11" height="6" rx="2.5" fill="#171C27" stroke="#C8A96A" stroke-opacity="0.6" stroke-width="1"/>
+
+              <!-- Signature LED Headlight & Tail-Light -->
+              <path d="M238 48 L249 50 L248 55 L236 53 Z" fill="#FFF7DE"/>
+              <rect x="15" y="42" width="5" height="11" rx="1.5" fill="#FB7185"/>
+            </g>
+
+            <!-- Rear Executive Alloy Wheel (Exact Center: 58, 72) -->
+            <g id="suvWheelRear">
+              <circle cx="58" cy="72" r="16.5" fill="#090B10" stroke="#334155" stroke-width="2"/>
+              <circle cx="58" cy="72" r="11" fill="#141923" stroke="#C8A96A" stroke-width="1.4"/>
+              <line x1="58" y1="61.5" x2="58" y2="82.5" stroke="#E3CC9A" stroke-opacity="0.85" stroke-width="1.4"/>
+              <line x1="48.9" y1="66.8" x2="67.1" y2="77.2" stroke="#E3CC9A" stroke-opacity="0.85" stroke-width="1.4"/>
+              <line x1="67.1" y1="66.8" x2="48.9" y2="77.2" stroke="#E3CC9A" stroke-opacity="0.85" stroke-width="1.4"/>
+              <circle cx="58" cy="72" r="3.4" fill="#C8A96A"/>
+            </g>
+
+            <!-- Front Executive Alloy Wheel (Exact Center: 204, 72) -->
+            <g id="suvWheelFront">
+              <circle cx="204" cy="72" r="16.5" fill="#090B10" stroke="#334155" stroke-width="2"/>
+              <circle cx="204" cy="72" r="11" fill="#141923" stroke="#C8A96A" stroke-width="1.4"/>
+              <line x1="204" y1="61.5" x2="204" y2="82.5" stroke="#E3CC9A" stroke-opacity="0.85" stroke-width="1.4"/>
+              <line x1="194.9" y1="66.8" x2="213.1" y2="77.2" stroke="#E3CC9A" stroke-opacity="0.85" stroke-width="1.4"/>
+              <line x1="213.1" y1="66.8" x2="194.9" y2="77.2" stroke="#E3CC9A" stroke-opacity="0.85" stroke-width="1.4"/>
+              <circle cx="204" cy="72" r="3.4" fill="#C8A96A"/>
+            </g>
+          </svg>
+        </div>
+
+        <!-- 3 Nashville Route Milestones (Illuminate as Suburban rolls past) -->
+        <div class="absolute inset-x-0 bottom-0 flex items-center justify-between text-[10px] sm:text-[11px]">
+          <div data-suv-milestone="0" class="suv-milestone inline-flex items-center gap-1.5 text-gold-light font-semibold transition-colors duration-300">
+            <span class="suv-ms-dot w-2 h-2 rounded-full bg-gold shadow-[0_0_10px_rgba(200,169,106,0.85)]"></span>
+            <span>BNA Terminal</span>
+          </div>
+          <div data-suv-milestone="1" class="suv-milestone inline-flex items-center gap-1.5 text-slate-500 font-medium transition-colors duration-300">
+            <span class="suv-ms-dot w-2 h-2 rounded-full bg-white/25 transition-colors duration-300"></span>
+            <span>Downtown Nashville</span>
+          </div>
+          <div data-suv-milestone="2" class="suv-milestone inline-flex items-center gap-1.5 text-slate-500 font-medium transition-colors duration-300">
+            <span class="suv-ms-dot w-2 h-2 rounded-full bg-white/25 transition-colors duration-300"></span>
+            <span>Your Destination</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <!-- ===================================================================== -->
   <!-- SECTION 1: FLAGSHIP FLEET (Prioritized: What Vehicle Picks You Up)    -->
   <!-- ===================================================================== -->
@@ -916,26 +1045,29 @@
         </h2>
       </div>
 
-      <!-- Compact Hairline List on Mobile, 3-Col Luxury Cards on Desktop -->
-      <div class="divide-y divide-white/[0.07] border-y border-white/[0.07] md:divide-y-0 md:border-y-0 md:grid md:grid-cols-3 md:gap-8">
-        <div class="reveal py-3.5 md:p-6 md:rounded-2xl md:bg-obsidian/50 md:border md:border-white/[0.07] md:hover:border-gold/35 flex items-center gap-4 md:block md:space-y-3 transition">
-          <span class="font-serif text-xl md:text-2xl font-semibold text-gold/80 shrink-0">01</span>
+      <!-- Compact Hairline List on Mobile, 3-Col Luxury Cards + Scrubbed Gold Route Track on Desktop -->
+      <div id="journeyStepsWrap" class="relative divide-y divide-white/[0.07] border-y border-white/[0.07] md:divide-y-0 md:border-y-0 md:grid md:grid-cols-3 md:gap-8">
+        <div class="hidden md:block pointer-events-none absolute top-[34px] left-[16%] right-[16%] h-[2px] bg-white/[0.08] rounded-full">
+          <div id="journeyLineFill" class="h-full w-full origin-left scale-x-0 bg-gradient-to-r from-gold-dark via-gold to-gold-light rounded-full shadow-[0_0_12px_rgba(200,169,106,0.55)] will-change-transform"></div>
+        </div>
+        <div class="reveal journey-step-card relative z-10 py-3.5 md:p-6 md:rounded-2xl md:bg-obsidian/80 md:border md:border-white/[0.08] md:hover:border-gold/40 flex items-center gap-4 md:block md:space-y-3 transition">
+          <span class="journey-step-num font-serif text-xl md:text-2xl font-semibold text-gold/80 shrink-0 inline-flex items-center justify-center md:w-10 md:h-10 md:rounded-full md:bg-obsidian md:border md:border-gold/35">01</span>
           <div class="min-w-0">
             <h3 class="text-sm font-semibold text-white">Select Route &amp; Fare</h3>
             <p class="text-xs text-slate-400 leading-relaxed mt-0.5">Upfront BNA flat zones, point-to-point, or hourly rates.</p>
           </div>
         </div>
 
-        <div class="reveal py-3.5 md:p-6 md:rounded-2xl md:bg-obsidian/50 md:border md:border-white/[0.07] md:hover:border-gold/35 flex items-center gap-4 md:block md:space-y-3 transition">
-          <span class="font-serif text-xl md:text-2xl font-semibold text-gold/80 shrink-0">02</span>
+        <div class="reveal journey-step-card relative z-10 py-3.5 md:p-6 md:rounded-2xl md:bg-obsidian/80 md:border md:border-white/[0.08] md:hover:border-gold/40 flex items-center gap-4 md:block md:space-y-3 transition">
+          <span class="journey-step-num font-serif text-xl md:text-2xl font-semibold text-gold/80 shrink-0 inline-flex items-center justify-center md:w-10 md:h-10 md:rounded-full md:bg-obsidian md:border md:border-gold/35">02</span>
           <div class="min-w-0">
             <h3 class="text-sm font-semibold text-white">Instant Dispatch</h3>
             <p class="text-xs text-slate-400 leading-relaxed mt-0.5">Immediate SMS, email confirmation, and .ics calendar sync.</p>
           </div>
         </div>
 
-        <div class="reveal py-3.5 md:p-6 md:rounded-2xl md:bg-obsidian/50 md:border md:border-white/[0.07] md:hover:border-gold/35 flex items-center gap-4 md:block md:space-y-3 transition">
-          <span class="font-serif text-xl md:text-2xl font-semibold text-gold/80 shrink-0">03</span>
+        <div class="reveal journey-step-card relative z-10 py-3.5 md:p-6 md:rounded-2xl md:bg-obsidian/80 md:border md:border-white/[0.08] md:hover:border-gold/40 flex items-center gap-4 md:block md:space-y-3 transition">
+          <span class="journey-step-num font-serif text-xl md:text-2xl font-semibold text-gold/80 shrink-0 inline-flex items-center justify-center md:w-10 md:h-10 md:rounded-full md:bg-obsidian md:border md:border-gold/35">03</span>
           <div class="min-w-0">
             <h3 class="text-sm font-semibold text-white">Ride &amp; Pay In-Person</h3>
             <p class="text-xs text-slate-400 leading-relaxed mt-0.5">Private pickup on time—settle at arrival with zero deposit.</p>
@@ -1064,7 +1196,7 @@
   <!-- ===================================================================== -->
   <section id="about" class="bg-obsidian py-10 sm:py-20 lg:py-24 border-t border-white/[0.06]">
     <div class="reveal max-w-3xl mx-auto px-4 sm:px-6 text-center space-y-3.5 sm:space-y-5">
-      <img src="/assets/logo-gold-nsew.png" alt="BlackSlate Crest" loading="lazy" decoding="async" class="bs-crest-glow w-10 h-10 sm:w-12 sm:h-12 mx-auto object-contain" />
+      <img id="aboutCompassCrest" src="/assets/logo-gold-nsew.png" alt="BlackSlate Crest" loading="lazy" decoding="async" class="bs-crest-glow w-10 h-10 sm:w-12 sm:h-12 mx-auto object-contain will-change-transform" />
       <p class="text-[11px] font-semibold uppercase tracking-[0.26em] text-gold">About BlackSlate Transportation</p>
       <h2 class="font-serif text-2xl sm:text-4xl font-semibold tracking-tight text-white">
         Personal, Discreet, <span class="italic text-gold-light">Nashville-Born</span>
@@ -1390,7 +1522,7 @@
     </div>
   </div>
 
-  <script src="/bs-ui.js?v=20261221w"></script>
-  <script src="/app.js?v=20261221w"></script>
+  <script src="/bs-ui.js?v=20261221x"></script>
+  <script src="/app.js?v=20261221x"></script>
 </body>
 </html>
