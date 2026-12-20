@@ -120,14 +120,53 @@
             ? 'bg-red-500/15 border-red-400/40 text-red-300'
             : 'bg-amber-500/15 border-amber-400/40 text-amber-300';
 
+        const pickupMs = new Date(b.pickup_datetime).getTime();
+        const diffMin = Math.round((pickupMs - Date.now()) / 60000);
+        const countdownPill =
+          b.status === 'cancelled' || b.status === 'completed'
+            ? ''
+            : diffMin <= 0
+            ? '<span class="px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-400/35 text-emerald-300 text-[10px] font-semibold">Pickup Window Active</span>'
+            : diffMin < 60
+            ? `<span class="px-2.5 py-0.5 rounded-full bg-gold/15 border border-gold/35 text-gold-light text-[10px] font-semibold tabular-nums">In ${diffMin}m</span>`
+            : diffMin < 24 * 60
+            ? `<span class="px-2.5 py-0.5 rounded-full bg-gold/15 border border-gold/35 text-gold-light text-[10px] font-semibold tabular-nums">In ${Math.floor(diffMin / 60)}h ${diffMin % 60}m</span>`
+            : `<span class="px-2.5 py-0.5 rounded-full bg-gold/15 border border-gold/35 text-gold-light text-[10px] font-semibold tabular-nums">In ${Math.round(diffMin / (24 * 60))}d</span>`;
+
+        const stage = b.status === 'completed' ? 3 : b.status === 'confirmed' ? 2 : 1;
+        const progressHtml =
+          b.status === 'cancelled'
+            ? `<div class="p-3 rounded-xl bg-red-500/10 border border-red-400/25 text-xs text-red-200">This reservation has been cancelled. Need to rebook? Call or text (615) 440-6254.</div>`
+            : `<div class="grid grid-cols-3 gap-2 pt-1 text-[10px]">
+                ${[
+                  { n: 1, label: 'Requested' },
+                  { n: 2, label: 'Confirmed' },
+                  { n: 3, label: 'Completed' },
+                ]
+                  .map((s) => {
+                    const done = stage >= s.n;
+                    return `<div class="space-y-1.5">
+                      <div class="h-1.5 rounded-full ${done ? 'bg-gradient-to-r from-gold-light to-gold' : 'bg-white/10'}"></div>
+                      <p class="uppercase tracking-wider font-semibold ${done ? 'text-gold-light' : 'text-slate-500'}">${s.n}. ${s.label}</p>
+                    </div>`;
+                  })
+                  .join('')}
+              </div>`;
+
+        const smsHref = `sms:+16154406254?&body=${encodeURIComponent(`Hi Kyle, checking in on my BlackSlate reservation ${b.reference_code}.`)}`;
+
         $('resultCard').innerHTML = `
           <div class="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-4">
             <div>
               <p class="text-[11px] uppercase tracking-wider text-slate-400">Reservation Reference</p>
-              <p class="font-mono text-xl font-bold text-gold-light">${esc(b.reference_code)}</p>
+              <div class="flex flex-wrap items-center gap-2 mt-0.5">
+                <p class="font-mono text-xl font-bold text-gold-light">${esc(b.reference_code)}</p>
+                ${countdownPill}
+              </div>
             </div>
             <span class="px-3.5 py-1 rounded-full border text-xs font-semibold uppercase tracking-wider ${statusStyle}">${esc(b.status)}</span>
           </div>
+          ${progressHtml}
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs text-slate-300">
             <div class="p-3.5 rounded-xl bg-obsidian border border-white/10">
               <p class="text-slate-500 uppercase text-[10px]">Pickup Time</p>
@@ -145,10 +184,11 @@
             </div>
           </div>
           <div class="flex flex-wrap gap-2.5 pt-1">
-            <a href="${esc(b.ics_url)}" class="px-5 py-2.5 rounded-xl bg-obsidian border border-gold/40 text-gold-light text-xs font-semibold hover:bg-gold/10 transition">Download Calendar (.ics)</a>
-            <a href="${esc(b.receipt_url)}" target="_blank" class="px-5 py-2.5 rounded-xl bg-gold text-obsidian text-xs font-semibold hover:bg-gold-light transition">Print / Save PDF Receipt</a>
-            <button type="button" id="trackShareBtn" class="px-5 py-2.5 rounded-xl bg-obsidian border border-white/15 text-white text-xs font-medium hover:border-gold/50 transition">Share Itinerary</button>
-            <a href="/api/contact.vcf" class="px-5 py-2.5 rounded-xl bg-obsidian border border-white/15 text-gold-light text-xs font-medium hover:border-gold/50 transition">Save Chauffeur (.vcf)</a>
+            <a href="${esc(b.ics_url)}" class="px-4 py-2.5 rounded-xl bg-obsidian border border-gold/40 text-gold-light text-xs font-semibold hover:bg-gold/10 transition">Download Calendar (.ics)</a>
+            <a href="${esc(b.receipt_url)}" target="_blank" class="px-4 py-2.5 rounded-xl bg-gold text-obsidian text-xs font-semibold hover:bg-gold-light transition">Print / Save PDF Receipt</a>
+            <a href="${esc(smsHref)}" class="px-4 py-2.5 rounded-xl bg-emerald-500/15 border border-emerald-400/35 text-emerald-300 text-xs font-semibold hover:bg-emerald-500/25 transition">Text Chauffeur</a>
+            <a href="tel:6154406254" class="px-4 py-2.5 rounded-xl bg-obsidian border border-white/15 text-white text-xs font-medium hover:border-gold/50 transition">Call (615) 440-6254</a>
+            <button type="button" id="trackShareBtn" class="px-4 py-2.5 rounded-xl bg-obsidian border border-white/15 text-white text-xs font-medium hover:border-gold/50 transition">Share Itinerary</button>
           </div>`;
         $('resultCard').classList.remove('hidden');
         $('trackShareBtn').onclick = async () => {

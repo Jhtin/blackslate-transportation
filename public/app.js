@@ -1576,13 +1576,13 @@
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cEmail)) {
       errEl.textContent = 'Please enter a valid email address so we can send your .ics calendar invite.';
       errEl.classList.remove('hidden');
-      $('customerEmail').focus();
+      focusInvalidField($('customerEmail'));
       return;
     }
     if (cPhone.replace(/\D/g, '').length < 10) {
       errEl.textContent = 'Please enter a valid 10-digit mobile number for SMS dispatch alerts.';
       errEl.classList.remove('hidden');
-      $('customerPhone').focus();
+      focusInvalidField($('customerPhone'));
       return;
     }
 
@@ -1713,6 +1713,7 @@
           <p class="font-medium text-emerald-400 mt-0.5">Email/.ics: ${escapeHtml(b.dispatch.emailStatus)} · SMS: ${escapeHtml(b.dispatch.smsStatus)}</p>
         </div>`;
 
+      saveRiderProfile(cName, cEmail, cPhone);
       $('bookingForm').classList.add('hidden');
       $('bookingConfirmation').classList.remove('hidden');
       $('bookingConfirmation').scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -2577,6 +2578,46 @@
     syncLiveItineraryPreview();
     autoSyncP2PDistanceOnTabSwitch();
   });
+
+  function focusInvalidField(el) {
+    if (!el) return;
+    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    el.classList.add('ring-2', 'ring-rose-400/75', 'border-rose-400/70');
+    setTimeout(() => {
+      el.classList.remove('ring-2', 'ring-rose-400/75', 'border-rose-400/70');
+    }, 2400);
+    try { el.focus({ preventScroll: true }); } catch { el.focus(); }
+  }
+
+  function loadSavedRiderProfile() {
+    try {
+      const raw = localStorage.getItem('bs_rider_profile_v1');
+      if (!raw) return;
+      const p = JSON.parse(raw);
+      if (!p || (!p.name && !p.email && !p.phone)) return;
+      if ($('customerName') && !$('customerName').value && p.name) $('customerName').value = p.name;
+      if ($('customerEmail') && !$('customerEmail').value && p.email) $('customerEmail').value = p.email;
+      if ($('customerPhone') && !$('customerPhone').value && p.phone) $('customerPhone').value = p.phone;
+      $('savedRiderBanner')?.classList.remove('hidden');
+    } catch {}
+  }
+
+  function saveRiderProfile(name, email, phone) {
+    try {
+      localStorage.setItem('bs_rider_profile_v1', JSON.stringify({ name, email, phone }));
+    } catch {}
+  }
+
+  $('clearSavedRiderBtn')?.addEventListener('click', () => {
+    try { localStorage.removeItem('bs_rider_profile_v1'); } catch {}
+    if ($('customerName')) $('customerName').value = '';
+    if ($('customerEmail')) $('customerEmail').value = '';
+    if ($('customerPhone')) $('customerPhone').value = '';
+    $('savedRiderBanner')?.classList.add('hidden');
+    $('customerName')?.focus();
+  });
+
+  loadSavedRiderProfile();
 
   $('toggleBioBtn')?.addEventListener('click', () => {
     const bio = $('executiveBioText');

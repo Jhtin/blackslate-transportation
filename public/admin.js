@@ -39,6 +39,45 @@
   let vouchersPage = 1;
   let vouchersPageSize = 10;
 
+  function buildConfirmedSmsHref(b) {
+    const dt = fmtDate(b.pickup_datetime);
+    const trackUrl = `${window.location.origin}/track`;
+    return buildQuickSmsHref(
+      b.customer_phone,
+      `Hello ${b.customer_name}, your BlackSlate Transportation reservation (${b.reference_code}) is CONFIRMED for ${dt}. Pickup: ${b.pickup_address}${b.dropoff_address ? ' -> ' + b.dropoff_address : ''}. Vehicle: ${b.vehicle_name}. Est. Total: ${money(b.estimated_total)} (Pay In-Person). Track & receipt: ${trackUrl}`
+    );
+  }
+
+  function cloneBookingToManualModal(b) {
+    if (!b) return;
+    $('manualBookingForm')?.reset();
+    if ($('mbName')) $('mbName').value = b.customer_name || '';
+    if ($('mbPhone')) $('mbPhone').value = b.customer_phone || '';
+    if ($('mbEmail')) $('mbEmail').value = b.customer_email || '';
+    if ($('mbPickup')) $('mbPickup').value = b.pickup_address || '';
+    if ($('mbDropoff')) $('mbDropoff').value = b.dropoff_address || '';
+    if ($('mbService')) $('mbService').value = b.service_type || 'airport_transfer';
+    if ($('mbTotal')) $('mbTotal').value = String(Math.round(Number(b.estimated_total || 60)));
+    if ($('mbFlight')) $('mbFlight').value = b.flight_number || '';
+    if ($('mbNotes')) $('mbNotes').value = b.admin_notes || `Repeat booking (from ${b.reference_code})`;
+    // Default cloned pickup time to tomorrow at same hour/minute so Kyle just confirms date/time
+    const orig = new Date(b.pickup_datetime);
+    const next = new Date();
+    next.setDate(next.getDate() + 1);
+    if (!Number.isNaN(orig.getTime())) {
+      next.setHours(orig.getHours(), orig.getMinutes(), 0, 0);
+    } else {
+      next.setHours(9, 0, 0, 0);
+    }
+    const pad = (n) => String(n).padStart(2, '0');
+    const localIso = `${next.getFullYear()}-${pad(next.getMonth() + 1)}-${pad(next.getDate())}T${pad(next.getHours())}:${pad(next.getMinutes())}`;
+    if ($('mbDatetime')) $('mbDatetime').value = localIso;
+    $('mbErrorAlert')?.classList.add('hidden');
+    window.BlackSlateUI?.syncSelects();
+    $('manualBookingModal')?.classList.remove('hidden');
+    toast(`Pre-filled repeat ride for ${b.customer_name}`);
+  }
+
   function buildQuickSmsHref(phone, message) {
     const digits = String(phone || '').replace(/\D/g, '');
     const normalized = digits.length === 10 ? `+1${digits}` : digits ? `+${digits}` : '';
@@ -619,6 +658,7 @@
       container.innerHTML = paged.slice
         .map((b) => {
           const statusColor = statusBadgeCls(b.status);
+          const confirmedHref = buildConfirmedSmsHref(b);
           const enRouteHref = buildQuickSmsHref(
             b.customer_phone,
             `Hello ${b.customer_name}, this is Kyle with BlackSlate Transportation. I am en route in the 2025 Black Chevrolet Suburban for your pickup (${b.reference_code}).`
@@ -726,6 +766,14 @@
                   <svg class="w-3.5 h-3.5 text-gold-light" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><line x1="21" x2="14" y1="4" y2="4"/><line x1="10" x2="3" y1="4" y2="4"/><line x1="21" x2="12" y1="12" y2="12"/><line x1="8" x2="3" y1="12" y2="12"/><line x1="21" x2="16" y1="20" y2="20"/><line x1="12" x2="3" y1="20" y2="20"/></svg>
                   <span>Dispatch &amp; Reassign</span>
                 </button>
+                <button type="button" data-clone-id="${b.id}" class="clone-booking-btn w-full px-3 py-2.5 rounded-xl hover:bg-white/5 text-left text-slate-200 flex items-center gap-2.5 transition">
+                  ${ui.icon('repeat', 'w-3.5 h-3.5 text-gold-light shrink-0')}
+                  <span>Repeat / Clone Ride</span>
+                </button>
+                <a href="${esc(confirmedHref)}" class="w-full px-3 py-2.5 rounded-xl hover:bg-white/5 text-slate-200 flex items-center gap-2.5 transition">
+                  ${ui.icon('check', 'w-3.5 h-3.5 text-emerald-400 shrink-0')}
+                  <span>Text: Confirmed</span>
+                </a>
                 <a href="${esc(enRouteHref)}" class="w-full px-3 py-2.5 rounded-xl hover:bg-white/5 text-slate-200 flex items-center gap-2.5 transition">
                   <svg class="w-3.5 h-3.5 text-gold-light" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg>
                   <span>Text: En Route</span>
@@ -803,6 +851,14 @@
         document.querySelectorAll('.bk-action-menu').forEach((m) => m.classList.add('hidden'));
         const bk = bookingsCache.find((x) => Number(x.id) === Number(btn.dataset.dispatchId));
         if (bk) openDispatchModal(bk);
+      });
+    });
+
+    container.querySelectorAll('.clone-booking-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.bk-action-menu').forEach((m) => m.classList.add('hidden'));
+        const bk = bookingsCache.find((x) => Number(x.id) === Number(btn.dataset.cloneId));
+        if (bk) cloneBookingToManualModal(bk);
       });
     });
 
