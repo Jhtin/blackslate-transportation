@@ -233,38 +233,68 @@
       mobileBadgeEl.classList.toggle('hidden', pending === 0);
     }
 
-    // Render Next Upcoming Ride Chauffeur Card
+    // Render Next Upcoming Ride Chauffeur Command Card (Right-Handed Thumb-Optimized + Live Map)
     const nextCard = $('nextRideCard');
     const nr = data.next_upcoming;
     if (nextCard) {
       if (nr) {
-        const dtStr = new Date(nr.pickup_datetime).toLocaleString([], {
+        const ui = window.BlackSlateUI;
+        const pickupDate = new Date(nr.pickup_datetime);
+        const dtStr = pickupDate.toLocaleString([], {
           weekday: 'short',
           month: 'short',
           day: 'numeric',
           hour: 'numeric',
           minute: '2-digit',
         });
+        const diffMin = Math.round((pickupDate.getTime() - Date.now()) / 60000);
+        const countdownLabel =
+          diffMin <= 0
+            ? 'In Progress'
+            : diffMin < 60
+            ? `In ${diffMin}m`
+            : diffMin < 24 * 60
+            ? `In ${Math.floor(diffMin / 60)}h ${diffMin % 60}m`
+            : `In ${Math.round(diffMin / (24 * 60))}d`;
+
         nextCard.innerHTML = `
-          <div class="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <p class="text-[10px] font-semibold uppercase tracking-[0.22em] text-gold">Next Upcoming Pickup</p>
-              <h2 class="font-serif text-2xl font-semibold text-white mt-0.5">${esc(dtStr)} · ${esc(nr.customer_name)}</h2>
-              <p class="text-xs text-slate-300 mt-1">${esc(nr.pickup_address)}${nr.dropoff_address ? ' → ' + esc(nr.dropoff_address) : ''} · <span class="font-mono text-gold-light">${esc(nr.reference_code)}</span> (${money(nr.estimated_total)})</p>
+          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div class="space-y-1.5 min-w-0">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="text-[10px] font-semibold uppercase tracking-[0.22em] text-gold">Next Upcoming Pickup</span>
+                <span class="px-2 py-0.5 rounded-full bg-gold/15 border border-gold/35 text-gold-light text-[10px] font-semibold tabular-nums">${esc(countdownLabel)}</span>
+                <span class="px-2 py-0.5 rounded-full border text-[10px] uppercase tracking-wider font-semibold ${statusBadgeCls(nr.status)}">${esc(nr.status)}</span>
+              </div>
+              <h2 class="font-serif text-xl sm:text-2xl font-semibold text-white">${esc(dtStr)} · ${esc(nr.customer_name)}</h2>
+              <p class="text-xs text-slate-300 truncate">${esc(nr.pickup_address)}${nr.dropoff_address ? ' → ' + esc(nr.dropoff_address) : ''} · <span class="font-mono text-gold-light">${esc(nr.reference_code)}</span> (${money(nr.estimated_total)})</p>
             </div>
-            <div class="flex flex-wrap items-center gap-2 text-xs">
-              <a href="tel:${esc(nr.customer_phone.replace(/\D/g, ''))}" class="px-3.5 py-2 rounded-xl bg-obsidian border border-white/15 hover:border-gold/50 text-white font-semibold">Call</a>
-              ${
-                nr.pickup_lat != null && nr.pickup_lng != null
-                  ? `<a href="https://maps.google.com/?q=${nr.pickup_lat},${nr.pickup_lng}" target="_blank" class="px-3.5 py-2 rounded-xl bg-obsidian border border-gold/40 text-gold-light font-semibold">Open GPS</a>`
-                  : ''
-              }
-              <a href="${esc(buildQuickSmsHref(nr.customer_phone, `Hello ${nr.customer_name}, this is Kyle with BlackSlate Transportation. I am en route in the 2025 Black Chevrolet Suburban for your pickup (${nr.reference_code}).`))}" class="px-3.5 py-2 rounded-xl bg-obsidian border border-gold/40 text-gold-light font-semibold">Text: En Route</a>
-              <a href="${esc(buildQuickSmsHref(nr.customer_phone, `Hello ${nr.customer_name}, this is Kyle with BlackSlate Transportation. I have arrived at your pickup location in the 2025 Black Chevrolet Suburban (${nr.reference_code}).`))}" class="px-3.5 py-2 rounded-xl bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 font-semibold">Text: Arrived</a>
-              <button type="button" id="completeNextRideBtn" data-id="${nr.id}" class="px-3.5 py-2 rounded-xl bg-blue-500/20 border border-blue-400/40 text-blue-300 font-semibold">Complete</button>
+            <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 text-xs shrink-0">
+              <button type="button" id="openNextRideBriefBtn" class="col-span-2 sm:col-span-1 min-h-[42px] sm:min-h-[38px] px-4 py-2 rounded-xl bg-gold hover:bg-gold-light text-obsidian font-semibold inline-flex items-center justify-center gap-1.5 transition shadow-md shadow-gold/15">
+                ${ui.icon('map', 'w-3.5 h-3.5 shrink-0')}
+                <span>Live Map &amp; Brief</span>
+              </button>
+              <a href="tel:${esc(nr.customer_phone.replace(/\D/g, ''))}" class="min-h-[42px] sm:min-h-[38px] px-3.5 py-2 rounded-xl bg-obsidian border border-white/15 hover:border-gold/50 text-white font-semibold inline-flex items-center justify-center gap-1.5 transition">
+                ${ui.icon('phone', 'w-3.5 h-3.5 text-gold-light shrink-0')}
+                <span>Call</span>
+              </a>
+              <a href="${esc(buildQuickSmsHref(nr.customer_phone, `Hello ${nr.customer_name}, this is Kyle with BlackSlate Transportation. I am en route in the 2025 Black Chevrolet Suburban for your pickup (${nr.reference_code}).`))}" class="min-h-[42px] sm:min-h-[38px] px-3.5 py-2 rounded-xl bg-obsidian border border-gold/35 hover:bg-gold/10 text-gold-light font-semibold inline-flex items-center justify-center gap-1.5 transition">
+                ${ui.icon('message', 'w-3.5 h-3.5 shrink-0')}
+                <span>En Route</span>
+              </a>
+              <a href="${esc(buildQuickSmsHref(nr.customer_phone, `Hello ${nr.customer_name}, this is Kyle with BlackSlate Transportation. I have arrived at your pickup location in the 2025 Black Chevrolet Suburban (${nr.reference_code}).`))}" class="min-h-[42px] sm:min-h-[38px] px-3.5 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/35 text-emerald-300 font-semibold inline-flex items-center justify-center gap-1.5 transition">
+                ${ui.icon('check', 'w-3.5 h-3.5 shrink-0')}
+                <span>Arrived</span>
+              </a>
+              <button type="button" id="completeNextRideBtn" data-id="${nr.id}" class="min-h-[42px] sm:min-h-[38px] px-3.5 py-2 rounded-xl bg-blue-500/15 hover:bg-blue-500/25 border border-blue-400/35 text-blue-300 font-semibold inline-flex items-center justify-center gap-1.5 transition">
+                ${ui.icon('checkCircle', 'w-3.5 h-3.5 shrink-0')}
+                <span>Complete</span>
+              </button>
             </div>
           </div>`;
         nextCard.classList.remove('hidden');
+        $('openNextRideBriefBtn')?.addEventListener('click', () => {
+          openTripBriefModal(nr);
+        });
         $('completeNextRideBtn')?.addEventListener('click', async () => {
           await api(`/api/admin/bookings/${nr.id}`, {
             method: 'PATCH',
@@ -1656,6 +1686,21 @@
     updateStatusPills();
     switchTab('bookings');
   });
+
+  $('qaPendingBtn')?.addEventListener('click', () => {
+    activeStatusFilter = 'pending';
+    updateStatusPills();
+    switchTab('bookings');
+  });
+
+  $('qaCalendarBtn')?.addEventListener('click', () => switchTab('calendar'));
+  $('qaFleetBtn')?.addEventListener('click', () => switchTab('fleet'));
+  $('kpiTotalCard')?.addEventListener('click', () => {
+    activeStatusFilter = 'all';
+    updateStatusPills();
+    switchTab('bookings');
+  });
+  $('kpiVouchersCard')?.addEventListener('click', () => switchTab('vouchers'));
 
   document.querySelectorAll('.tab-btn').forEach((btn) => {
     btn.addEventListener('click', () => switchTab(btn.dataset.tab));
