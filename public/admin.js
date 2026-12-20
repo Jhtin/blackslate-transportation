@@ -81,12 +81,15 @@
     },
   };
 
-  function toast(msg) {
+  function toast(msg, isError = false) {
     const el = $('toast');
     el.textContent = msg;
+    el.className = `fixed bottom-24 lg:bottom-5 right-4 lg:right-5 z-[60] max-w-sm px-4 py-3 rounded-xl bg-graphite border text-xs font-medium shadow-2xl ${
+      isError ? 'border-red-400/60 text-red-200' : 'border-gold/60 text-white'
+    }`;
     el.classList.remove('hidden');
     clearTimeout(el._t);
-    el._t = setTimeout(() => el.classList.add('hidden'), 3200);
+    el._t = setTimeout(() => el.classList.add('hidden'), isError ? 4600 : 3200);
   }
 
   function esc(str) {
@@ -552,6 +555,8 @@
                   )}</td>
                   <td class="py-3 pl-3 text-right whitespace-nowrap">
                     <div class="inline-flex items-center gap-1.5">
+                      <button data-brief-id="${b.id}" title="Live Map & Brief" class="open-brief-btn px-2.5 py-1 rounded-lg bg-gold/15 hover:bg-gold/25 border border-gold/40 text-gold-light font-semibold">Map</button>
+                      <button data-dispatch-id="${b.id}" title="Dispatch & Validate" class="open-dispatch-btn px-2 py-1 rounded-lg bg-obsidian border border-white/15 hover:border-gold/50 text-slate-200">Dispatch</button>
                       ${
                         b.status === 'pending'
                           ? `<button data-id="${b.id}" data-status="confirmed" class="status-action px-2.5 py-1 rounded-lg bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 font-semibold">Confirm</button>`
@@ -567,8 +572,6 @@
                           ? `<button data-id="${b.id}" data-status="cancelled" class="status-action px-2 py-1 rounded-lg bg-red-500/15 border border-red-400/35 text-red-300">Cancel</button>`
                           : ''
                       }
-                      <a href="/api/bookings/${encodeURIComponent(b.reference_code)}/receipt" target="_blank" class="px-2 py-1 rounded-lg bg-obsidian border border-white/15 text-slate-200 hover:border-gold/50">PDF</a>
-                      <a href="/api/bookings/${encodeURIComponent(b.reference_code)}/ics" class="px-2 py-1 rounded-lg bg-obsidian border border-gold/40 text-gold-light">.ics</a>
                     </div>
                   </td>
                 </tr>`
@@ -586,91 +589,180 @@
       container.innerHTML = paged.slice
         .map((b) => {
           const statusColor = statusBadgeCls(b.status);
+          const enRouteHref = buildQuickSmsHref(
+            b.customer_phone,
+            `Hello ${b.customer_name}, this is Kyle with BlackSlate Transportation. I am en route in the 2025 Black Chevrolet Suburban for your pickup (${b.reference_code}).`
+          );
+          const arrivedHref = buildQuickSmsHref(
+            b.customer_phone,
+            `Hello ${b.customer_name}, this is Kyle with BlackSlate Transportation. I have arrived at your pickup location (${b.reference_code}).`
+          );
+
+          const primaryActions =
+            b.status === 'pending'
+              ? `
+                <button data-id="${b.id}" data-status="confirmed" class="status-action min-h-[38px] px-4 py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-300 font-semibold inline-flex items-center gap-1.5 transition">
+                  <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                  <span>Confirm</span>
+                </button>
+                <button data-brief-id="${b.id}" class="open-brief-btn min-h-[38px] px-3.5 py-2 rounded-xl bg-obsidian border border-gold/40 hover:bg-gold/15 text-gold-light font-semibold inline-flex items-center gap-1.5 transition">
+                  <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" x2="9" y1="3" y2="18"/><line x1="15" x2="15" y1="6" y2="21"/></svg>
+                  <span>Live Map</span>
+                </button>`
+              : b.status === 'confirmed'
+                ? `
+                <button data-brief-id="${b.id}" class="open-brief-btn min-h-[38px] px-4 py-2 rounded-xl bg-gold hover:bg-gold-light text-obsidian font-semibold inline-flex items-center gap-1.5 transition shadow-md shadow-gold/15">
+                  <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" x2="9" y1="3" y2="18"/><line x1="15" x2="15" y1="6" y2="21"/></svg>
+                  <span>Live Map</span>
+                </button>
+                <button data-id="${b.id}" data-status="completed" class="status-action min-h-[38px] px-3.5 py-2 rounded-xl bg-blue-500/15 hover:bg-blue-500/25 border border-blue-400/35 text-blue-300 font-semibold inline-flex items-center gap-1.5 transition">
+                  <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                  <span>Complete</span>
+                </button>`
+                : `
+                <button data-brief-id="${b.id}" class="open-brief-btn min-h-[38px] px-3.5 py-2 rounded-xl bg-obsidian border border-gold/40 hover:bg-gold/15 text-gold-light font-semibold inline-flex items-center gap-1.5 transition">
+                  <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" x2="9" y1="3" y2="18"/><line x1="15" x2="15" y1="6" y2="21"/></svg>
+                  <span>Trip Brief</span>
+                </button>`;
+
           return `
-        <div class="bs-elev-card p-5 sm:p-6 rounded-2xl bg-graphite border border-white/10 space-y-4">
-          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-3.5">
-            <div class="flex flex-wrap items-center gap-2.5">
+        <div class="bs-elev-card p-4 sm:p-5 rounded-2xl bg-graphite border border-white/[0.08] space-y-4">
+          <!-- Card Header: Ref, Status, Service, Fare + Contextual Actions -->
+          <div class="flex flex-wrap items-center justify-between gap-2.5 border-b border-white/[0.07] pb-3">
+            <div class="flex flex-wrap items-center gap-2">
               <span class="font-mono text-sm font-bold text-gold-light">${esc(b.reference_code)}</span>
               <span class="px-2.5 py-0.5 rounded-full border text-[10px] uppercase tracking-wider font-semibold ${statusColor}">${esc(b.status)}</span>
-              <span class="px-2.5 py-0.5 rounded-full bg-obsidian border border-white/10 text-[11px] text-slate-300 capitalize">${esc(b.service_type.replace(/_/g, ' '))}</span>
-            </div>
-            <div class="flex items-center gap-2">
-              <span class="font-serif text-2xl font-semibold text-white tabular-nums mr-1">${money(b.estimated_total)}</span>
-              <a href="/api/bookings/${encodeURIComponent(b.reference_code)}/receipt" target="_blank" class="px-2.5 py-1.5 rounded-lg bg-obsidian border border-white/15 hover:border-gold/50 text-[11px] font-medium text-slate-200 hover:text-gold-light transition">Receipt</a>
-              <a href="/api/bookings/${encodeURIComponent(b.reference_code)}/ics" class="px-2.5 py-1.5 rounded-lg bg-obsidian border border-gold/40 hover:bg-gold/15 text-[11px] font-semibold text-gold-light transition">↓ .ics</a>
-            </div>
-          </div>
-
-          <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs text-slate-300">
-            <div class="space-y-1">
-              <p class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Passenger</p>
-              <p class="font-semibold text-white text-sm">${esc(b.customer_name)}</p>
-              <p><a href="tel:${esc(b.customer_phone.replace(/\D/g, ''))}" class="text-gold-light hover:underline tabular-nums">${esc(b.customer_phone)}</a></p>
-              <p><a href="mailto:${esc(b.customer_email)}" class="text-slate-400 hover:text-white">${esc(b.customer_email)}</a></p>
-            </div>
-            <div class="space-y-1">
-              <p class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Schedule &amp; Route</p>
-              <p class="font-semibold text-white">${esc(new Date(b.pickup_datetime).toLocaleString())}</p>
-              ${b.estimated_end_datetime ? `<p class="text-[11px] text-slate-400">Est. End: <span class="text-slate-200">${esc(fmtDate(b.estimated_end_datetime))}</span>${b.route_distance_miles ? ` · <span class="text-gold-light tabular-nums">${b.route_distance_miles} mi · ${Math.round(b.route_duration_minutes || 0)}m</span>` : ''}</p>` : ''}
-              <p><span class="text-slate-500">From:</span> ${esc(b.pickup_address)}${
-                b.pickup_lat != null && b.pickup_lng != null
-                  ? ` <a href="https://maps.google.com/?q=${b.pickup_lat},${b.pickup_lng}" target="_blank" class="text-gold-light underline ml-1">[GPS Pin]</a>`
-                  : ''
-              }</p>
-              ${
-                b.dropoff_address
-                  ? `<p><span class="text-slate-500">To:</span> ${esc(b.dropoff_address)}${
-                      b.dropoff_lat != null && b.dropoff_lng != null
-                        ? ` <a href="https://maps.google.com/?q=${b.dropoff_lat},${b.dropoff_lng}" target="_blank" class="text-emerald-300 underline ml-1">[GPS Pin]</a>`
-                        : ''
-                    }</p>`
-                  : ''
-              }
-              ${b.flat_zone_name ? `<p class="text-gold-light">Zone: ${esc(b.flat_zone_name)}</p>` : ''}
-            </div>
-            <div class="space-y-1">
-              <p class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Trip Specs &amp; Dispatch</p>
-              <p>${b.passengers} pax · ${b.luggage} bags · ${esc(b.vehicle_name)}</p>
-              ${b.driver_name ? `<p class="text-slate-300">Driver: <strong class="text-white">${esc(b.driver_name)}</strong></p>` : ''}
-              ${b.scheduling_status && b.scheduling_status !== 'UNVERIFIED' ? `<p class="mt-1"><span class="inline-flex px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider ${
+              <span class="px-2.5 py-0.5 rounded-full bg-obsidian border border-white/[0.08] text-[10px] uppercase tracking-wider text-slate-300">${esc(b.service_type.replace(/_/g, ' '))}</span>
+              ${b.scheduling_status && b.scheduling_status !== 'UNVERIFIED' ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider ${
                 b.scheduling_status === 'AVAILABLE'
-                  ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-400/30'
+                  ? 'bg-emerald-500/10 text-emerald-300 border border-emerald-400/25'
                   : b.scheduling_status === 'ALTERNATIVE_AVAILABLE'
-                    ? 'bg-gold/15 text-gold-light border border-gold/40'
-                    : 'bg-amber-500/15 text-amber-300 border border-amber-400/40'
-              }">${esc(b.scheduling_status.replace(/_/g, ' '))}</span></p>` : ''}
-              ${b.flight_number ? `<p>Flight: <strong class="text-white">${esc(b.flight_number)}</strong> (${esc(b.airport_pickup_style || 'curbside')})</p>` : ''}
-              ${b.voucher_code ? `<p class="text-emerald-400">Promo: ${esc(b.voucher_code)} (-${money(b.discount_amount)})</p>` : ''}
-              ${b.special_requests ? `<p class="text-amber-200 mt-1">Client note: ${esc(b.special_requests)}</p>` : ''}
+                    ? 'bg-gold/15 text-gold-light border border-gold/35'
+                    : 'bg-amber-500/15 text-amber-300 border border-amber-400/35'
+              }">${esc(b.scheduling_status.replace(/_/g, ' '))}</span>` : ''}
+            </div>
+            <span class="font-serif text-2xl font-semibold text-white tabular-nums">${money(b.estimated_total)}</span>
+          </div>
+
+          <!-- Clean 3-Column Scannable Icon Grid -->
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5 text-xs text-slate-300">
+            <div class="space-y-1.5">
+              <p class="font-semibold text-white text-sm">${esc(b.customer_name)}</p>
+              <a href="tel:${esc(b.customer_phone.replace(/\D/g, ''))}" class="flex items-center gap-2 text-gold-light hover:underline tabular-nums">
+                <svg class="w-3.5 h-3.5 text-gold/80 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                <span>${esc(b.customer_phone)}</span>
+              </a>
+              <p class="text-slate-400 truncate">${esc(b.customer_email)}</p>
+            </div>
+
+            <div class="space-y-1.5">
+              <p class="font-semibold text-white flex items-center gap-1.5 tabular-nums">
+                <svg class="w-3.5 h-3.5 text-gold/80 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect width="18" height="18" x="3" y="4" rx="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>
+                <span>${esc(fmtDate(b.pickup_datetime))}${b.estimated_end_datetime ? ` → ${esc(fmtDate(b.estimated_end_datetime))}` : ''}</span>
+              </p>
+              <p class="flex items-start gap-1.5">
+                <svg class="w-3.5 h-3.5 text-gold-light shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+                <span class="text-white">${esc(b.pickup_address)}</span>
+              </p>
+              ${b.dropoff_address ? `<p class="flex items-start gap-1.5"><svg class="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" x2="4" y1="22" y2="15"/></svg><span>${esc(b.dropoff_address)}</span></p>` : ''}
+            </div>
+
+            <div class="space-y-1.5">
+              <p class="flex items-center gap-1.5 text-white">
+                <svg class="w-3.5 h-3.5 text-gold/80 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                <span>${esc(b.driver_name || 'Unassigned')}</span>
+              </p>
+              <p class="text-slate-400">${b.passengers} pax · ${b.luggage} bags · ${esc(b.vehicle_name)}</p>
+              ${b.route_distance_miles ? `<p class="text-[11px] text-gold-light tabular-nums">${b.route_distance_miles} mi · ~${Math.round(b.route_duration_minutes || 0)} min</p>` : ''}
+              ${b.flight_number ? `<p class="text-gold-light">Flight ${esc(b.flight_number)} (${esc((b.airport_pickup_style || 'curbside').replace(/_/g, ' '))})</p>` : ''}
+              ${b.special_requests ? `<p class="text-amber-200 line-clamp-1">${esc(b.special_requests)}</p>` : ''}
+              ${b.admin_notes ? `<p class="text-[11px] text-slate-500 line-clamp-1">Note: ${esc(b.admin_notes)}</p>` : ''}
             </div>
           </div>
 
-          <div class="pt-3.5 border-t border-white/10 space-y-3">
-            <div class="flex flex-wrap items-center gap-2 text-xs">
-              <button data-brief-id="${b.id}" class="open-brief-btn px-3.5 py-2 rounded-xl bg-gold hover:bg-gold-light text-obsidian font-semibold inline-flex items-center gap-1.5 transition shadow-md shadow-gold/15">
-                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" x2="9" y1="3" y2="18"/><line x1="15" x2="15" y1="6" y2="21"/></svg>
-                <span>Live Map &amp; Brief</span>
+          <!-- Streamlined Action Bar (Primary + Secondary + Contextual Overflow Menu) -->
+          <div class="pt-3 border-t border-white/[0.07] flex items-center justify-between gap-2 text-xs">
+            <div class="flex flex-wrap items-center gap-2">
+              ${primaryActions}
+            </div>
+
+            <div class="relative">
+              <button type="button" data-menu-toggle="${b.id}" aria-label="More actions" aria-haspopup="true" class="bk-menu-toggle min-h-[38px] px-3 py-2 rounded-xl bg-obsidian border border-white/15 hover:border-gold/50 text-slate-200 hover:text-white inline-flex items-center gap-1.5 transition">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg>
+                <span class="hidden sm:inline">Actions</span>
               </button>
-              <button data-id="${b.id}" data-status="confirmed" class="status-action px-3.5 py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-300 font-semibold transition">Confirm Ride</button>
-              <button data-dispatch-id="${b.id}" class="open-dispatch-btn px-3.5 py-2 rounded-xl bg-gold/15 hover:bg-gold/25 border border-gold/40 text-gold-light font-semibold transition">Dispatch / Check</button>
-              <button data-id="${b.id}" data-status="completed" class="status-action px-3.5 py-2 rounded-xl bg-blue-500/20 hover:bg-blue-500/30 border border-blue-400/40 text-blue-300 font-semibold transition">Complete</button>
-              <button data-id="${b.id}" data-status="cancelled" class="status-action px-3.5 py-2 rounded-xl bg-red-500/15 hover:bg-red-500/25 border border-red-400/40 text-red-300 font-medium transition">Cancel</button>
-              <span class="hidden sm:inline text-white/15 mx-1">|</span>
-              <a href="${esc(buildQuickSmsHref(b.customer_phone, `Hello ${b.customer_name}, this is Kyle with BlackSlate Transportation. I am en route in the 2025 Black Chevrolet Suburban for your pickup (${b.reference_code}).`))}" class="px-3 py-2 rounded-xl bg-obsidian border border-gold/35 hover:bg-gold/15 text-gold-light font-medium transition">Text: En Route</a>
-              <a href="${esc(buildQuickSmsHref(b.customer_phone, `Hello ${b.customer_name}, this is Kyle with BlackSlate Transportation. I have arrived at your pickup location in the 2025 Black Chevrolet Suburban (${b.reference_code}).`))}" class="px-3 py-2 rounded-xl bg-obsidian border border-emerald-400/35 hover:bg-emerald-500/15 text-emerald-300 font-medium transition">Text: Arrived</a>
+              <div id="bkMenu-${b.id}" class="bk-action-menu hidden absolute right-0 bottom-full mb-2 w-52 rounded-2xl bg-obsidian border border-gold/30 shadow-2xl p-1.5 z-30 space-y-0.5 text-xs">
+                <button type="button" data-dispatch-id="${b.id}" class="open-dispatch-btn w-full px-3 py-2.5 rounded-xl hover:bg-white/5 text-left text-slate-200 flex items-center gap-2.5 transition">
+                  <svg class="w-3.5 h-3.5 text-gold-light" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><line x1="21" x2="14" y1="4" y2="4"/><line x1="10" x2="3" y1="4" y2="4"/><line x1="21" x2="12" y1="12" y2="12"/><line x1="8" x2="3" y1="12" y2="12"/><line x1="21" x2="16" y1="20" y2="20"/><line x1="12" x2="3" y1="20" y2="20"/></svg>
+                  <span>Dispatch &amp; Reassign</span>
+                </button>
+                <a href="${esc(enRouteHref)}" class="w-full px-3 py-2.5 rounded-xl hover:bg-white/5 text-slate-200 flex items-center gap-2.5 transition">
+                  <svg class="w-3.5 h-3.5 text-gold-light" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg>
+                  <span>Text: En Route</span>
+                </a>
+                <a href="${esc(arrivedHref)}" class="w-full px-3 py-2.5 rounded-xl hover:bg-white/5 text-slate-200 flex items-center gap-2.5 transition">
+                  <svg class="w-3.5 h-3.5 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                  <span>Text: Arrived</span>
+                </a>
+                <a href="/api/bookings/${encodeURIComponent(b.reference_code)}/receipt" target="_blank" class="w-full px-3 py-2.5 rounded-xl hover:bg-white/5 text-slate-200 flex items-center gap-2.5 transition">
+                  <svg class="w-3.5 h-3.5 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/></svg>
+                  <span>Corporate Receipt</span>
+                </a>
+                <a href="/api/bookings/${encodeURIComponent(b.reference_code)}/ics" class="w-full px-3 py-2.5 rounded-xl hover:bg-white/5 text-slate-200 flex items-center gap-2.5 transition">
+                  <svg class="w-3.5 h-3.5 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect width="18" height="18" x="3" y="4" rx="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>
+                  <span>Download .ics</span>
+                </a>
+                <button type="button" data-toggle-note="${b.id}" class="w-full px-3 py-2.5 rounded-xl hover:bg-white/5 text-left text-slate-200 flex items-center gap-2.5 transition">
+                  <svg class="w-3.5 h-3.5 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                  <span>Edit Note</span>
+                </button>
+                ${
+                  b.status !== 'cancelled' && b.status !== 'completed'
+                    ? `<div class="my-1 border-t border-white/10"></div>
+                       <button type="button" data-id="${b.id}" data-status="cancelled" class="status-action w-full px-3 py-2.5 rounded-xl hover:bg-red-500/15 text-left text-red-300 flex items-center gap-2.5 transition">
+                         <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/></svg>
+                         <span>Cancel Ride</span>
+                       </button>`
+                    : ''
+                }
+              </div>
             </div>
-            <div class="flex items-center gap-2 max-w-md">
-              <input type="text" data-note-input="${b.id}" value="${esc(b.admin_notes || '')}" placeholder="Internal chauffeur note..." class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-obsidian border border-white/15 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-gold" />
-              <button data-save-note="${b.id}" class="px-3 py-2 rounded-xl bg-obsidian border border-white/15 hover:border-gold/50 text-xs text-gold-light font-medium transition shrink-0">Save Note</button>
-            </div>
+          </div>
+
+          <!-- On-Demand Internal Note Editor (Hidden until "Edit Note" clicked) -->
+          <div id="bkNoteRow-${b.id}" class="hidden pt-2 flex items-center gap-2">
+            <input type="text" data-note-input="${b.id}" value="${esc(b.admin_notes || '')}" placeholder="Internal chauffeur note..." class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-obsidian border border-white/15 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-gold" />
+            <button data-save-note="${b.id}" class="min-h-[38px] px-3.5 py-2 rounded-xl bg-gold/15 border border-gold/40 hover:bg-gold/25 text-xs text-gold-light font-semibold transition shrink-0">Save</button>
           </div>
         </div>`;
         })
         .join('');
     }
 
+    container.querySelectorAll('.bk-menu-toggle').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const menu = $(`bkMenu-${btn.dataset.menuToggle}`);
+        const isOpen = menu && !menu.classList.contains('hidden');
+        document.querySelectorAll('.bk-action-menu').forEach((m) => m.classList.add('hidden'));
+        if (menu && !isOpen) menu.classList.remove('hidden');
+      });
+    });
+
+    container.querySelectorAll('[data-toggle-note]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.bk-action-menu').forEach((m) => m.classList.add('hidden'));
+        const row = $(`bkNoteRow-${btn.dataset.toggleNote}`);
+        if (row) {
+          row.classList.toggle('hidden');
+          if (!row.classList.contains('hidden')) row.querySelector('input')?.focus();
+        }
+      });
+    });
+
     container.querySelectorAll('.open-brief-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
+        document.querySelectorAll('.bk-action-menu').forEach((m) => m.classList.add('hidden'));
         const bk = bookingsCache.find((x) => Number(x.id) === Number(btn.dataset.briefId));
         if (bk) openTripBriefModal(bk);
       });
@@ -678,6 +770,7 @@
 
     container.querySelectorAll('.open-dispatch-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
+        document.querySelectorAll('.bk-action-menu').forEach((m) => m.classList.add('hidden'));
         const bk = bookingsCache.find((x) => Number(x.id) === Number(btn.dataset.dispatchId));
         if (bk) openDispatchModal(bk);
       });
@@ -685,6 +778,10 @@
 
     container.querySelectorAll('.status-action').forEach((btn) => {
       btn.addEventListener('click', async () => {
+        document.querySelectorAll('.bk-action-menu').forEach((m) => m.classList.add('hidden'));
+        if (btn.dataset.status === 'cancelled' && !confirm('Cancel this reservation and release its assigned driver & vehicle?')) {
+          return;
+        }
         const res = await api(`/api/admin/bookings/${btn.dataset.id}`, {
           method: 'PATCH',
           body: JSON.stringify({
@@ -713,7 +810,9 @@
           method: 'PATCH',
           body: JSON.stringify({ admin_notes: note }),
         });
+        $(`bkNoteRow-${id}`)?.classList.add('hidden');
         toast('Chauffeur note saved');
+        loadBookings();
       });
     });
 
@@ -1024,6 +1123,7 @@
 
     list.querySelectorAll('[data-del-driver]').forEach((btn) => {
       btn.addEventListener('click', async () => {
+        if (!confirm('Remove this driver from the roster?')) return;
         await api(`/api/admin/drivers/${btn.dataset.delDriver}`, { method: 'DELETE' });
         toast('Driver removed');
         loadFleet();
@@ -2138,6 +2238,20 @@
   $('closeTripBriefBtn')?.addEventListener('click', () => $('tripBriefModal').classList.add('hidden'));
   $('tripBriefModal')?.addEventListener('click', (e) => {
     if (e.target === $('tripBriefModal')) $('tripBriefModal').classList.add('hidden');
+  });
+
+  // Global outside-click & Escape keyboard accessibility for menus & modals
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('.bk-action-menu') && !e.target.closest('.bk-menu-toggle')) {
+      document.querySelectorAll('.bk-action-menu').forEach((m) => m.classList.add('hidden'));
+    }
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    document.querySelectorAll('.bk-action-menu').forEach((m) => m.classList.add('hidden'));
+    ['tripBriefModal', 'dispatchModal', 'manualBookingModal', 'adminMobileMoreSheet'].forEach((id) => {
+      $(id)?.classList.add('hidden');
+    });
   });
 
   // Boot shared BlackSlate Executive UI components (Spotlight + Custom Dropdowns)

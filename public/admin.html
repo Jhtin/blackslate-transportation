@@ -143,12 +143,16 @@
       </nav>
 
       <div class="p-4 border-t border-white/10 space-y-2 text-xs">
-        <a href="/" target="_blank" class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-obsidian border border-white/10 hover:border-gold/50 text-slate-200 hover:text-gold-light transition">
-          <span>View Live Site</span>
-          <span>↗</span>
+        <a href="/" target="_blank" class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-obsidian border border-white/[0.08] hover:border-gold/40 text-slate-200 hover:text-gold-light transition">
+          <span class="inline-flex items-center gap-2">
+            <svg class="w-3.5 h-3.5 text-gold-light" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg>
+            <span>View Live Site</span>
+          </span>
+          <svg class="w-3.5 h-3.5 text-slate-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg>
         </a>
-        <button id="logoutBtn" class="w-full px-3.5 py-2.5 rounded-xl text-left text-slate-400 hover:text-red-300 hover:bg-red-500/10 transition">
-          Sign Out
+        <button id="logoutBtn" class="w-full px-3.5 py-2.5 rounded-xl text-left text-slate-400 hover:text-red-300 hover:bg-red-500/10 inline-flex items-center gap-2 transition">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></svg>
+          <span>Sign Out</span>
         </button>
       </div>
     </aside>
@@ -181,36 +185,36 @@
       </header>
 
       <!-- Workspace Body -->
-      <main class="flex-1 p-4 sm:p-6 lg:p-8 pb-28 lg:pb-8 max-w-6xl w-full mx-auto space-y-6">
-        <div id="toast" class="hidden fixed bottom-24 lg:bottom-5 right-4 lg:right-5 z-50 px-4 py-3 rounded-xl bg-graphite border border-gold/60 text-xs font-medium text-white shadow-2xl"></div>
+      <main class="flex-1 p-4 sm:p-6 lg:p-8 pb-28 lg:pb-8 max-w-6xl w-full mx-auto space-y-5 sm:space-y-6">
+        <div id="toast" role="status" aria-live="polite" class="hidden fixed bottom-24 lg:bottom-5 right-4 lg:right-5 z-[60] max-w-sm px-4 py-3 rounded-xl bg-graphite border border-gold/60 text-xs font-medium text-white shadow-2xl"></div>
 
         <!-- =============================================================== -->
         <!-- TAB: OVERVIEW                                                   -->
         <!-- =============================================================== -->
-        <section id="tab-overview" class="tab-panel space-y-6">
+        <section id="tab-overview" class="tab-panel space-y-5 sm:space-y-6">
           <!-- Next Upcoming Ride Chauffeur Quick-Action Card -->
-          <div id="nextRideCard" class="hidden p-5 sm:p-6 rounded-2xl bg-gradient-to-r from-graphite via-panel to-graphite border border-gold/45 shadow-xl gold-top-accent space-y-4"></div>
+          <div id="nextRideCard" class="hidden p-4 sm:p-6 rounded-2xl bg-graphite border border-gold/35 shadow-xl space-y-4"></div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-            <div class="bs-elev-card p-5 rounded-2xl bg-graphite border border-white/10 gold-top-accent">
-              <p class="text-[10px] font-semibold uppercase tracking-[0.2em] text-slate-400">Total Reservations</p>
-              <p id="kpiTotal" class="font-serif text-3xl font-semibold text-white mt-2 tabular-nums">0</p>
-              <p class="text-[11px] text-slate-500 mt-1">All-time recorded requests</p>
+          <div class="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">
+            <div class="bs-elev-card p-4 sm:p-5 rounded-2xl bg-graphite border border-white/[0.08]">
+              <p class="text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-400">Reservations</p>
+              <p id="kpiTotal" class="font-serif text-2xl sm:text-3xl font-semibold text-white mt-1.5 tabular-nums">0</p>
+              <p class="text-[11px] text-slate-500 mt-1 hidden sm:block">All-time requests</p>
             </div>
-            <div class="bs-elev-card p-5 rounded-2xl bg-graphite border border-amber-400/30">
-              <p class="text-[10px] font-semibold uppercase tracking-[0.2em] text-amber-300">Pending Confirmation</p>
-              <p id="kpiPending" class="font-serif text-3xl font-semibold text-amber-300 mt-2 tabular-nums">0</p>
-              <button type="button" id="jumpPendingBtn" class="text-[11px] text-amber-200/80 hover:text-amber-200 underline mt-1">Review pending →</button>
+            <div class="bs-elev-card p-4 sm:p-5 rounded-2xl bg-graphite border border-amber-400/25">
+              <p class="text-[10px] font-semibold uppercase tracking-[0.18em] text-amber-300">Pending</p>
+              <p id="kpiPending" class="font-serif text-2xl sm:text-3xl font-semibold text-amber-300 mt-1.5 tabular-nums">0</p>
+              <button type="button" id="jumpPendingBtn" class="text-[11px] text-amber-200/85 hover:text-amber-200 underline mt-1">Review →</button>
             </div>
-            <div class="bs-elev-luxe p-5 rounded-2xl bg-graphite border border-gold/40">
-              <p class="text-[10px] font-semibold uppercase tracking-[0.2em] text-gold">Projected Revenue</p>
-              <p id="kpiRevenue" class="font-serif text-3xl font-semibold text-gold-light mt-2 tabular-nums">$0.00</p>
-              <p class="text-[11px] text-slate-500 mt-1">Excludes cancelled trips</p>
+            <div class="bs-elev-luxe p-4 sm:p-5 rounded-2xl bg-graphite border border-gold/30">
+              <p class="text-[10px] font-semibold uppercase tracking-[0.18em] text-gold">Revenue</p>
+              <p id="kpiRevenue" class="font-serif text-2xl sm:text-3xl font-semibold text-gold-light mt-1.5 tabular-nums">$0.00</p>
+              <p class="text-[11px] text-slate-500 mt-1 hidden sm:block">Excludes cancelled</p>
             </div>
-            <div class="bs-elev-card p-5 rounded-2xl bg-graphite border border-emerald-400/30">
-              <p class="text-[10px] font-semibold uppercase tracking-[0.2em] text-emerald-300">Active Promos / Uses</p>
-              <p id="kpiVouchers" class="font-serif text-3xl font-semibold text-emerald-300 mt-2 tabular-nums">0 / 0</p>
-              <p class="text-[11px] text-slate-500 mt-1">Voucher redemptions</p>
+            <div class="bs-elev-card p-4 sm:p-5 rounded-2xl bg-graphite border border-emerald-400/25">
+              <p class="text-[10px] font-semibold uppercase tracking-[0.18em] text-emerald-300">Promos</p>
+              <p id="kpiVouchers" class="font-serif text-2xl sm:text-3xl font-semibold text-emerald-300 mt-1.5 tabular-nums">0 / 0</p>
+              <p class="text-[11px] text-slate-500 mt-1 hidden sm:block">Active / redemptions</p>
             </div>
           </div>
 
@@ -257,55 +261,63 @@
         <!-- =============================================================== -->
         <!-- TAB: BOOKINGS                                                   -->
         <!-- =============================================================== -->
-        <section id="tab-bookings" class="tab-panel hidden space-y-5">
-          <div class="bs-elev-card p-4 rounded-2xl bg-graphite border border-white/10 flex flex-wrap items-center justify-between gap-3">
-            <!-- Status Filter Pills -->
-            <div class="flex flex-wrap items-center gap-1.5 text-xs" id="statusFilterPills">
-              <button data-status="all" class="status-pill px-3.5 py-1.5 rounded-lg bg-gold text-obsidian font-semibold transition">All</button>
-              <button data-status="pending" class="status-pill px-3.5 py-1.5 rounded-lg bg-obsidian text-slate-300 hover:text-white border border-white/10 transition">Pending</button>
-              <button data-status="confirmed" class="status-pill px-3.5 py-1.5 rounded-lg bg-obsidian text-slate-300 hover:text-white border border-white/10 transition">Confirmed</button>
-              <button data-status="completed" class="status-pill px-3.5 py-1.5 rounded-lg bg-obsidian text-slate-300 hover:text-white border border-white/10 transition">Completed</button>
-              <button data-status="cancelled" class="status-pill px-3.5 py-1.5 rounded-lg bg-obsidian text-slate-300 hover:text-white border border-white/10 transition">Cancelled</button>
+        <section id="tab-bookings" class="tab-panel hidden space-y-4 sm:space-y-5">
+          <div class="bs-elev-card p-3.5 sm:p-4 rounded-2xl bg-graphite border border-white/[0.08] space-y-3">
+            <!-- Row 1: Single-line scrollable Status Filter Pills + Search -->
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+              <div class="bs-no-scrollbar flex items-center gap-1.5 text-xs overflow-x-auto flex-nowrap pb-0.5 sm:pb-0" id="statusFilterPills">
+                <button data-status="all" class="status-pill shrink-0 min-h-[36px] px-3.5 py-1.5 rounded-lg bg-gold text-obsidian font-semibold transition">All</button>
+                <button data-status="pending" class="status-pill shrink-0 min-h-[36px] px-3.5 py-1.5 rounded-lg bg-obsidian text-slate-300 hover:text-white border border-white/10 transition">Pending</button>
+                <button data-status="confirmed" class="status-pill shrink-0 min-h-[36px] px-3.5 py-1.5 rounded-lg bg-obsidian text-slate-300 hover:text-white border border-white/10 transition">Confirmed</button>
+                <button data-status="completed" class="status-pill shrink-0 min-h-[36px] px-3.5 py-1.5 rounded-lg bg-obsidian text-slate-300 hover:text-white border border-white/10 transition">Completed</button>
+                <button data-status="cancelled" class="status-pill shrink-0 min-h-[36px] px-3.5 py-1.5 rounded-lg bg-obsidian text-slate-300 hover:text-white border border-white/10 transition">Cancelled</button>
+              </div>
+              <div class="relative w-full sm:w-60 shrink-0">
+                <svg class="w-3.5 h-3.5 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                <input type="search" id="bookingSearch" placeholder="Search ref, name, phone..." class="w-full min-h-[38px] pl-8 pr-3 py-2 rounded-xl bg-obsidian border border-white/15 text-xs text-white focus:outline-none focus:border-gold" />
+              </div>
             </div>
 
-            <div class="flex flex-wrap items-center gap-2">
-              <input type="search" id="bookingSearch" placeholder="Search ref, name, phone..." class="px-3.5 py-2 rounded-xl bg-obsidian border border-white/15 text-xs text-white w-full sm:w-48 focus:outline-none focus:border-gold" />
-
-              <!-- Sort Field + Direction + Cards/Table View Switcher -->
-              <div class="w-36">
-                <select id="bookingSortSelect" aria-label="Sort bookings by" class="w-full px-3 py-2 rounded-xl bg-obsidian border border-white/15 text-xs text-white">
-                  <option value="pickup_datetime">Sort: Pickup Date</option>
-                  <option value="created_at" selected>Sort: Booked Date</option>
-                  <option value="customer_name">Sort: Passenger</option>
-                  <option value="estimated_total">Sort: Fare Total</option>
-                  <option value="status">Sort: Status</option>
-                  <option value="reference_code">Sort: Reference</option>
-                </select>
-              </div>
-              <button type="button" id="bookingSortDirBtn" title="Toggle Sort Order" aria-label="Toggle Sort Order" class="w-9 h-9 rounded-xl bg-obsidian border border-white/15 hover:border-gold/50 text-gold-light flex items-center justify-center transition">
-                <svg id="bookingSortDirIcon" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 16 4 4 4-4"/><path d="M7 20V4"/><path d="M11 4h10"/><path d="M11 8h7"/><path d="M11 12h4"/></svg>
-              </button>
-              <div class="inline-flex rounded-xl bg-obsidian border border-white/15 p-0.5">
-                <button type="button" id="bkViewCardsBtn" title="Card View" aria-label="Card View" class="w-8 h-8 rounded-lg bg-gold text-obsidian flex items-center justify-center transition">
-                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+            <!-- Row 2: Sort, View Switcher, Export, SMS Toggle -->
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t border-white/[0.07]">
+              <div class="flex items-center gap-2">
+                <div class="w-36 sm:w-40">
+                  <select id="bookingSortSelect" aria-label="Sort bookings by" class="w-full px-3 py-2 rounded-xl bg-obsidian border border-white/15 text-xs text-white">
+                    <option value="pickup_datetime">Sort: Pickup Date</option>
+                    <option value="created_at" selected>Sort: Booked Date</option>
+                    <option value="customer_name">Sort: Passenger</option>
+                    <option value="estimated_total">Sort: Fare Total</option>
+                    <option value="status">Sort: Status</option>
+                    <option value="reference_code">Sort: Reference</option>
+                  </select>
+                </div>
+                <button type="button" id="bookingSortDirBtn" title="Toggle Sort Order" aria-label="Toggle Sort Order" class="w-9 h-9 rounded-xl bg-obsidian border border-white/15 hover:border-gold/50 text-gold-light flex items-center justify-center transition">
+                  <svg id="bookingSortDirIcon" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 16 4 4 4-4"/><path d="M7 20V4"/><path d="M11 4h10"/><path d="M11 8h7"/><path d="M11 12h4"/></svg>
                 </button>
-                <button type="button" id="bkViewTableBtn" title="Sortable Table View" aria-label="Sortable Table View" class="w-8 h-8 rounded-lg text-slate-400 hover:text-white flex items-center justify-center transition">
-                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="9" y1="10" x2="9" y2="20"/></svg>
-                </button>
+                <div class="hidden sm:inline-flex rounded-xl bg-obsidian border border-white/15 p-0.5">
+                  <button type="button" id="bkViewCardsBtn" title="Card View" aria-label="Card View" class="w-8 h-8 rounded-lg bg-gold text-obsidian flex items-center justify-center transition">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+                  </button>
+                  <button type="button" id="bkViewTableBtn" title="Sortable Table View" aria-label="Sortable Table View" class="w-8 h-8 rounded-lg text-slate-400 hover:text-white flex items-center justify-center transition">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="9" y1="10" x2="9" y2="20"/></svg>
+                  </button>
+                </div>
               </div>
 
-              <a href="/api/admin/bookings/export.csv" title="Export Bookings CSV" class="px-3 py-2 rounded-xl bg-obsidian border border-gold/40 hover:bg-gold/15 text-xs font-semibold text-gold-light inline-flex items-center gap-1.5 transition whitespace-nowrap">
-                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
-                <span>CSV</span>
-              </a>
-              <label class="inline-flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
-                <input type="checkbox" id="notifySmsOnStatus" checked class="accent-[#C8A96A]" />
-                <span>SMS on status</span>
-              </label>
+              <div class="flex items-center gap-3">
+                <label class="inline-flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
+                  <input type="checkbox" id="notifySmsOnStatus" checked class="accent-[#C8A96A]" />
+                  <span>SMS alert</span>
+                </label>
+                <a href="/api/admin/bookings/export.csv" title="Export Bookings CSV" class="min-h-[36px] px-3 py-1.5 rounded-xl bg-obsidian border border-gold/35 hover:bg-gold/15 text-xs font-semibold text-gold-light inline-flex items-center gap-1.5 transition whitespace-nowrap">
+                  <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+                  <span>Export CSV</span>
+                </a>
+              </div>
             </div>
           </div>
 
-          <div id="bookingsList" class="space-y-4"></div>
+          <div id="bookingsList" class="space-y-3.5"></div>
           <div id="bookingsPager" class="hidden"></div>
         </section>
 
@@ -317,9 +329,13 @@
           <div class="xl:col-span-8 bs-elev-card p-5 sm:p-6 rounded-2xl bg-graphite border border-white/10 space-y-5">
             <div class="flex flex-wrap items-center justify-between gap-3">
               <div class="flex items-center gap-2">
-                <button type="button" id="calPrevBtn" class="w-9 h-9 rounded-xl bg-obsidian border border-white/15 hover:border-gold/50 text-slate-200 flex items-center justify-center transition">←</button>
-                <h2 id="calMonthLabel" class="font-serif text-xl sm:text-2xl font-semibold text-white min-w-[170px] text-center">December 2026</h2>
-                <button type="button" id="calNextBtn" class="w-9 h-9 rounded-xl bg-obsidian border border-white/15 hover:border-gold/50 text-slate-200 flex items-center justify-center transition">→</button>
+                <button type="button" id="calPrevBtn" title="Previous Month" aria-label="Previous Month" class="w-9 h-9 rounded-xl bg-obsidian border border-white/15 hover:border-gold/50 text-slate-200 flex items-center justify-center transition">
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+                </button>
+                <h2 id="calMonthLabel" class="font-serif text-xl sm:text-2xl font-semibold text-white min-w-[160px] text-center">December 2026</h2>
+                <button type="button" id="calNextBtn" title="Next Month" aria-label="Next Month" class="w-9 h-9 rounded-xl bg-obsidian border border-white/15 hover:border-gold/50 text-slate-200 flex items-center justify-center transition">
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+                </button>
               </div>
               <div class="flex items-center gap-3 text-[11px]">
                 <button type="button" id="calTodayBtn" class="px-3 py-1.5 rounded-lg bg-obsidian border border-gold/40 text-gold-light hover:bg-gold/15 font-medium transition">Today</button>
