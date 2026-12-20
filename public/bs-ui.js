@@ -371,6 +371,65 @@
     });
   }
 
+  // ========================================================================
+  // REUSABLE LUCIDE STROKE ICON & EXECUTIVE ACTION BUTTON SYSTEM
+  // ========================================================================
+  const LUCIDE_PATHS = {
+    map: '<polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" x2="9" y1="3" y2="18"/><line x1="15" x2="15" y1="6" y2="21"/>',
+    sliders: '<line x1="21" x2="14" y1="4" y2="4"/><line x1="10" x2="3" y1="4" y2="4"/><line x1="21" x2="12" y1="12" y2="12"/><line x1="8" x2="3" y1="12" y2="12"/><line x1="21" x2="16" y1="20" y2="20"/><line x1="12" x2="3" y1="20" y2="20"/><line x1="14" x2="14" y1="2" y2="6"/><line x1="8" x2="8" y1="10" y2="14"/><line x1="16" x2="16" y1="18" y2="22"/>',
+    check: '<polyline points="20 6 9 17 4 12"/>',
+    checkCircle: '<path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/>',
+    x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+    trash: '<path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/>',
+    pencil: '<path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/>',
+    save: '<path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/>',
+    eye: '<path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>',
+    eyeOff: '<path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" x2="22" y1="2" y2="22"/>',
+    power: '<path d="M18.36 6.64a9 9 0 1 1-12.73 0"/><line x1="12" x2="12" y1="2" y2="12"/>',
+    pause: '<rect width="4" height="16" x="6" y="4"/><rect width="4" height="16" x="14" y="4"/>',
+    play: '<polygon points="5 3 19 12 5 21 5 3"/>',
+    users: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+    briefcase: '<rect width="20" height="14" x="2" y="7" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/>',
+    car: '<path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><path d="M9 17h6"/><circle cx="17" cy="17" r="2"/>',
+    plus: '<path d="M5 12h14"/><path d="M12 5v14"/>',
+  };
+
+  function icon(name, cls = 'w-3.5 h-3.5 shrink-0') {
+    const body = LUCIDE_PATHS[name] || LUCIDE_PATHS.check;
+    return `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
+  }
+
+  const ACTION_VARIANTS = {
+    gold: 'bg-gold hover:bg-gold-light text-obsidian font-semibold shadow-sm shadow-gold/15',
+    goldOutline: 'bg-gold/12 hover:bg-gold/22 border border-gold/40 text-gold-light font-semibold',
+    neutral: 'bg-obsidian hover:bg-white/[0.06] border border-white/15 hover:border-gold/50 text-slate-200 hover:text-white font-medium',
+    emerald: 'bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/35 text-emerald-300 font-semibold',
+    blue: 'bg-blue-500/15 hover:bg-blue-500/25 border border-blue-400/35 text-blue-300 font-semibold',
+    danger: 'bg-red-500/10 hover:bg-red-500/22 border border-red-400/30 text-red-300 font-medium',
+  };
+
+  function actionBtn({
+    icon: iconName,
+    label = '',
+    title = '',
+    variant = 'neutral',
+    size = 'sm',
+    type = 'button',
+    attrs = '',
+    extraCls = '',
+  }) {
+    const vCls = ACTION_VARIANTS[variant] || ACTION_VARIANTS.neutral;
+    const isIconOnly = size === 'icon' || !label;
+    const sCls = isIconOnly
+      ? 'w-8 h-8 rounded-lg justify-center'
+      : size === 'md'
+      ? 'min-h-[38px] px-3.5 py-2 rounded-xl gap-1.5 text-xs'
+      : 'min-h-[32px] px-2.5 py-1.5 rounded-lg gap-1.5 text-[11px]';
+    const tip = escHtml(title || label);
+    const labelHtml = !isIconOnly && label ? `<span>${escHtml(label)}</span>` : '';
+    return `<button type="${type}" ${attrs} title="${tip}" aria-label="${tip}" class="inline-flex items-center ${sCls} ${vCls} transition shrink-0 ${extraCls}">${icon(iconName, isIconOnly ? 'w-3.5 h-3.5' : 'w-3.5 h-3.5 shrink-0')}${labelHtml}</button>`;
+  }
+
   window.BlackSlateUI = {
     enhanceSelects,
     syncSelects,
@@ -382,5 +441,7 @@
     bindSortHeaders,
     paginateItems,
     renderPagination,
+    icon,
+    actionBtn,
   };
 })();

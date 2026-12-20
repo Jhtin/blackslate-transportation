@@ -555,21 +555,21 @@
                   )}</td>
                   <td class="py-3 pl-3 text-right whitespace-nowrap">
                     <div class="inline-flex items-center gap-1.5">
-                      <button data-brief-id="${b.id}" title="Live Map & Brief" class="open-brief-btn px-2.5 py-1 rounded-lg bg-gold/15 hover:bg-gold/25 border border-gold/40 text-gold-light font-semibold">Map</button>
-                      <button data-dispatch-id="${b.id}" title="Dispatch & Validate" class="open-dispatch-btn px-2 py-1 rounded-lg bg-obsidian border border-white/15 hover:border-gold/50 text-slate-200">Dispatch</button>
+                      ${ui.actionBtn({ icon: 'map', title: 'Live Map & Trip Brief', variant: 'goldOutline', size: 'icon', attrs: `data-brief-id="${b.id}"`, extraCls: 'open-brief-btn' })}
+                      ${ui.actionBtn({ icon: 'sliders', title: 'Dispatch & Schedule Check', variant: 'neutral', size: 'icon', attrs: `data-dispatch-id="${b.id}"`, extraCls: 'open-dispatch-btn' })}
                       ${
                         b.status === 'pending'
-                          ? `<button data-id="${b.id}" data-status="confirmed" class="status-action px-2.5 py-1 rounded-lg bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 font-semibold">Confirm</button>`
+                          ? ui.actionBtn({ icon: 'check', title: 'Confirm Ride', variant: 'emerald', size: 'icon', attrs: `data-id="${b.id}" data-status="confirmed"`, extraCls: 'status-action' })
                           : ''
                       }
                       ${
                         b.status === 'confirmed'
-                          ? `<button data-id="${b.id}" data-status="completed" class="status-action px-2.5 py-1 rounded-lg bg-blue-500/20 border border-blue-400/40 text-blue-300 font-semibold">Complete</button>`
+                          ? ui.actionBtn({ icon: 'checkCircle', title: 'Mark Completed', variant: 'blue', size: 'icon', attrs: `data-id="${b.id}" data-status="completed"`, extraCls: 'status-action' })
                           : ''
                       }
                       ${
                         b.status !== 'cancelled' && b.status !== 'completed'
-                          ? `<button data-id="${b.id}" data-status="cancelled" class="status-action px-2 py-1 rounded-lg bg-red-500/15 border border-red-400/35 text-red-300">Cancel</button>`
+                          ? ui.actionBtn({ icon: 'x', title: 'Cancel Booking', variant: 'danger', size: 'icon', attrs: `data-id="${b.id}" data-status="cancelled"`, extraCls: 'status-action' })
                           : ''
                       }
                     </div>
@@ -860,7 +860,7 @@
           <p class="font-semibold text-red-200 truncate">${esc(slot.reason)}</p>
           <p class="text-slate-400">${esc(new Date(slot.start_datetime).toLocaleString())} → ${esc(new Date(slot.end_datetime).toLocaleString())}</p>
         </div>
-        <button type="button" data-del-blackout="${slot.id}" class="px-2 py-1 rounded-lg bg-red-500/15 text-red-300 hover:bg-red-500/30 shrink-0">Remove</button>
+        ${window.BlackSlateUI.actionBtn({ icon: 'trash', title: 'Remove Blackout Window', variant: 'danger', size: 'icon', attrs: `data-del-blackout="${slot.id}"` })}
       </div>`
       )
       .join('');
@@ -1114,6 +1114,7 @@
   function renderDriversList() {
     const list = $('driversAdminList');
     if (!list) return;
+    const ui = window.BlackSlateUI;
     if (!driversCache.length) {
       list.innerHTML = '<p class="text-xs text-slate-500">No drivers configured yet.</p>';
       return;
@@ -1128,11 +1129,22 @@
           }">${d.active ? 'Active' : 'Inactive'}</span></p>
           <p class="text-slate-400 mt-0.5">${esc(d.phone || 'No phone')} · ${esc(d.email || 'No email')}</p>
         </div>
-        <div class="flex items-center gap-2">
-          <button type="button" data-toggle-driver="${d.id}" class="px-3 py-1.5 rounded-lg border border-white/15 hover:border-gold/50 text-slate-300 hover:text-white transition">${
-            d.active ? 'Disable' : 'Enable'
-          }</button>
-          <button type="button" data-del-driver="${d.id}" class="px-3 py-1.5 rounded-lg border border-red-400/30 hover:bg-red-500/15 text-red-300 transition">Remove</button>
+        <div class="flex items-center gap-1.5">
+          ${ui.actionBtn({
+            icon: 'power',
+            label: d.active ? 'Disable' : 'Enable',
+            title: d.active ? 'Disable Driver' : 'Enable Driver',
+            variant: 'neutral',
+            size: 'sm',
+            attrs: `data-toggle-driver="${d.id}"`,
+          })}
+          ${ui.actionBtn({
+            icon: 'trash',
+            title: 'Remove Driver',
+            variant: 'danger',
+            size: 'icon',
+            attrs: `data-del-driver="${d.id}"`,
+          })}
         </div>
       </div>`
       )
@@ -1154,7 +1166,11 @@
     list.querySelectorAll('[data-del-driver]').forEach((btn) => {
       btn.addEventListener('click', async () => {
         if (!confirm('Remove this driver from the roster?')) return;
-        await api(`/api/admin/drivers/${btn.dataset.delDriver}`, { method: 'DELETE' });
+        const res = await api(`/api/admin/drivers/${btn.dataset.delDriver}`, { method: 'DELETE' });
+        if (!res.ok) {
+          toast(res.error || 'Could not remove driver');
+          return;
+        }
         toast('Driver removed');
         loadFleet();
       });
@@ -1162,21 +1178,57 @@
   }
 
   function renderFleetList() {
-    const paged = window.BlackSlateUI.paginateItems(fleetCache, fleetPage, 5);
+    const ui = window.BlackSlateUI;
+    const paged = ui.paginateItems(fleetCache, fleetPage, 5);
     fleetPage = paged.page;
 
     $('fleetAdminList').innerHTML = paged.slice
       .map(
         (v) => `
-      <form data-fleet-id="${v.id}" class="fleet-edit-form p-6 rounded-2xl bg-graphite border border-white/10 grid grid-cols-1 lg:grid-cols-12 gap-6 text-xs">
-        <div class="lg:col-span-4 space-y-2">
-          <img src="${esc(v.image_url)}" alt="${esc(v.name)}" class="w-full h-44 object-cover rounded-xl border border-white/10" />
-          <div class="flex items-center justify-between">
-            <span class="px-2.5 py-0.5 rounded-full text-[11px] ${v.active ? 'bg-emerald-500/15 text-emerald-300' : 'bg-slate-700 text-slate-400'}">${v.active ? 'Visible on site' : 'Hidden'}</span>
-            <span class="text-slate-400">${v.max_passengers} pax · ${v.max_luggage} bags</span>
+      <div data-fleet-card="${v.id}" class="rounded-2xl bg-graphite border border-white/10 overflow-hidden text-xs">
+        <div class="p-4 sm:p-5 flex flex-col sm:flex-row items-start sm:items-center gap-4">
+          <img src="${esc(v.image_url)}" alt="${esc(v.name)}" class="w-full sm:w-36 h-32 sm:h-24 object-cover rounded-xl border border-white/10 shrink-0" />
+          <div class="min-w-0 flex-1 space-y-1.5">
+            <div class="flex flex-wrap items-center gap-2">
+              <h4 class="text-sm sm:text-base font-semibold text-white truncate">${esc(v.name)}</h4>
+              <span class="px-2.5 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider ${
+                v.active ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-400/30' : 'bg-slate-700/60 text-slate-400 border border-white/10'
+              }">${v.active ? 'Visible' : 'Hidden'}</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-400">
+              <span class="inline-flex items-center gap-1">${ui.icon('users', 'w-3.5 h-3.5 text-gold-light')} ${v.max_passengers} pax</span>
+              <span class="inline-flex items-center gap-1">${ui.icon('briefcase', 'w-3.5 h-3.5 text-gold-light')} ${v.max_luggage} bags</span>
+              <span>${v.year} · ${esc(v.color || 'Obsidian Black')}</span>
+            </div>
+            ${v.description ? `<p class="text-[11px] text-slate-400 line-clamp-2">${esc(v.description)}</p>` : ''}
+          </div>
+          <div class="flex items-center gap-1.5 self-end sm:self-center shrink-0">
+            ${ui.actionBtn({
+              icon: 'pencil',
+              label: 'Edit',
+              title: 'Edit Vehicle Details',
+              variant: 'goldOutline',
+              size: 'sm',
+              attrs: `data-fleet-edit-toggle="${v.id}"`,
+            })}
+            ${ui.actionBtn({
+              icon: v.active ? 'eyeOff' : 'eye',
+              title: v.active ? 'Hide from Public Website' : 'Show on Public Website',
+              variant: 'neutral',
+              size: 'icon',
+              attrs: `data-fleet-toggle-active="${v.id}"`,
+            })}
+            ${ui.actionBtn({
+              icon: 'trash',
+              title: 'Delete Vehicle',
+              variant: 'danger',
+              size: 'icon',
+              attrs: `data-fleet-delete="${v.id}"`,
+            })}
           </div>
         </div>
-        <div class="lg:col-span-8 space-y-3">
+
+        <form data-fleet-id="${v.id}" class="fleet-edit-form hidden border-t border-white/10 bg-obsidian/55 p-4 sm:p-5 space-y-3">
           <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
             <label class="sm:col-span-2 space-y-1">
               <span class="text-slate-400">Vehicle Name</span>
@@ -1204,19 +1256,65 @@
             </label>
             <label class="sm:col-span-4 space-y-1">
               <span class="text-slate-400">Description</span>
-              <textarea name="description" rows="4" class="w-full px-3 py-2 rounded-xl bg-obsidian border border-white/15 text-white">${esc(v.description)}</textarea>
+              <textarea name="description" rows="3" class="w-full px-3 py-2 rounded-xl bg-obsidian border border-white/15 text-white">${esc(v.description)}</textarea>
             </label>
           </div>
-          <div class="flex items-center justify-between pt-1">
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
             <label class="inline-flex items-center gap-2 text-slate-300 cursor-pointer">
               <input name="active" type="checkbox" ${v.active ? 'checked' : ''} class="accent-[#C8A96A]" /> Active on public website
             </label>
-            <button type="submit" class="px-5 py-2.5 rounded-xl bg-gold hover:bg-gold-light text-obsidian font-semibold">Save Vehicle</button>
+            <div class="flex items-center gap-2">
+              ${ui.actionBtn({ icon: 'x', label: 'Cancel', title: 'Close Editor', variant: 'neutral', size: 'sm', attrs: `data-fleet-edit-cancel="${v.id}"` })}
+              ${ui.actionBtn({ icon: 'save', label: 'Save Vehicle', title: 'Save Vehicle', variant: 'gold', size: 'sm', type: 'submit' })}
+            </div>
           </div>
-        </div>
-      </form>`
+        </form>
+      </div>`
       )
       .join('');
+
+    document.querySelectorAll('[data-fleet-edit-toggle]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const card = btn.closest('[data-fleet-card]');
+        card?.querySelector('.fleet-edit-form')?.classList.toggle('hidden');
+      });
+    });
+
+    document.querySelectorAll('[data-fleet-edit-cancel]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const card = btn.closest('[data-fleet-card]');
+        card?.querySelector('.fleet-edit-form')?.classList.add('hidden');
+      });
+    });
+
+    document.querySelectorAll('[data-fleet-toggle-active]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const id = Number(btn.dataset.fleetToggleActive);
+        const orig = fleetCache.find((x) => x.id === id);
+        if (!orig) return;
+        await api(`/api/admin/fleet/${id}`, {
+          method: 'PUT',
+          body: JSON.stringify({ ...orig, active: !orig.active }),
+        });
+        toast(orig.active ? 'Vehicle hidden from website' : 'Vehicle visible on website');
+        loadFleet();
+      });
+    });
+
+    document.querySelectorAll('[data-fleet-delete]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const id = Number(btn.dataset.fleetDelete);
+        const orig = fleetCache.find((x) => x.id === id);
+        if (!confirm(`Delete "${orig?.name || 'this vehicle'}" from your fleet?`)) return;
+        const res = await api(`/api/admin/fleet/${id}`, { method: 'DELETE' });
+        if (!res.ok) {
+          toast(res.error || 'Could not delete vehicle');
+          return;
+        }
+        toast('Vehicle deleted');
+        loadFleet();
+      });
+    });
 
     document.querySelectorAll('.fleet-edit-form').forEach((form) => {
       form.addEventListener('submit', async (e) => {
@@ -1243,7 +1341,7 @@
       });
     });
 
-    window.BlackSlateUI.renderPagination($('fleetPager'), {
+    ui.renderPagination($('fleetPager'), {
       totalItems: paged.totalItems,
       page: paged.page,
       pageSize: 5,
@@ -1332,8 +1430,8 @@
               </td>
               <td class="py-3 pl-3 text-right whitespace-nowrap">
                 <div class="inline-flex items-center gap-1.5">
-                  <button data-save-zone="${z.id}" class="px-3 py-1.5 rounded-lg bg-gold text-obsidian font-semibold">Save</button>
-                  <button data-del-zone="${z.id}" class="px-2.5 py-1.5 rounded-lg bg-red-500/15 text-red-300 border border-red-400/30">Delete</button>
+                  ${ui.actionBtn({ icon: 'save', title: 'Save Flat Rate', variant: 'gold', size: 'icon', attrs: `data-save-zone="${z.id}"` })}
+                  ${ui.actionBtn({ icon: 'trash', title: 'Delete Zone', variant: 'danger', size: 'icon', attrs: `data-del-zone="${z.id}"` })}
                 </div>
               </td>
             </tr>`
@@ -1452,12 +1550,17 @@
               <td class="py-3 pr-3 whitespace-nowrap tabular-nums text-slate-300">${money(v.min_fare)}</td>
               <td class="py-3 pr-3 whitespace-nowrap tabular-nums text-slate-300">${v.uses_count}${v.max_uses ? '/' + v.max_uses : ''}</td>
               <td class="py-3 pr-3 whitespace-nowrap">
-                <button data-toggle-v="${v.id}" data-active="${v.active}" class="px-2.5 py-1 rounded-lg border text-[11px] font-medium ${
-                  v.active ? 'border-emerald-400/40 text-emerald-300 bg-emerald-500/10' : 'border-white/15 text-slate-400'
-                }">${v.active ? 'Active' : 'Paused'}</button>
+                ${ui.actionBtn({
+                  icon: v.active ? 'pause' : 'play',
+                  label: v.active ? 'Active' : 'Paused',
+                  title: v.active ? 'Pause Promo Code' : 'Activate Promo Code',
+                  variant: v.active ? 'emerald' : 'neutral',
+                  size: 'sm',
+                  attrs: `data-toggle-v="${v.id}" data-active="${v.active}"`,
+                })}
               </td>
               <td class="py-3 pl-3 text-right whitespace-nowrap">
-                <button data-del-v="${v.id}" class="px-2.5 py-1 rounded-lg bg-red-500/15 text-red-300 border border-red-400/30">Delete</button>
+                ${ui.actionBtn({ icon: 'trash', title: 'Delete Promo Code', variant: 'danger', size: 'icon', attrs: `data-del-v="${v.id}"` })}
               </td>
             </tr>`
             )

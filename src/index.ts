@@ -2013,6 +2013,21 @@ async function handleRequest(
 
         if (driverIdMatch && method === 'DELETE') {
           const id = Number(driverIdMatch[1]);
+          const upcoming = await env.DB.prepare(
+            `SELECT COUNT(*) AS cnt FROM bookings
+             WHERE driver_id = ? AND status IN ('pending', 'confirmed') AND pickup_datetime >= datetime('now', '-2 hours')`
+          )
+            .bind(id)
+            .first<{ cnt: number }>();
+          if (Number(upcoming?.cnt || 0) > 0) {
+            return json(
+              {
+                ok: false,
+                error: 'This driver is assigned to upcoming active reservations. Reassign or cancel them first, or disable the driver instead.',
+              },
+              409
+            );
+          }
           await env.DB.prepare('DELETE FROM drivers WHERE id = ?').bind(id).run();
           return json({ ok: true });
         }
@@ -2102,7 +2117,41 @@ async function handleRequest(
         }
 
         if (fleetMatch && method === 'DELETE') {
-          await env.DB.prepare('DELETE FROM fleet WHERE id = ?').bind(Number(fleetMatch[1])).run();
+          const id = Number(fleetMatch[1]);
+          const existingVehicle = await env.DB.prepare('SELECT id, active FROM fleet WHERE id = ?')
+            .bind(id)
+            .first<{ id: number; active: number }>();
+          if (!existingVehicle) {
+            return json({ ok: false, error: 'Vehicle not found.' }, 404);
+          }
+          const otherActive = await env.DB.prepare('SELECT COUNT(*) AS cnt FROM fleet WHERE active = 1 AND id != ?')
+            .bind(id)
+            .first<{ cnt: number }>();
+          if (existingVehicle.active === 1 && Number(otherActive?.cnt || 0) === 0) {
+            return json(
+              {
+                ok: false,
+                error: 'Cannot delete the only active fleet vehicle. Add another active vehicle first.',
+              },
+              409
+            );
+          }
+          const upcoming = await env.DB.prepare(
+            `SELECT COUNT(*) AS cnt FROM bookings
+             WHERE vehicle_id = ? AND status IN ('pending', 'confirmed') AND pickup_datetime >= datetime('now', '-2 hours')`
+          )
+            .bind(id)
+            .first<{ cnt: number }>();
+          if (Number(upcoming?.cnt || 0) > 0) {
+            return json(
+              {
+                ok: false,
+                error: 'This vehicle has upcoming active reservations. Reassign or cancel them first, or hide it instead.',
+              },
+              409
+            );
+          }
+          await env.DB.prepare('DELETE FROM fleet WHERE id = ?').bind(id).run();
           return json({ ok: true });
         }
 
