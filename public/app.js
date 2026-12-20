@@ -603,24 +603,36 @@
     const items = document.querySelectorAll('.acc-item');
     items.forEach((item) => {
       const btn = item.querySelector('.acc-trigger');
+      if (!btn) return;
+      btn.setAttribute('aria-expanded', 'false');
       btn.addEventListener('click', () => {
         const body = item.querySelector('.acc-body');
         const isOpen = !body.classList.contains('hidden');
         items.forEach((other) => {
-          other.querySelector('.acc-body').classList.add('hidden');
-          other.classList.remove('bg-graphite', 'border-gold/30', 'shadow-lg');
-          other.classList.add('bg-graphite/60', 'border-white/10');
+          const otherBtn = other.querySelector('.acc-trigger');
+          const otherBody = other.querySelector('.acc-body');
+          const otherTitle = other.querySelector('.acc-title');
           const ic = other.querySelector('.acc-icon');
-          ic.textContent = '+';
-          ic.className = 'acc-icon w-7 h-7 rounded-full bg-white/10 text-slate-300 flex items-center justify-center text-xs shrink-0 transition';
+          otherBody?.classList.add('hidden');
+          otherBtn?.setAttribute('aria-expanded', 'false');
+          otherTitle?.classList.remove('text-gold-light');
+          otherTitle?.classList.add('text-white');
+          if (ic) {
+            ic.textContent = '+';
+            ic.className = 'acc-icon w-6 h-6 rounded-full bg-white/[0.06] text-slate-300 flex items-center justify-center text-xs shrink-0 transition';
+          }
         });
         if (!isOpen) {
           body.classList.remove('hidden');
-          item.classList.remove('bg-graphite/60', 'border-white/10');
-          item.classList.add('bg-graphite', 'border-gold/30', 'shadow-lg');
+          btn.setAttribute('aria-expanded', 'true');
+          const title = item.querySelector('.acc-title');
+          title?.classList.remove('text-white');
+          title?.classList.add('text-gold-light');
           const ic = item.querySelector('.acc-icon');
-          ic.textContent = '−';
-          ic.className = 'acc-icon w-7 h-7 rounded-full bg-gold text-obsidian font-bold flex items-center justify-center text-xs shrink-0 transition';
+          if (ic) {
+            ic.textContent = '−';
+            ic.className = 'acc-icon w-6 h-6 rounded-full bg-gold text-obsidian font-bold flex items-center justify-center text-xs shrink-0 transition';
+          }
         }
       });
     });
