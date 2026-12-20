@@ -1,6 +1,6 @@
 # BlackSlate Transportation — Context & Turnover Notes
 
-**Last Updated:** December 21, 2026 (`f34f757`)  
+**Last Updated:** December 21, 2026 (`4bdb6ed`)  
 **Live Production URL:** https://blackslate-transportation.builtbyjstin.workers.dev  
 **Live Admin Portal:** https://blackslate-transportation.builtbyjstin.workers.dev/admin  
 **Live Rider Status Lookup:** https://blackslate-transportation.builtbyjstin.workers.dev/track  
@@ -157,7 +157,7 @@ npx.cmd wrangler dev --port 8787 --local
 - [x] **Remote D1 Database & Migrations:** `blackslate-db` (`0aa0d184-8033-4013-b1e0-7984e280dfb9`, region `ENAM`) created and all 7 migrations (`0001`–`0007`) applied locally and remotely.
 - [x] **Live Cloudflare Worker Deployed:** `https://blackslate-transportation.builtbyjstin.workers.dev` (Admin: `/admin`, Rider Lookup: `/track`, Business Card: `/business-card`, Legal: `/privacy` & `/terms`).
 - [x] **GitHub Auto-Deploy & CI Connected:** `Jhtin/blackslate-transportation` (`main` → Production, `dev` → Preview, `.github/workflows/ci.yml` quality gate).
-- [x] **Phase 2 + Phase 3 Security, Performance, SDLC & Executive UX Polish Complete (`f34f757`):** Independent Driver + Vehicle road-routing validation, D1 session revocation, CSRF `verifySameOrigin()`, IP-spoof-resistant + global login lockout, public lookup/verify rate limiting, Cloudflare Edge Cache (`caches.default`) + 6 D1 indexes, `max-age=0, must-revalidate` JS/CSS cache policy, Champagne Gold `N·S·E·W` logo & gold compass loader site-wide, Executive 2-Tap Clock Grid, non-truncating auto-expanding dropdowns, 1-Tap Business Card Code (`1-Use`) generator + full promo editing, upgraded Admin Direct Dispatch modal (Photon autocomplete + collapsible inline Leaflet Pin-on-Map + OSRM auto-fare + GPS persistence + `Save as Pending` fallback), accurate `Maps & Routing: Live (OSRM)` badge, U.S. legal pages + WCAG 2.1 AA focus/keyboard polish, and **32/32 passing automated tests** (`npm.cmd run check`).
+- [x] **Phase 2 + Phase 3 Security, Performance, SDLC & Executive UX Polish Complete (`4bdb6ed`):** Independent Driver + Vehicle road-routing validation, D1 session revocation, CSRF `verifySameOrigin()`, IP-spoof-resistant + global login lockout, public lookup/verify rate limiting, Cloudflare Edge Cache (`caches.default`) + 6 D1 indexes, `max-age=0, must-revalidate` JS/CSS cache policy, Champagne Gold `N·S·E·W` logo & gold compass loader site-wide, Executive 2-Tap Clock Grid, non-truncating auto-expanding dropdowns, 1-Tap Business Card Code (`1-Use`) generator + full promo editing, simplified progressive-disclosure Admin Direct Dispatch modal (4-row core + collapsible inline Leaflet Pin-on-Map + collapsed `More Details` drawer with live defaults summary + OSRM auto-fare + GPS persistence + `Save as Pending` fallback), accurate `Maps & Routing: Live (OSRM)` badge, U.S. legal pages + WCAG 2.1 AA focus/keyboard polish, and **32/32 passing automated tests** (`npm.cmd run check`).
 - [x] **Brand Deliverables Drafted:** 3 Executive Bio options + `.com` domain shortlist ready in `deliverables/PHASE1_BRAND_DELIVERABLES.md` + 5 single-sided business card design options in `/business-card`.
 
 ### Remaining Items Before Client Handoff
