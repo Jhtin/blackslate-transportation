@@ -2,16 +2,20 @@
 
 Built on **Cloudflare Workers + D1** with **Resend** (Email + `.ics` calendar invites) and **Twilio** (SMS dispatch & rider notifications).
 
-## Local Development
+## Local Development & Verification
 
 ```powershell
 npm.cmd install
 npm.cmd run db:migrate:local
+npm.cmd run typecheck
+npm.cmd test
 npm.cmd run dev
 ```
 
 - Public Website: `http://127.0.0.1:8787/`
 - Admin Portal: `http://127.0.0.1:8787/admin` (local dev password in `.dev.vars`: `blackslate-admin-2026`)
+- Rider Lookup: `http://127.0.0.1:8787/track`
+- Business Card Designs: `http://127.0.0.1:8787/business-card`
 
 ## Production Deployment (Cloudflare Workers + D1)
 
