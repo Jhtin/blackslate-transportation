@@ -11,6 +11,8 @@ import {
 import { dispatchBookingNotifications, notifyBookingStatusChange } from './lib/dispatch';
 import { generateBookingIcs } from './lib/ics';
 import { renderCorporateReceiptHtml } from './lib/receipt';
+import { createRoadRouteEstimator } from './lib/routing';
+import { evaluateBookingSchedule } from './lib/scheduling';
 import {
   calculateEstimate,
   generateBookingReference,
@@ -23,11 +25,13 @@ import type {
   BlackoutSlot,
   BookingRecord,
   BookingStatus,
+  DriverRecord,
   EstimateRequest,
   FlatZone,
   FleetVehicle,
   PricingConfig,
   PricingMode,
+  SchedulingEvaluation,
   ServiceType,
   SiteSettings,
   Voucher,
@@ -82,6 +86,134 @@ async function getFleet(db: D1Database, onlyActive = false): Promise<FleetVehicl
     : 'SELECT * FROM fleet ORDER BY id ASC';
   const res = await db.prepare(sql).all<FleetVehicle>();
   return res.results || [];
+}
+
+async function getDrivers(db: D1Database, onlyActive = false): Promise<DriverRecord[]> {
+  try {
+    const sql = onlyActive
+      ? 'SELECT * FROM drivers WHERE active = 1 ORDER BY id ASC'
+      : 'SELECT * FROM drivers ORDER BY id ASC';
+    const res = await db.prepare(sql).all<DriverRecord>();
+    return res.results || [];
+  } catch {
+    return [];
+  }
+}
+
+async function getUpcomingConfirmedBookingsFull(db: D1Database): Promise<BookingRecord[]> {
+  try {
+    const res = await db
+      .prepare(
+        `SELECT * FROM bookings
+         WHERE status = 'confirmed' AND pickup_datetime >= datetime('now', '-2 days')
+         ORDER BY pickup_datetime ASC`
+      )
+      .all<BookingRecord>();
+    return res.results || [];
+  } catch {
+    return [];
+  }
+}
+
+async function persistSchedulingEvaluation(
+  db: D1Database,
+  bookingId: number,
+  ev: SchedulingEvaluation
+): Promise<void> {
+  await db
+    .prepare(
+      `UPDATE bookings
+       SET estimated_end_datetime = ?,
+           scheduling_status = ?,
+           scheduling_evaluation_json = ?,
+           scheduling_evaluated_at = ?,
+           route_distance_miles = COALESCE(?, route_distance_miles),
+           route_duration_minutes = COALESCE(?, route_duration_minutes),
+           route_provider = COALESCE(?, route_provider),
+           route_calculated_at = COALESCE(?, route_calculated_at)
+       WHERE id = ?`
+    )
+    .bind(
+      ev.estimated_end_datetime,
+      ev.outcome,
+      JSON.stringify(ev),
+      ev.evaluated_at,
+      ev.route_distance_miles,
+      ev.route_duration_minutes,
+      ev.route_provider,
+      ev.route_calculated_at,
+      bookingId
+    )
+    .run();
+}
+
+/**
+ * Recalculates scheduling evaluations for pending/confirmed bookings affected
+ * by a schedule, location, assignment, or status change (never silently alters assignments).
+ */
+async function recalculateAffectedBookings(
+  env: AppEnv,
+  changed: BookingRecord,
+  previous?: BookingRecord | null
+): Promise<void> {
+  try {
+    const [pricing, drivers, fleet, blackouts, confirmed] = await Promise.all([
+      getPricing(env.DB),
+      getDrivers(env.DB, false),
+      getFleet(env.DB, false),
+      getUpcomingBlackouts(env.DB),
+      getUpcomingConfirmedBookingsFull(env.DB),
+    ]);
+
+    const affectedDriverIds = new Set<number>();
+    const affectedVehicleIds = new Set<number>();
+    if (changed.driver_id) affectedDriverIds.add(changed.driver_id);
+    if (changed.vehicle_id) affectedVehicleIds.add(changed.vehicle_id);
+    if (previous?.driver_id) affectedDriverIds.add(previous.driver_id);
+    if (previous?.vehicle_id) affectedVehicleIds.add(previous.vehicle_id);
+
+    const anchorMs = new Date(changed.pickup_datetime).getTime();
+    const prevAnchorMs = previous ? new Date(previous.pickup_datetime).getTime() : anchorMs;
+    const minWindow = Math.min(anchorMs, prevAnchorMs) - 24 * 3600 * 1000;
+    const maxWindow = Math.max(anchorMs, prevAnchorMs) + 24 * 3600 * 1000;
+
+    const candidatesRes = await env.DB.prepare(
+      `SELECT * FROM bookings
+       WHERE status IN ('pending', 'confirmed')
+         AND id != ?
+         AND pickup_datetime >= ?
+         AND pickup_datetime <= ?
+       ORDER BY pickup_datetime ASC`
+    )
+      .bind(changed.id, new Date(minWindow).toISOString(), new Date(maxWindow).toISOString())
+      .all<BookingRecord>();
+
+    const candidates = (candidatesRes.results || []).filter(
+      (b) =>
+        (b.driver_id && affectedDriverIds.has(b.driver_id)) ||
+        (b.vehicle_id && affectedVehicleIds.has(b.vehicle_id)) ||
+        (!b.driver_id && !b.vehicle_id)
+    );
+
+    const routeEstimator = createRoadRouteEstimator({ googleMapsApiKey: env.GOOGLE_MAPS_API_KEY });
+    for (const bk of candidates) {
+      const ev = await evaluateBookingSchedule({
+        candidate: bk,
+        existingConfirmedBookings: confirmed,
+        blackouts,
+        drivers,
+        vehicles: fleet,
+        config: {
+          operational_buffer_minutes: pricing.operational_buffer_minutes,
+          traffic_safety_multiplier: pricing.traffic_safety_multiplier,
+        },
+        routeEstimator,
+      });
+      await persistSchedulingEvaluation(env.DB, bk.id, ev);
+    }
+  } catch {
+    // Non-fatal background recalculation
+  }
 }
 
 async function getVoucherByCode(db: D1Database, code?: string | null): Promise<Voucher | null> {
@@ -434,48 +566,124 @@ export default {
           return json({ ok: false, error: noticeCheck.error }, 400);
         }
 
-        // Enforce Fleet-Aware Availability Guard (manual blackouts + confirmed bookings)
-        const [blackouts, confirmedBookings] = await Promise.all([
+        // Enforce Smart Travel-Time & Resource Scheduling Guard (driver + vehicle + road travel + buffer)
+        const [blackouts, confirmedBookingsFull, drivers] = await Promise.all([
           getUpcomingBlackouts(env.DB),
-          getUpcomingConfirmedBookings(env.DB),
+          getUpcomingConfirmedBookingsFull(env.DB),
+          getDrivers(env.DB, true),
         ]);
-        const activeFleetCount = Math.max(1, fleet.length);
+        const routeEstimator = createRoadRouteEstimator({ googleMapsApiKey: env.GOOGLE_MAPS_API_KEY });
+        const schedConfig = {
+          operational_buffer_minutes: pricing.operational_buffer_minutes,
+          traffic_safety_multiplier: pricing.traffic_safety_multiplier,
+        };
 
-        const outboundAvail = checkTimeSlotAvailability({
-          pickupDate: noticeCheck.parsedDate,
-          pricingMode: body.pricing_mode,
-          durationHours: body.duration_hours,
-          distanceMiles: body.distance_miles,
-          confirmedBookings,
+        const requestedVehicleId =
+          fleet.find((v) => v.id === Number(body.vehicle_id))?.id ?? fleet[0]?.id ?? null;
+        const requestedDriverId = drivers[0]?.id ?? null;
+
+        let outboundEval = await evaluateBookingSchedule({
+          candidate: {
+            pickup_datetime: noticeCheck.parsedDate.toISOString(),
+            pricing_mode: body.pricing_mode,
+            duration_hours: body.duration_hours,
+            distance_miles: body.distance_miles,
+            pickup_address: body.pickup_address.trim(),
+            dropoff_address: body.dropoff_address?.trim() || null,
+            pickup_lat: body.pickup_lat ?? null,
+            pickup_lng: body.pickup_lng ?? null,
+            dropoff_lat: body.dropoff_lat ?? null,
+            dropoff_lng: body.dropoff_lng ?? null,
+            driver_id: requestedDriverId,
+            vehicle_id: requestedVehicleId,
+            passengers: Number(body.passengers) || 1,
+            luggage: Number(body.luggage) || 0,
+          },
+          existingConfirmedBookings: confirmedBookingsFull,
           blackouts,
-          activeFleetCount,
-          publicPhone: settings.public_phone,
+          drivers,
+          vehicles: fleet,
+          config: schedConfig,
+          routeEstimator,
         });
-        if (!outboundAvail.available) {
-          return json({ ok: false, error: outboundAvail.error }, 409);
+
+        // If original driver/vehicle has a conflict but an alternative pair is available, auto-assign the valid pair
+        if (outboundEval.outcome === 'ALTERNATIVE_AVAILABLE' && outboundEval.alternatives.length > 0) {
+          const alt = outboundEval.alternatives[0];
+          outboundEval = await evaluateBookingSchedule({
+            candidate: {
+              pickup_datetime: noticeCheck.parsedDate.toISOString(),
+              pricing_mode: body.pricing_mode,
+              duration_hours: body.duration_hours,
+              distance_miles: body.distance_miles,
+              pickup_address: body.pickup_address.trim(),
+              dropoff_address: body.dropoff_address?.trim() || null,
+              pickup_lat: body.pickup_lat ?? null,
+              pickup_lng: body.pickup_lng ?? null,
+              dropoff_lat: body.dropoff_lat ?? null,
+              dropoff_lng: body.dropoff_lng ?? null,
+              driver_id: alt.driver_id,
+              vehicle_id: alt.vehicle_id,
+              passengers: Number(body.passengers) || 1,
+              luggage: Number(body.luggage) || 0,
+            },
+            existingConfirmedBookings: confirmedBookingsFull,
+            blackouts,
+            drivers,
+            vehicles: fleet,
+            config: schedConfig,
+            routeEstimator,
+          });
+        }
+
+        if (outboundEval.outcome === 'TIME_OVERLAP' || outboundEval.outcome === 'TRAVEL_CONFLICT') {
+          return json(
+            {
+              ok: false,
+              error: `${outboundEval.summary} Please select another time or call ${settings.public_phone}.`,
+              scheduling: outboundEval,
+            },
+            409
+          );
         }
 
         // Pre-validate Round-Trip return leg availability before inserting outbound
+        let returnEval: SchedulingEvaluation | null = null;
         if (body.round_trip && body.return_datetime && body.pricing_mode !== 'hourly') {
           const retDate = new Date(body.return_datetime);
           if (Number.isNaN(retDate.getTime()) || retDate.getTime() <= noticeCheck.parsedDate.getTime()) {
             return json({ ok: false, error: 'Return pickup date & time must be after your outbound pickup.' }, 400);
           }
-          const returnAvail = checkTimeSlotAvailability({
-            pickupDate: retDate,
-            pricingMode: body.pricing_mode,
-            durationHours: body.duration_hours,
-            distanceMiles: body.distance_miles,
-            confirmedBookings,
+          returnEval = await evaluateBookingSchedule({
+            candidate: {
+              pickup_datetime: retDate.toISOString(),
+              pricing_mode: body.pricing_mode,
+              duration_hours: body.duration_hours,
+              distance_miles: body.distance_miles,
+              pickup_address: body.dropoff_address?.trim() || body.pickup_address.trim(),
+              dropoff_address: body.pickup_address.trim(),
+              pickup_lat: body.dropoff_lat ?? null,
+              pickup_lng: body.dropoff_lng ?? null,
+              dropoff_lat: body.pickup_lat ?? null,
+              dropoff_lng: body.pickup_lng ?? null,
+              driver_id: outboundEval.driver_id,
+              vehicle_id: outboundEval.vehicle_id,
+              passengers: Number(body.passengers) || 1,
+              luggage: Number(body.luggage) || 0,
+            },
+            existingConfirmedBookings: confirmedBookingsFull,
             blackouts,
-            activeFleetCount,
-            publicPhone: settings.public_phone,
+            drivers,
+            vehicles: fleet,
+            config: schedConfig,
+            routeEstimator,
           });
-          if (!returnAvail.available) {
+          if (returnEval.outcome === 'TIME_OVERLAP' || returnEval.outcome === 'TRAVEL_CONFLICT') {
             return json(
               {
                 ok: false,
-                error: `Return leg conflict: ${returnAvail.error}`,
+                error: `Return leg conflict: ${returnEval.summary}`,
+                scheduling: returnEval,
               },
               409
             );
@@ -503,9 +711,14 @@ export default {
           return json({ ok: false, error: est.breakdown.voucher_error }, 400);
         }
 
-        const vehicle =
-          fleet.find((v) => v.id === Number(body.vehicle_id)) || fleet[0] || null;
-        const maxPax = vehicle ? vehicle.max_passengers : 7;
+        const assignedVehicle =
+          fleet.find((v) => v.id === outboundEval.vehicle_id) ||
+          fleet.find((v) => v.id === Number(body.vehicle_id)) ||
+          fleet[0] ||
+          null;
+        const assignedDriver =
+          drivers.find((d) => d.id === outboundEval.driver_id) || drivers[0] || null;
+        const maxPax = assignedVehicle ? assignedVehicle.max_passengers : 7;
         const passengers = Math.max(1, Math.min(maxPax, Number(body.passengers) || 1));
         const luggage = Math.max(0, Math.min(20, Number(body.luggage) || 0));
 
@@ -541,12 +754,14 @@ export default {
             reference_code, status, service_type, pricing_mode,
             flat_zone_id, flat_zone_name, pickup_address, dropoff_address,
             pickup_lat, pickup_lng, dropoff_lat, dropoff_lng,
-            distance_miles, duration_hours, pickup_datetime,
+            distance_miles, duration_hours, pickup_datetime, estimated_end_datetime,
             airport_code, flight_number, airport_pickup_style,
-            vehicle_id, vehicle_name, passengers, luggage,
+            vehicle_id, vehicle_name, driver_id, driver_name, passengers, luggage,
             customer_name, customer_email, customer_phone, special_requests,
-            voucher_code, subtotal, discount_amount, estimated_total, payment_method
-          ) VALUES (?, 'pending', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pay_later_in_person')`
+            voucher_code, subtotal, discount_amount, estimated_total, payment_method,
+            scheduling_status, scheduling_evaluation_json, scheduling_evaluated_at,
+            route_distance_miles, route_duration_minutes, route_provider, route_calculated_at
+          ) VALUES (?, 'pending', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pay_later_in_person', ?, ?, ?, ?, ?, ?, ?)`
         )
           .bind(
             referenceCode,
@@ -563,11 +778,14 @@ export default {
             body.pricing_mode === 'distance' ? Number(body.distance_miles) : null,
             body.pricing_mode === 'hourly' ? Number(body.duration_hours) : null,
             pickupIso,
+            outboundEval.estimated_end_datetime,
             body.airport_code?.trim() || (body.service_type === 'airport_transfer' ? 'BNA' : null),
             body.flight_number?.trim() || null,
             body.airport_pickup_style || null,
-            vehicle ? vehicle.id : null,
-            vehicle ? vehicle.name : '2025 Black Chevrolet Suburban',
+            assignedVehicle ? assignedVehicle.id : null,
+            assignedVehicle ? assignedVehicle.name : '2025 Black Chevrolet Suburban',
+            assignedDriver ? assignedDriver.id : null,
+            assignedDriver ? assignedDriver.name : null,
             passengers,
             luggage,
             body.customer_name.trim(),
@@ -577,7 +795,14 @@ export default {
             est.breakdown.voucher_applied ? est.breakdown.voucher_applied.code : null,
             est.breakdown.subtotal,
             est.breakdown.discount_amount,
-            est.breakdown.estimated_total
+            est.breakdown.estimated_total,
+            outboundEval.outcome,
+            JSON.stringify(outboundEval),
+            outboundEval.evaluated_at,
+            outboundEval.route_distance_miles,
+            outboundEval.route_duration_minutes,
+            outboundEval.route_provider,
+            outboundEval.route_calculated_at
           )
           .run();
 
@@ -630,12 +855,14 @@ export default {
                 reference_code, status, service_type, pricing_mode,
                 flat_zone_id, flat_zone_name, pickup_address, dropoff_address,
                 pickup_lat, pickup_lng, dropoff_lat, dropoff_lng,
-                distance_miles, duration_hours, pickup_datetime,
+                distance_miles, duration_hours, pickup_datetime, estimated_end_datetime,
                 airport_code, flight_number, airport_pickup_style,
-                vehicle_id, vehicle_name, passengers, luggage,
+                vehicle_id, vehicle_name, driver_id, driver_name, passengers, luggage,
                 customer_name, customer_email, customer_phone, special_requests,
-                voucher_code, subtotal, discount_amount, estimated_total, payment_method
-              ) VALUES (?, 'pending', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pay_later_in_person')`
+                voucher_code, subtotal, discount_amount, estimated_total, payment_method,
+                scheduling_status, scheduling_evaluation_json, scheduling_evaluated_at,
+                route_distance_miles, route_duration_minutes, route_provider, route_calculated_at
+              ) VALUES (?, 'pending', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pay_later_in_person', ?, ?, ?, ?, ?, ?, ?)`
             )
               .bind(
                 retRef,
@@ -652,11 +879,14 @@ export default {
                 body.pricing_mode === 'distance' ? Number(body.distance_miles) : null,
                 null,
                 retIso,
+                returnEval?.estimated_end_datetime ?? null,
                 body.airport_code?.trim() || (body.service_type === 'airport_transfer' ? 'BNA' : null),
                 null,
                 body.airport_pickup_style || null,
-                vehicle ? vehicle.id : null,
-                vehicle ? vehicle.name : '2025 Black Chevrolet Suburban',
+                assignedVehicle ? assignedVehicle.id : null,
+                assignedVehicle ? assignedVehicle.name : '2025 Black Chevrolet Suburban',
+                assignedDriver ? assignedDriver.id : null,
+                assignedDriver ? assignedDriver.name : null,
                 passengers,
                 luggage,
                 body.customer_name.trim(),
@@ -666,7 +896,14 @@ export default {
                 retDiscount > 0 ? est.breakdown.voucher_applied?.code || null : null,
                 est.breakdown.subtotal,
                 retDiscount,
-                retTotal
+                retTotal,
+                returnEval?.outcome ?? 'UNVERIFIED',
+                returnEval ? JSON.stringify(returnEval) : null,
+                returnEval?.evaluated_at ?? null,
+                returnEval?.route_distance_miles ?? null,
+                returnEval?.route_duration_minutes ?? null,
+                returnEval?.route_provider ?? null,
+                returnEval?.route_calculated_at ?? null
               )
               .run();
 
@@ -700,7 +937,9 @@ export default {
               reference_code: referenceCode,
               status: 'pending',
               pickup_datetime: pickupIso,
-              vehicle_name: vehicle ? vehicle.name : '2025 Black Chevrolet Suburban',
+              vehicle_name: assignedVehicle ? assignedVehicle.name : '2025 Black Chevrolet Suburban',
+              driver_name: assignedDriver ? assignedDriver.name : null,
+              scheduling_status: outboundEval.outcome,
               subtotal: combinedSubtotal,
               discount_amount: combinedDiscount,
               estimated_total: combinedTotal,
@@ -965,14 +1204,19 @@ export default {
           return json({ ok: true });
         }
 
-        // --- MANUAL PHONE / TEXT BOOKING ENTRY (Admin Only — bypasses 2hr public guardrail) ---
+        // --- MANUAL PHONE / TEXT BOOKING ENTRY (Admin Only — bypasses 2hr public guardrail, enforces smart travel scheduling) ---
         if (pathname === '/api/admin/bookings' && method === 'POST') {
           const body = await parseJsonBody<{
             service_type?: ServiceType;
             pickup_address?: string;
             dropoff_address?: string | null;
             pickup_datetime?: string;
+            duration_hours?: number | null;
+            distance_miles?: number | null;
             flight_number?: string | null;
+            driver_id?: number | null;
+            vehicle_id?: number | null;
+            status?: BookingStatus;
             passengers?: number;
             luggage?: number;
             customer_name?: string;
@@ -991,33 +1235,89 @@ export default {
             return json({ ok: false, error: 'Invalid pickup date/time.' }, 400);
           }
 
-          const [settings, fleet] = await Promise.all([getSettings(env.DB), getFleet(env.DB, true)]);
-          const vehicle = fleet[0] || null;
-          const ref = generateBookingReference();
-          const total = Math.max(0, Number(body.estimated_total ?? 60));
+          const [settings, pricing, fleet, drivers, blackouts, confirmedBookings] = await Promise.all([
+            getSettings(env.DB),
+            getPricing(env.DB),
+            getFleet(env.DB, true),
+            getDrivers(env.DB, true),
+            getUpcomingBlackouts(env.DB),
+            getUpcomingConfirmedBookingsFull(env.DB),
+          ]);
+
           const svc: ServiceType = body.service_type || 'airport_transfer';
           const mode: PricingMode =
             svc === 'hourly_charter' ? 'hourly' : svc === 'airport_transfer' ? 'flat_zone' : 'distance';
+          const requestedStatus: BookingStatus = body.status === 'pending' ? 'pending' : 'confirmed';
+          const selectedVehicle = fleet.find((v) => v.id === Number(body.vehicle_id)) || fleet[0] || null;
+          const selectedDriver = drivers.find((d) => d.id === Number(body.driver_id)) || drivers[0] || null;
+
+          const routeEstimator = createRoadRouteEstimator({ googleMapsApiKey: env.GOOGLE_MAPS_API_KEY });
+          const evaluation = await evaluateBookingSchedule({
+            candidate: {
+              pickup_datetime: parsedDt.toISOString(),
+              pricing_mode: mode,
+              duration_hours: body.duration_hours ?? null,
+              distance_miles: body.distance_miles ?? null,
+              pickup_address: body.pickup_address.trim(),
+              dropoff_address: body.dropoff_address?.trim() || null,
+              driver_id: selectedDriver?.id ?? null,
+              vehicle_id: selectedVehicle?.id ?? null,
+              passengers: Math.max(1, Number(body.passengers || 1)),
+              luggage: Math.max(0, Number(body.luggage || 0)),
+            },
+            existingConfirmedBookings: confirmedBookings,
+            blackouts,
+            drivers,
+            vehicles: fleet,
+            config: {
+              operational_buffer_minutes: pricing.operational_buffer_minutes,
+              traffic_safety_multiplier: pricing.traffic_safety_multiplier,
+            },
+            routeEstimator,
+          });
+
+          if (requestedStatus === 'confirmed' && !evaluation.can_confirm) {
+            return json(
+              {
+                ok: false,
+                error: evaluation.summary,
+                scheduling: evaluation,
+              },
+              409
+            );
+          }
+
+          const ref = generateBookingReference();
+          const total = Math.max(0, Number(body.estimated_total ?? 60));
 
           const ins = await env.DB.prepare(
             `INSERT INTO bookings (
               reference_code, status, service_type, pricing_mode,
-              pickup_address, dropoff_address, pickup_datetime,
-              flight_number, vehicle_id, vehicle_name, passengers, luggage,
-              customer_name, customer_email, customer_phone,
-              subtotal, discount_amount, estimated_total, payment_method, admin_notes
-            ) VALUES (?, 'confirmed', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, 'pay_later_in_person', ?)`
+              pickup_address, dropoff_address, distance_miles, duration_hours,
+              pickup_datetime, estimated_end_datetime,
+              flight_number, vehicle_id, vehicle_name, driver_id, driver_name,
+              passengers, luggage, customer_name, customer_email, customer_phone,
+              subtotal, discount_amount, estimated_total, payment_method, admin_notes,
+              scheduling_status, scheduling_evaluation_json, scheduling_evaluated_at,
+              route_distance_miles, route_duration_minutes, route_provider, route_calculated_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, 'pay_later_in_person', ?, ?, ?, ?, ?, ?, ?, ?)`
           )
             .bind(
               ref,
+              requestedStatus,
               svc,
               mode,
               body.pickup_address.trim(),
               body.dropoff_address?.trim() || null,
+              body.distance_miles ?? null,
+              body.duration_hours ?? null,
               parsedDt.toISOString(),
+              evaluation.estimated_end_datetime,
               body.flight_number?.trim() || null,
-              vehicle ? vehicle.id : null,
-              vehicle ? vehicle.name : '2025 Black Chevrolet Suburban',
+              selectedVehicle ? selectedVehicle.id : null,
+              selectedVehicle ? selectedVehicle.name : '2025 Black Chevrolet Suburban',
+              selectedDriver ? selectedDriver.id : null,
+              selectedDriver ? selectedDriver.name : null,
               Math.max(1, Number(body.passengers || 1)),
               Math.max(0, Number(body.luggage || 0)),
               body.customer_name.trim(),
@@ -1025,19 +1325,60 @@ export default {
               body.customer_phone?.trim() || 'Phone Booking',
               total,
               total,
-              body.admin_notes?.trim() || 'Logged manually by chauffeur'
+              body.admin_notes?.trim() || 'Logged manually by chauffeur',
+              evaluation.outcome,
+              JSON.stringify(evaluation),
+              evaluation.evaluated_at,
+              evaluation.route_distance_miles,
+              evaluation.route_duration_minutes,
+              evaluation.route_provider,
+              evaluation.route_calculated_at
             )
             .run();
 
+          const createdId = Number(ins.meta.last_row_id);
           const created = await env.DB.prepare('SELECT * FROM bookings WHERE id = ?')
-            .bind(Number(ins.meta.last_row_id))
+            .bind(createdId)
             .first<BookingRecord>();
+
+          // Concurrency-safe post-insert verification if confirmed
+          if (created && requestedStatus === 'confirmed') {
+            const latestConfirmed = await getUpcomingConfirmedBookingsFull(env.DB);
+            const postCheck = await evaluateBookingSchedule({
+              candidate: created,
+              existingConfirmedBookings: latestConfirmed,
+              blackouts,
+              drivers,
+              vehicles: fleet,
+              config: {
+                operational_buffer_minutes: pricing.operational_buffer_minutes,
+                traffic_safety_multiplier: pricing.traffic_safety_multiplier,
+              },
+              routeEstimator,
+            });
+            if (!postCheck.can_confirm) {
+              await env.DB.prepare(
+                `UPDATE bookings SET status = 'pending', scheduling_status = ?, scheduling_evaluation_json = ?, updated_at = datetime('now') WHERE id = ?`
+              )
+                .bind(postCheck.outcome, JSON.stringify(postCheck), created.id)
+                .run();
+              return json(
+                {
+                  ok: false,
+                  error: `Concurrent dispatch conflict detected; booking saved as pending manual review. ${postCheck.summary}`,
+                  scheduling: postCheck,
+                },
+                409
+              );
+            }
+            ctx.waitUntil(recalculateAffectedBookings(env, created));
+          }
 
           if (created && body.send_confirmation) {
             ctx.waitUntil(dispatchBookingNotifications(env, created, settings));
           }
 
-          return json({ ok: true, booking: created }, 201);
+          return json({ ok: true, booking: created, scheduling: evaluation }, 201);
         }
 
         // --- BOOKINGS ---
@@ -1063,6 +1404,59 @@ export default {
           return json({ ok: true, bookings: res.results || [] });
         }
 
+        const bookingValidateMatch = pathname.match(/^\/api\/admin\/bookings\/(\d+)\/validate$/);
+        if (bookingValidateMatch && method === 'POST') {
+          const id = Number(bookingValidateMatch[1]);
+          const body = await parseJsonBody<{
+            driver_id?: number | null;
+            vehicle_id?: number | null;
+            pickup_datetime?: string;
+            pickup_address?: string;
+            dropoff_address?: string | null;
+            duration_hours?: number | null;
+            distance_miles?: number | null;
+          }>(request);
+
+          const existing = await env.DB.prepare('SELECT * FROM bookings WHERE id = ?')
+            .bind(id)
+            .first<BookingRecord>();
+          if (!existing) return json({ ok: false, error: 'Booking not found.' }, 404);
+
+          const [pricing, drivers, fleet, blackouts, confirmedBookings] = await Promise.all([
+            getPricing(env.DB),
+            getDrivers(env.DB, false),
+            getFleet(env.DB, false),
+            getUpcomingBlackouts(env.DB),
+            getUpcomingConfirmedBookingsFull(env.DB),
+          ]);
+
+          const routeEstimator = createRoadRouteEstimator({ googleMapsApiKey: env.GOOGLE_MAPS_API_KEY });
+          const evaluation = await evaluateBookingSchedule({
+            candidate: {
+              ...existing,
+              driver_id: body?.driver_id !== undefined ? body.driver_id : existing.driver_id,
+              vehicle_id: body?.vehicle_id !== undefined ? body.vehicle_id : existing.vehicle_id,
+              pickup_datetime: body?.pickup_datetime || existing.pickup_datetime,
+              pickup_address: body?.pickup_address !== undefined ? body.pickup_address : existing.pickup_address,
+              dropoff_address: body?.dropoff_address !== undefined ? body.dropoff_address : existing.dropoff_address,
+              duration_hours: body?.duration_hours !== undefined ? body.duration_hours : existing.duration_hours,
+              distance_miles: body?.distance_miles !== undefined ? body.distance_miles : existing.distance_miles,
+              estimated_end_datetime: body?.pickup_datetime || body?.duration_hours !== undefined ? null : existing.estimated_end_datetime,
+            },
+            existingConfirmedBookings: confirmedBookings,
+            blackouts,
+            drivers,
+            vehicles: fleet,
+            config: {
+              operational_buffer_minutes: pricing.operational_buffer_minutes,
+              traffic_safety_multiplier: pricing.traffic_safety_multiplier,
+            },
+            routeEstimator,
+          });
+
+          return json({ ok: true, scheduling: evaluation });
+        }
+
         const bookingIdMatch = pathname.match(/^\/api\/admin\/bookings\/(\d+)$/);
         if (bookingIdMatch && method === 'PATCH') {
           const id = Number(bookingIdMatch[1]);
@@ -1070,6 +1464,13 @@ export default {
             status?: BookingStatus;
             admin_notes?: string;
             notify_client_sms?: boolean;
+            driver_id?: number | null;
+            vehicle_id?: number | null;
+            pickup_datetime?: string;
+            pickup_address?: string;
+            dropoff_address?: string | null;
+            duration_hours?: number | null;
+            distance_miles?: number | null;
           }>(request);
           if (!body) return json({ ok: false, error: 'Invalid JSON.' }, 400);
 
@@ -1078,25 +1479,218 @@ export default {
             .first<BookingRecord>();
           if (!existing) return json({ ok: false, error: 'Booking not found.' }, 404);
 
+          const [pricing, drivers, fleet, blackouts, confirmedBookings] = await Promise.all([
+            getPricing(env.DB),
+            getDrivers(env.DB, false),
+            getFleet(env.DB, false),
+            getUpcomingBlackouts(env.DB),
+            getUpcomingConfirmedBookingsFull(env.DB),
+          ]);
+
           const nextStatus = body.status || existing.status;
           const nextNotes = body.admin_notes !== undefined ? body.admin_notes : existing.admin_notes;
+          const nextDriverId = body.driver_id !== undefined ? (body.driver_id ? Number(body.driver_id) : null) : existing.driver_id;
+          const nextVehicleId = body.vehicle_id !== undefined ? (body.vehicle_id ? Number(body.vehicle_id) : null) : existing.vehicle_id;
+          const nextPickupDt = body.pickup_datetime ? new Date(body.pickup_datetime).toISOString() : existing.pickup_datetime;
+          const nextPickupAddr = body.pickup_address !== undefined ? body.pickup_address.trim() : existing.pickup_address;
+          const nextDropoffAddr = body.dropoff_address !== undefined ? (body.dropoff_address?.trim() || null) : existing.dropoff_address;
+          const nextDuration = body.duration_hours !== undefined ? body.duration_hours : existing.duration_hours;
+          const nextDistance = body.distance_miles !== undefined ? body.distance_miles : existing.distance_miles;
+
+          const driverObj = nextDriverId ? drivers.find((d) => d.id === nextDriverId) || null : null;
+          const vehicleObj = nextVehicleId ? fleet.find((v) => v.id === nextVehicleId) || null : null;
+          const scheduleChanged =
+            nextPickupDt !== existing.pickup_datetime ||
+            nextPickupAddr !== existing.pickup_address ||
+            nextDropoffAddr !== existing.dropoff_address ||
+            nextDriverId !== existing.driver_id ||
+            nextVehicleId !== existing.vehicle_id ||
+            nextDuration !== existing.duration_hours ||
+            nextDistance !== existing.distance_miles;
+
+          const routeEstimator = createRoadRouteEstimator({ googleMapsApiKey: env.GOOGLE_MAPS_API_KEY });
+          let evaluation: SchedulingEvaluation | null = null;
+
+          if (nextStatus === 'confirmed' || (nextStatus === 'pending' && scheduleChanged)) {
+            evaluation = await evaluateBookingSchedule({
+              candidate: {
+                ...existing,
+                driver_id: nextDriverId,
+                vehicle_id: nextVehicleId,
+                pickup_datetime: nextPickupDt,
+                pickup_address: nextPickupAddr,
+                dropoff_address: nextDropoffAddr,
+                duration_hours: nextDuration,
+                distance_miles: nextDistance,
+                estimated_end_datetime: scheduleChanged ? null : existing.estimated_end_datetime,
+              },
+              existingConfirmedBookings: confirmedBookings,
+              blackouts,
+              drivers,
+              vehicles: fleet,
+              config: {
+                operational_buffer_minutes: pricing.operational_buffer_minutes,
+                traffic_safety_multiplier: pricing.traffic_safety_multiplier,
+              },
+              routeEstimator,
+            });
+
+            // Never confirm an infeasible or unverified assignment
+            if (nextStatus === 'confirmed' && !evaluation.can_confirm) {
+              await persistSchedulingEvaluation(env.DB, id, evaluation);
+              return json(
+                {
+                  ok: false,
+                  error: evaluation.summary,
+                  scheduling: evaluation,
+                },
+                409
+              );
+            }
+          }
 
           await env.DB.prepare(
-            `UPDATE bookings SET status = ?, admin_notes = ?, updated_at = datetime('now') WHERE id = ?`
+            `UPDATE bookings
+             SET status = ?, admin_notes = ?,
+                 driver_id = ?, driver_name = ?,
+                 vehicle_id = ?, vehicle_name = ?,
+                 pickup_datetime = ?, pickup_address = ?, dropoff_address = ?,
+                 duration_hours = ?, distance_miles = ?,
+                 estimated_end_datetime = COALESCE(?, estimated_end_datetime),
+                 scheduling_status = COALESCE(?, scheduling_status),
+                 scheduling_evaluation_json = COALESCE(?, scheduling_evaluation_json),
+                 scheduling_evaluated_at = COALESCE(?, scheduling_evaluated_at),
+                 route_distance_miles = COALESCE(?, route_distance_miles),
+                 route_duration_minutes = COALESCE(?, route_duration_minutes),
+                 route_provider = COALESCE(?, route_provider),
+                 route_calculated_at = COALESCE(?, route_calculated_at),
+                 updated_at = datetime('now')
+             WHERE id = ?`
           )
-            .bind(nextStatus, nextNotes, id)
+            .bind(
+              nextStatus,
+              nextNotes,
+              driverObj ? driverObj.id : nextDriverId,
+              driverObj ? driverObj.name : existing.driver_name,
+              vehicleObj ? vehicleObj.id : nextVehicleId,
+              vehicleObj ? vehicleObj.name : existing.vehicle_name,
+              nextPickupDt,
+              nextPickupAddr,
+              nextDropoffAddr,
+              nextDuration,
+              nextDistance,
+              evaluation?.estimated_end_datetime ?? null,
+              evaluation?.outcome ?? (nextStatus === 'cancelled' ? 'CANCELLED' : null),
+              evaluation ? JSON.stringify(evaluation) : null,
+              evaluation?.evaluated_at ?? null,
+              evaluation?.route_distance_miles ?? null,
+              evaluation?.route_duration_minutes ?? null,
+              evaluation?.route_provider ?? null,
+              evaluation?.route_calculated_at ?? null,
+              id
+            )
             .run();
 
           const updated = await env.DB.prepare('SELECT * FROM bookings WHERE id = ?')
             .bind(id)
             .first<BookingRecord>();
 
+          // Concurrency-safe post-update revalidation when confirming
+          if (updated && nextStatus === 'confirmed') {
+            const latestConfirmed = await getUpcomingConfirmedBookingsFull(env.DB);
+            const postCheck = await evaluateBookingSchedule({
+              candidate: updated,
+              existingConfirmedBookings: latestConfirmed,
+              blackouts,
+              drivers,
+              vehicles: fleet,
+              config: {
+                operational_buffer_minutes: pricing.operational_buffer_minutes,
+                traffic_safety_multiplier: pricing.traffic_safety_multiplier,
+              },
+              routeEstimator,
+            });
+            if (!postCheck.can_confirm) {
+              await env.DB.prepare(
+                `UPDATE bookings SET status = ?, scheduling_status = ?, scheduling_evaluation_json = ?, updated_at = datetime('now') WHERE id = ?`
+              )
+                .bind(existing.status, postCheck.outcome, JSON.stringify(postCheck), id)
+                .run();
+              return json(
+                {
+                  ok: false,
+                  error: `Concurrent assignment conflict detected; reverted status. ${postCheck.summary}`,
+                  scheduling: postCheck,
+                },
+                409
+              );
+            }
+          }
+
+          if (updated && (scheduleChanged || nextStatus !== existing.status)) {
+            ctx.waitUntil(recalculateAffectedBookings(env, updated, existing));
+          }
+
           if (body.notify_client_sms && updated && nextStatus !== existing.status) {
             const settings = await getSettings(env.DB);
             ctx.waitUntil(notifyBookingStatusChange(env, updated, settings));
           }
 
-          return json({ ok: true, booking: updated });
+          return json({ ok: true, booking: updated, scheduling: evaluation });
+        }
+
+        // --- DRIVERS CRUD (Independent Chauffeur Resource Management) ---
+        if (pathname === '/api/admin/drivers' && method === 'GET') {
+          return json({ ok: true, drivers: await getDrivers(env.DB, false) });
+        }
+
+        if (pathname === '/api/admin/drivers' && method === 'POST') {
+          const body = await parseJsonBody<Partial<DriverRecord>>(request);
+          if (!body?.name?.trim()) return json({ ok: false, error: 'Driver name is required.' }, 400);
+          const ins = await env.DB.prepare(
+            `INSERT INTO drivers (name, phone, email, license_class, active, notes) VALUES (?, ?, ?, ?, ?, ?)`
+          )
+            .bind(
+              body.name.trim(),
+              (body.phone || '').trim(),
+              (body.email || '').trim(),
+              (body.license_class || 'Chauffeur').trim(),
+              body.active === 0 ? 0 : 1,
+              (body.notes || '').trim()
+            )
+            .run();
+          const driver = await env.DB.prepare('SELECT * FROM drivers WHERE id = ?')
+            .bind(Number(ins.meta.last_row_id))
+            .first<DriverRecord>();
+          return json({ ok: true, driver }, 201);
+        }
+
+        const driverIdMatch = pathname.match(/^\/api\/admin\/drivers\/(\d+)$/);
+        if (driverIdMatch && method === 'PUT') {
+          const id = Number(driverIdMatch[1]);
+          const body = await parseJsonBody<Partial<DriverRecord>>(request);
+          if (!body?.name?.trim()) return json({ ok: false, error: 'Driver name is required.' }, 400);
+          await env.DB.prepare(
+            `UPDATE drivers SET name = ?, phone = ?, email = ?, license_class = ?, active = ?, notes = ? WHERE id = ?`
+          )
+            .bind(
+              body.name.trim(),
+              (body.phone || '').trim(),
+              (body.email || '').trim(),
+              (body.license_class || 'Chauffeur').trim(),
+              body.active === 0 ? 0 : 1,
+              (body.notes || '').trim(),
+              id
+            )
+            .run();
+          const driver = await env.DB.prepare('SELECT * FROM drivers WHERE id = ?').bind(id).first<DriverRecord>();
+          return json({ ok: true, driver });
+        }
+
+        if (driverIdMatch && method === 'DELETE') {
+          const id = Number(driverIdMatch[1]);
+          await env.DB.prepare('DELETE FROM drivers WHERE id = ?').bind(id).run();
+          return json({ ok: true });
         }
 
         // --- FLEET ---
@@ -1201,6 +1795,7 @@ export default {
             `UPDATE pricing_config
              SET p2p_base_fare = ?, p2p_per_mile = ?, p2p_min_fare = ?,
                  hourly_rate = ?, hourly_min_hours = ?, min_advance_notice_hours = ?,
+                 operational_buffer_minutes = ?, traffic_safety_multiplier = ?,
                  updated_at = datetime('now')
              WHERE id = 1`
           )
@@ -1210,7 +1805,9 @@ export default {
               Number(body.p2p_min_fare ?? 50),
               Number(body.hourly_rate ?? 65),
               Math.max(1, Number(body.hourly_min_hours ?? 2)),
-              Math.max(0, Number(body.min_advance_notice_hours ?? 2))
+              Math.max(0, Number(body.min_advance_notice_hours ?? 2)),
+              Math.max(0, Math.min(180, Math.round(Number(body.operational_buffer_minutes ?? 15)))),
+              Math.max(1, Math.min(2.5, Number(body.traffic_safety_multiplier ?? 1.15)))
             )
             .run();
           return json({ ok: true, pricing: await getPricing(env.DB) });

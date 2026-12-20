@@ -28,7 +28,94 @@ export interface PricingConfig {
   hourly_rate: number;
   hourly_min_hours: number;
   min_advance_notice_hours: number;
+  operational_buffer_minutes: number;
+  traffic_safety_multiplier: number;
   updated_at: string;
+}
+
+export interface DriverRecord {
+  id: number;
+  name: string;
+  phone: string;
+  email: string;
+  license_class: string;
+  active: number;
+  notes: string;
+  created_at: string;
+}
+
+export type SchedulingOutcome =
+  | 'AVAILABLE'
+  | 'TRAVEL_CONFLICT'
+  | 'TIME_OVERLAP'
+  | 'ESTIMATION_UNAVAILABLE'
+  | 'ALTERNATIVE_AVAILABLE'
+  | 'MANUAL_REVIEW';
+
+export interface RouteEstimateResult {
+  ok: boolean;
+  distance_miles?: number;
+  duration_minutes?: number;
+  traffic_duration_minutes?: number | null;
+  provider: 'google_maps' | 'osrm' | 'none';
+  calculated_at: string;
+  error?: string;
+}
+
+export interface SchedulingConflictDetail {
+  resource_type: 'driver' | 'vehicle' | 'blackout';
+  resource_id: number | null;
+  resource_name: string;
+  conflict_kind: 'TIME_OVERLAP' | 'TRAVEL_CONFLICT' | 'ESTIMATION_UNAVAILABLE' | 'BLACKOUT' | 'CAPACITY';
+  direction: 'preceding' | 'following' | 'overlap';
+  previous_booking_id: number | null;
+  previous_booking_ref: string | null;
+  previous_start_datetime: string;
+  previous_end_datetime: string;
+  previous_dropoff_location: string | null;
+  next_booking_id: number | null;
+  next_booking_ref: string | null;
+  next_pickup_datetime: string;
+  next_pickup_location: string | null;
+  route_distance_miles: number | null;
+  route_duration_minutes: number | null;
+  adjusted_travel_minutes: number | null;
+  operational_buffer_minutes: number;
+  earliest_realistic_availability: string | null;
+  reason: string;
+}
+
+export interface AlternativeAssignment {
+  driver_id: number;
+  driver_name: string;
+  vehicle_id: number;
+  vehicle_name: string;
+  reason: string;
+}
+
+export interface SchedulingEvaluation {
+  outcome: SchedulingOutcome;
+  can_confirm: boolean;
+  driver_id: number | null;
+  driver_name: string | null;
+  vehicle_id: number | null;
+  vehicle_name: string | null;
+  scheduled_start_datetime: string;
+  estimated_end_datetime: string;
+  trip_duration_minutes: number;
+  operational_buffer_minutes: number;
+  traffic_safety_multiplier: number;
+  route_distance_miles: number | null;
+  route_duration_minutes: number | null;
+  route_provider: string | null;
+  route_calculated_at: string | null;
+  conflicts: SchedulingConflictDetail[];
+  alternatives: AlternativeAssignment[];
+  recommended_actions: Array<
+    'reschedule' | 'assign_driver' | 'assign_vehicle' | 'alternative_dispatch' | 'manual_review'
+  >;
+  summary: string;
+  evaluated_at: string;
 }
 
 export interface FlatZone {
@@ -104,6 +191,16 @@ export interface BookingRecord {
   airport_pickup_style: AirportPickupStyle | null;
   vehicle_id: number | null;
   vehicle_name: string;
+  driver_id: number | null;
+  driver_name: string | null;
+  estimated_end_datetime: string | null;
+  scheduling_status: string;
+  scheduling_evaluation_json: string | null;
+  scheduling_evaluated_at: string | null;
+  route_distance_miles: number | null;
+  route_duration_minutes: number | null;
+  route_provider: string | null;
+  route_calculated_at: string | null;
   passengers: number;
   luggage: number;
   customer_name: string;

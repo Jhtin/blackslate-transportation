@@ -8,6 +8,7 @@
     "deploy": "wrangler deploy",
     "cf-typegen": "wrangler types",
     "typecheck": "tsc --noEmit",
+    "test": "tsc --strict --module commonjs --moduleResolution node --target ES2022 --esModuleInterop --skipLibCheck --outDir .test-dist worker-configuration.d.ts src/lib/availability.ts src/lib/routing.ts src/lib/scheduling.ts tests/scheduling.test.ts && node --test .test-dist/tests/scheduling.test.js",
     "db:migrate:local": "wrangler d1 migrations apply blackslate-db --local",
     "db:migrate:remote": "wrangler d1 migrations apply blackslate-db --remote"
   },

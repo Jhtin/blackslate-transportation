@@ -27,6 +27,7 @@
 
   let fleetCache = [];
   let fleetPage = 1;
+  let driversCache = [];
 
   let zonesCache = [];
   const zonesSort = { key: 'flat_rate', dir: 'asc' };
@@ -98,6 +99,18 @@
 
   function money(n) {
     return '$' + Number(n || 0).toFixed(2);
+  }
+
+  function fmtDate(iso) {
+    if (!iso) return '—';
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return String(iso);
+    return d.toLocaleString('en-US', {
+      month: 'short',
+      day: 'numeric',
+      hour: 'numeric',
+      minute: '2-digit',
+    });
   }
 
   async function api(path, opts = {}) {
@@ -608,8 +621,16 @@
               ${b.flat_zone_name ? `<p class="text-gold-light">Zone: ${esc(b.flat_zone_name)}</p>` : ''}
             </div>
             <div class="space-y-1">
-              <p class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Trip Specs</p>
+              <p class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Trip Specs &amp; Dispatch</p>
               <p>${b.passengers} pax · ${b.luggage} bags · ${esc(b.vehicle_name)}</p>
+              ${b.driver_name ? `<p class="text-slate-300">Driver: <strong class="text-white">${esc(b.driver_name)}</strong></p>` : ''}
+              ${b.scheduling_status && b.scheduling_status !== 'UNVERIFIED' ? `<p class="mt-1"><span class="inline-flex px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider ${
+                b.scheduling_status === 'AVAILABLE'
+                  ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-400/30'
+                  : b.scheduling_status === 'ALTERNATIVE_AVAILABLE'
+                    ? 'bg-gold/15 text-gold-light border border-gold/40'
+                    : 'bg-amber-500/15 text-amber-300 border border-amber-400/40'
+              }">${esc(b.scheduling_status.replace(/_/g, ' '))}</span></p>` : ''}
               ${b.flight_number ? `<p>Flight: <strong class="text-white">${esc(b.flight_number)}</strong> (${esc(b.airport_pickup_style || 'curbside')})</p>` : ''}
               ${b.voucher_code ? `<p class="text-emerald-400">Promo: ${esc(b.voucher_code)} (-${money(b.discount_amount)})</p>` : ''}
               ${b.special_requests ? `<p class="text-amber-200 mt-1">Client note: ${esc(b.special_requests)}</p>` : ''}
@@ -619,6 +640,7 @@
           <div class="pt-3.5 border-t border-white/10 space-y-3">
             <div class="flex flex-wrap items-center gap-2 text-xs">
               <button data-id="${b.id}" data-status="confirmed" class="status-action px-3.5 py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-300 font-semibold transition">Confirm Ride</button>
+              <button data-dispatch-id="${b.id}" class="open-dispatch-btn px-3.5 py-2 rounded-xl bg-gold/15 hover:bg-gold/25 border border-gold/40 text-gold-light font-semibold transition">Dispatch / Check</button>
               <button data-id="${b.id}" data-status="completed" class="status-action px-3.5 py-2 rounded-xl bg-blue-500/20 hover:bg-blue-500/30 border border-blue-400/40 text-blue-300 font-semibold transition">Complete</button>
               <button data-id="${b.id}" data-status="cancelled" class="status-action px-3.5 py-2 rounded-xl bg-red-500/15 hover:bg-red-500/25 border border-red-400/40 text-red-300 font-medium transition">Cancel</button>
               <span class="hidden sm:inline text-white/15 mx-1">|</span>
@@ -635,15 +657,29 @@
         .join('');
     }
 
+    container.querySelectorAll('.open-dispatch-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const bk = bookingsCache.find((x) => Number(x.id) === Number(btn.dataset.dispatchId));
+        if (bk) openDispatchModal(bk);
+      });
+    });
+
     container.querySelectorAll('.status-action').forEach((btn) => {
       btn.addEventListener('click', async () => {
-        await api(`/api/admin/bookings/${btn.dataset.id}`, {
+        const res = await api(`/api/admin/bookings/${btn.dataset.id}`, {
           method: 'PATCH',
           body: JSON.stringify({
             status: btn.dataset.status,
             notify_client_sms: $('notifySmsOnStatus').checked,
           }),
         });
+        if (!res.ok) {
+          toast(res.error || 'Scheduling conflict prevented confirmation', true);
+          const bk = bookingsCache.find((x) => Number(x.id) === Number(btn.dataset.id));
+          if (bk && res.scheduling) openDispatchModal(bk, res.scheduling);
+          loadBookings();
+          return;
+        }
         toast(`Reservation marked ${btn.dataset.status}`);
         loadBookings();
         loadOverview();
@@ -920,9 +956,60 @@
   }
 
   async function loadFleet() {
-    const data = await api('/api/admin/fleet');
-    fleetCache = data.fleet || [];
+    const [fData, dData] = await Promise.all([api('/api/admin/fleet'), api('/api/admin/drivers')]);
+    fleetCache = fData.fleet || [];
+    driversCache = dData.drivers || [];
     renderFleetList();
+    renderDriversList();
+  }
+
+  function renderDriversList() {
+    const list = $('driversAdminList');
+    if (!list) return;
+    if (!driversCache.length) {
+      list.innerHTML = '<p class="text-xs text-slate-500">No drivers configured yet.</p>';
+      return;
+    }
+    list.innerHTML = driversCache
+      .map(
+        (d) => `
+      <div class="p-3.5 rounded-xl bg-obsidian border border-white/10 flex flex-wrap items-center justify-between gap-3 text-xs">
+        <div>
+          <p class="font-semibold text-white">${esc(d.name)} <span class="ml-2 px-2 py-0.5 rounded-full text-[10px] ${
+            d.active ? 'bg-emerald-500/15 text-emerald-300' : 'bg-slate-700 text-slate-400'
+          }">${d.active ? 'Active' : 'Inactive'}</span></p>
+          <p class="text-slate-400 mt-0.5">${esc(d.phone || 'No phone')} · ${esc(d.email || 'No email')}</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" data-toggle-driver="${d.id}" class="px-3 py-1.5 rounded-lg border border-white/15 hover:border-gold/50 text-slate-300 hover:text-white transition">${
+            d.active ? 'Disable' : 'Enable'
+          }</button>
+          <button type="button" data-del-driver="${d.id}" class="px-3 py-1.5 rounded-lg border border-red-400/30 hover:bg-red-500/15 text-red-300 transition">Remove</button>
+        </div>
+      </div>`
+      )
+      .join('');
+
+    list.querySelectorAll('[data-toggle-driver]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const d = driversCache.find((x) => Number(x.id) === Number(btn.dataset.toggleDriver));
+        if (!d) return;
+        await api(`/api/admin/drivers/${d.id}`, {
+          method: 'PUT',
+          body: JSON.stringify({ ...d, active: d.active ? 0 : 1 }),
+        });
+        toast(`Driver ${d.active ? 'disabled' : 'enabled'}`);
+        loadFleet();
+      });
+    });
+
+    list.querySelectorAll('[data-del-driver]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        await api(`/api/admin/drivers/${btn.dataset.delDriver}`, { method: 'DELETE' });
+        toast('Driver removed');
+        loadFleet();
+      });
+    });
   }
 
   function renderFleetList() {
@@ -1029,6 +1116,8 @@
     $('cfgHourly').value = p.hourly_rate;
     $('cfgHourlyMin').value = p.hourly_min_hours;
     $('cfgNotice').value = p.min_advance_notice_hours;
+    if ($('cfgOpBuffer')) $('cfgOpBuffer').value = p.operational_buffer_minutes ?? 15;
+    if ($('cfgSafetyMult')) $('cfgSafetyMult').value = p.traffic_safety_multiplier ?? 1.15;
 
     zonesCache = zRes.zones || [];
     renderZonesTable();
@@ -1467,6 +1556,8 @@
         hourly_rate: Number($('cfgHourly').value),
         hourly_min_hours: Number($('cfgHourlyMin').value),
         min_advance_notice_hours: Number($('cfgNotice').value),
+        operational_buffer_minutes: Number($('cfgOpBuffer')?.value ?? 15),
+        traffic_safety_multiplier: Number($('cfgSafetyMult')?.value ?? 1.15),
       }),
     });
     toast('Fare rules saved');
@@ -1549,6 +1640,201 @@
     if (e.target === $('adminMobileMoreSheet')) {
       $('adminMobileMoreSheet').classList.add('hidden');
     }
+  });
+
+  $('addDriverForm')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const res = await api('/api/admin/drivers', {
+      method: 'POST',
+      body: JSON.stringify({
+        name: $('newDriverName').value.trim(),
+        phone: $('newDriverPhone').value.trim(),
+        email: $('newDriverEmail').value.trim(),
+      }),
+    });
+    if (!res.ok) {
+      toast(res.error || 'Could not add driver', true);
+      return;
+    }
+    e.target.reset();
+    toast('Driver added to roster');
+    loadFleet();
+  });
+
+  // =========================================================================
+  // SMART DISPATCH & SCHEDULING VALIDATION MODAL
+  // =========================================================================
+  function toDatetimeLocalVal(iso) {
+    if (!iso) return '';
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return '';
+    const pad = (n) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  }
+
+  function renderSchedulingEvaluationBox(ev) {
+    const box = $('dmEvalBox');
+    if (!box || !ev) return;
+
+    const badgeTone =
+      ev.outcome === 'AVAILABLE'
+        ? 'bg-emerald-500/15 text-emerald-300 border-emerald-400/40'
+        : ev.outcome === 'ALTERNATIVE_AVAILABLE'
+          ? 'bg-gold/15 text-gold-light border-gold/40'
+          : ev.outcome === 'ESTIMATION_UNAVAILABLE' || ev.outcome === 'MANUAL_REVIEW'
+            ? 'bg-amber-500/15 text-amber-300 border-amber-400/40'
+            : 'bg-red-500/15 text-red-300 border-red-400/40';
+
+    const conflictsHtml = (ev.conflicts || [])
+      .map(
+        (c) => `
+        <div class="p-3 rounded-xl bg-graphite border border-white/10 space-y-1.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="font-semibold text-white uppercase tracking-wider text-[10px]">${esc(c.conflict_kind.replace(/_/g, ' '))} · ${esc(c.resource_type)} (${esc(c.resource_name)})</span>
+            ${c.earliest_realistic_availability ? `<span class="text-[11px] text-gold-light">Earliest Avail: ${esc(fmtDate(c.earliest_realistic_availability))}</span>` : ''}
+          </div>
+          <p class="text-slate-300 leading-relaxed">${esc(c.reason)}</p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1 text-[11px] text-slate-400">
+            <div>Prev: <strong class="text-slate-200">${esc(c.previous_booking_ref || 'Window')}</strong> (${esc(fmtDate(c.previous_start_datetime))} → ${esc(fmtDate(c.previous_end_datetime))})</div>
+            <div>Next Pickup: <strong class="text-slate-200">${esc(fmtDate(c.next_pickup_datetime))}</strong></div>
+            ${c.previous_dropoff_location ? `<div>Prev Drop-off: <span class="text-slate-200">${esc(c.previous_dropoff_location)}</span></div>` : ''}
+            ${c.next_pickup_location ? `<div>Next Pickup Loc: <span class="text-slate-200">${esc(c.next_pickup_location)}</span></div>` : ''}
+            ${c.route_duration_minutes !== null ? `<div>Road Travel: <strong class="text-white">${c.route_distance_miles ?? '—'} mi · ${c.route_duration_minutes}m</strong> (adj ${c.adjusted_travel_minutes}m + ${c.operational_buffer_minutes}m buffer)</div>` : ''}
+          </div>
+        </div>`
+      )
+      .join('');
+
+    const altsHtml = (ev.alternatives || []).length
+      ? `<div class="space-y-2 pt-2 border-t border-white/10">
+          <p class="text-[10px] font-semibold uppercase tracking-wider text-gold-light">Suggested Available Alternatives</p>
+          <div class="flex flex-wrap gap-2">
+            ${ev.alternatives
+              .slice(0, 4)
+              .map(
+                (a) => `<button type="button" data-apply-alt-driver="${a.driver_id}" data-apply-alt-vehicle="${a.vehicle_id}" class="apply-alt-btn px-3 py-1.5 rounded-xl bg-gold/15 hover:bg-gold/25 border border-gold/40 text-gold-light text-[11px] font-semibold transition">Use ${esc(a.driver_name)} + ${esc(a.vehicle_name)}</button>`
+              )
+              .join('')}
+          </div>
+        </div>`
+      : '';
+
+    box.innerHTML = `
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <span class="px-2.5 py-1 rounded-full border text-[10px] font-bold uppercase tracking-wider ${badgeTone}">${esc(ev.outcome.replace(/_/g, ' '))}</span>
+        <span class="text-[11px] text-slate-400">Est. End: <strong class="text-white">${esc(fmtDate(ev.estimated_end_datetime))}</strong> · Buffer: ${ev.operational_buffer_minutes}m</span>
+      </div>
+      <p class="text-slate-200 leading-relaxed">${esc(ev.summary)}</p>
+      ${conflictsHtml}
+      ${altsHtml}
+    `;
+
+    const confirmBtn = $('dmConfirmBtn');
+    if (confirmBtn) {
+      confirmBtn.disabled = !ev.can_confirm;
+      confirmBtn.classList.toggle('opacity-50', !ev.can_confirm);
+      confirmBtn.classList.toggle('cursor-not-allowed', !ev.can_confirm);
+    }
+
+    box.querySelectorAll('.apply-alt-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        $('dmDriver').value = btn.dataset.applyAltDriver;
+        $('dmVehicle').value = btn.dataset.applyAltVehicle;
+        window.BlackSlateUI?.syncSelects($('dispatchModal'));
+        runDispatchValidation();
+      });
+    });
+  }
+
+  async function openDispatchModal(booking, preloadedEval) {
+    if (!fleetCache.length || !driversCache.length) {
+      const [fData, dData] = await Promise.all([api('/api/admin/fleet'), api('/api/admin/drivers')]);
+      fleetCache = fData.fleet || [];
+      driversCache = dData.drivers || [];
+    }
+
+    $('dmBookingId').value = booking.id;
+    $('dmTitle').textContent = `Dispatch ${booking.reference_code} · ${booking.customer_name}`;
+    $('dmDriver').innerHTML = driversCache
+      .filter((d) => Number(d.active) === 1 || d.id === booking.driver_id)
+      .map((d) => `<option value="${d.id}">${esc(d.name)}${d.active ? '' : ' (Inactive)'}</option>`)
+      .join('');
+    $('dmVehicle').innerHTML = fleetCache
+      .filter((v) => Number(v.active) === 1 || v.id === booking.vehicle_id)
+      .map((v) => `<option value="${v.id}">${esc(v.name)} (${v.max_passengers} pax)</option>`)
+      .join('');
+
+    if (booking.driver_id) $('dmDriver').value = String(booking.driver_id);
+    if (booking.vehicle_id) $('dmVehicle').value = String(booking.vehicle_id);
+    $('dmDatetime').value = toDatetimeLocalVal(booking.pickup_datetime);
+    $('dmPickup').value = booking.pickup_address || '';
+    $('dmDropoff').value = booking.dropoff_address || '';
+    window.BlackSlateUI?.syncSelects($('dispatchModal'));
+
+    $('dispatchModal').classList.remove('hidden');
+    if (preloadedEval) {
+      renderSchedulingEvaluationBox(preloadedEval);
+    } else {
+      await runDispatchValidation();
+    }
+  }
+
+  async function runDispatchValidation() {
+    const id = $('dmBookingId').value;
+    if (!id) return;
+    $('dmEvalBox').innerHTML = '<p class="text-slate-400">Checking driver, vehicle, road travel time &amp; operational buffer...</p>';
+    const res = await api(`/api/admin/bookings/${id}/validate`, {
+      method: 'POST',
+      body: JSON.stringify({
+        driver_id: Number($('dmDriver').value) || null,
+        vehicle_id: Number($('dmVehicle').value) || null,
+        pickup_datetime: $('dmDatetime').value ? new Date($('dmDatetime').value).toISOString() : undefined,
+        pickup_address: $('dmPickup').value.trim(),
+        dropoff_address: $('dmDropoff').value.trim() || null,
+      }),
+    });
+    if (res.ok && res.scheduling) {
+      renderSchedulingEvaluationBox(res.scheduling);
+    } else {
+      $('dmEvalBox').innerHTML = `<p class="text-red-300">${esc(res.error || 'Validation failed')}</p>`;
+    }
+  }
+
+  async function saveDispatchChanges(targetStatus) {
+    const id = $('dmBookingId').value;
+    if (!id) return;
+    const res = await api(`/api/admin/bookings/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify({
+        status: targetStatus,
+        driver_id: Number($('dmDriver').value) || null,
+        vehicle_id: Number($('dmVehicle').value) || null,
+        pickup_datetime: $('dmDatetime').value ? new Date($('dmDatetime').value).toISOString() : undefined,
+        pickup_address: $('dmPickup').value.trim(),
+        dropoff_address: $('dmDropoff').value.trim() || null,
+        notify_client_sms: $('notifySmsOnStatus')?.checked || false,
+      }),
+    });
+    if (!res.ok) {
+      toast(res.error || 'Scheduling conflict prevented confirmation', true);
+      if (res.scheduling) renderSchedulingEvaluationBox(res.scheduling);
+      return;
+    }
+    $('dispatchModal').classList.add('hidden');
+    toast(targetStatus === 'confirmed' ? 'Booking validated & confirmed' : 'Saved as pending manual review');
+    loadBookings();
+    loadOverview();
+  }
+
+  $('closeDispatchModalBtn')?.addEventListener('click', () => $('dispatchModal').classList.add('hidden'));
+  $('dispatchModal')?.addEventListener('click', (e) => {
+    if (e.target === $('dispatchModal')) $('dispatchModal').classList.add('hidden');
+  });
+  $('dmValidateBtn')?.addEventListener('click', runDispatchValidation);
+  $('dmSavePendingBtn')?.addEventListener('click', () => saveDispatchChanges('pending'));
+  $('dmConfirmBtn')?.addEventListener('click', () => saveDispatchChanges('confirmed'));
+  ['dmDriver', 'dmVehicle', 'dmDatetime'].forEach((id) => {
+    $(id)?.addEventListener('change', runDispatchValidation);
   });
 
   // Boot shared BlackSlate Executive UI components (Spotlight + Custom Dropdowns)

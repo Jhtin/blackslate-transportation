@@ -418,6 +418,21 @@
               </div>
             </form>
           </div>
+
+          <!-- Independent Chauffeur / Driver Roster -->
+          <div class="p-6 rounded-2xl bg-graphite border border-white/10 space-y-4">
+            <div>
+              <h2 class="text-sm font-semibold text-gold uppercase tracking-wider">Chauffeurs &amp; Drivers</h2>
+              <p class="text-xs text-slate-400 mt-0.5">Drivers are evaluated independently from vehicles for travel-time and conflict validation.</p>
+            </div>
+            <div id="driversAdminList" class="space-y-3"></div>
+            <form id="addDriverForm" class="pt-4 border-t border-white/10 grid grid-cols-1 sm:grid-cols-4 gap-3 text-xs">
+              <input type="text" id="newDriverName" required placeholder="Driver Full Name *" class="px-3.5 py-2.5 rounded-xl bg-obsidian border border-white/15 text-white" />
+              <input type="tel" id="newDriverPhone" placeholder="Mobile Phone" class="px-3.5 py-2.5 rounded-xl bg-obsidian border border-white/15 text-white" />
+              <input type="email" id="newDriverEmail" placeholder="Email" class="px-3.5 py-2.5 rounded-xl bg-obsidian border border-white/15 text-white" />
+              <button type="submit" class="py-2.5 rounded-xl bg-gold hover:bg-gold-light text-obsidian font-semibold">Add Driver</button>
+            </form>
+          </div>
         </section>
 
         <!-- =============================================================== -->
@@ -453,6 +468,14 @@
               <label class="space-y-1">
                 <span class="text-slate-400">Advance Notice (hrs)</span>
                 <input type="number" step="1" id="cfgNotice" class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian border border-white/15 text-white tabular-nums" />
+              </label>
+              <label class="space-y-1">
+                <span class="text-slate-400">Turnaround Buffer (min)</span>
+                <input type="number" step="5" min="0" max="180" id="cfgOpBuffer" class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian border border-white/15 text-white tabular-nums" />
+              </label>
+              <label class="space-y-1">
+                <span class="text-slate-400">Traffic Safety Margin (×)</span>
+                <input type="number" step="0.05" min="1" max="2.5" id="cfgSafetyMult" class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian border border-white/15 text-white tabular-nums" />
               </label>
             </div>
             <button type="submit" class="w-full py-3 rounded-xl bg-gold hover:bg-gold-light text-obsidian font-semibold text-xs uppercase tracking-wider">Save Fare Rules</button>
@@ -679,6 +702,68 @@
           <button type="submit" class="px-6 py-2.5 rounded-xl bg-gold hover:bg-gold-light text-obsidian font-semibold">Save &amp; Add to Calendar</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- SMART DISPATCH & SCHEDULING VALIDATION MODAL                          -->
+  <!-- ===================================================================== -->
+  <div id="dispatchModal" class="hidden fixed inset-0 z-50 bg-obsidian/85 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="w-full max-w-2xl bg-graphite border-t sm:border border-gold/40 rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden max-h-[92vh] flex flex-col">
+      <div class="sm:hidden pt-2.5 flex justify-center"><span class="w-10 h-1 rounded-full bg-white/20"></span></div>
+      <div class="px-6 py-4 border-b border-white/10 flex items-center justify-between gap-3">
+        <div>
+          <p class="text-[10px] font-semibold uppercase tracking-[0.22em] text-gold">Smart Dispatch Validation</p>
+          <h2 id="dmTitle" class="font-serif text-2xl font-semibold text-white">Validate &amp; Assign Booking</h2>
+        </div>
+        <button type="button" id="closeDispatchModalBtn" title="Close" aria-label="Close" class="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+      <div class="p-6 space-y-4 overflow-y-auto text-xs bs-dark-scroll">
+        <input type="hidden" id="dmBookingId" />
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <label class="space-y-1">
+            <span class="text-slate-400">Assigned Driver</span>
+            <select id="dmDriver" class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian border border-white/15 text-white"></select>
+          </label>
+          <label class="space-y-1">
+            <span class="text-slate-400">Assigned Vehicle</span>
+            <select id="dmVehicle" class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian border border-white/15 text-white"></select>
+          </label>
+          <label class="space-y-1 sm:col-span-2">
+            <span class="text-slate-400">Pickup Date &amp; Time (Reschedule)</span>
+            <input type="datetime-local" id="dmDatetime" class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian border border-white/15 text-white" />
+          </label>
+          <label class="space-y-1">
+            <span class="text-slate-400">Pickup Address</span>
+            <input type="text" id="dmPickup" class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian border border-white/15 text-white" />
+          </label>
+          <label class="space-y-1">
+            <span class="text-slate-400">Drop-off Address</span>
+            <input type="text" id="dmDropoff" class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian border border-white/15 text-white" />
+          </label>
+        </div>
+
+        <!-- Live Scheduling Evaluation Output -->
+        <div id="dmEvalBox" class="p-4 rounded-2xl bg-obsidian border border-white/10 space-y-3">
+          <p class="text-slate-400">Click <strong>Validate Schedule</strong> to check driver, vehicle, road travel time, and turnaround buffer.</p>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/10">
+          <button type="button" id="dmValidateBtn" class="px-4 py-2.5 rounded-xl bg-obsidian border border-gold/45 hover:bg-gold/15 text-gold-light font-semibold transition">
+            Validate Schedule
+          </button>
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" id="dmSavePendingBtn" class="px-4 py-2.5 rounded-xl border border-white/15 hover:border-amber-400/50 text-amber-300 font-medium transition">
+              Leave Pending / Manual Review
+            </button>
+            <button type="button" id="dmConfirmBtn" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold transition">
+              Confirm &amp; Dispatch
+            </button>
+          </div>
+        </div>
+      </div>
     </div>
   </div>
 
