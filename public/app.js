@@ -1698,6 +1698,9 @@
       const b = data.booking;
       $('confRef').textContent = b.return_leg ? `${b.reference_code} & ${b.return_leg.reference_code}` : b.reference_code;
       $('confIcsLink').href = b.ics_url;
+      if ($('confTrackLink')) {
+        $('confTrackLink').href = `/track?ref=${encodeURIComponent(b.reference_code)}`;
+      }
       if ($('confReceiptLink') && b.receipt_url) {
         $('confReceiptLink').href = b.receipt_url;
       }

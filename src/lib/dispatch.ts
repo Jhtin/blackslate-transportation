@@ -114,8 +114,16 @@ export function escapeHtml(input: string | null | undefined): string {
 export function buildBookingEmailHtml(
   booking: BookingRecord,
   settings: SiteSettings,
-  isDriverCopy: boolean
+  isDriverCopy: boolean,
+  appUrl = 'https://blackslate-transportation.builtbyjstin.workers.dev'
 ): string {
+  const baseUrl = appUrl.replace(/\/$/, '');
+  const ctaUrl = isDriverCopy
+    ? `${baseUrl}/admin`
+    : `${baseUrl}/track?ref=${encodeURIComponent(booking.reference_code)}`;
+  const ctaLabel = isDriverCopy
+    ? 'Open Chauffeur Dispatch Portal'
+    : 'Track Live Status &amp; Print Receipt';
   const pickupFormatted = escapeHtml(formatReadableDate(booking.pickup_datetime));
   const serviceLabel = escapeHtml(
     booking.service_type.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())
@@ -181,7 +189,10 @@ export function buildBookingEmailHtml(
               : ''
           }
         </table>
-        <div style="margin-top:18px;padding:12px 14px;background:#0B0D10;border:1px solid rgba(255,255,255,0.08);border-radius:10px;font-size:12px;color:#9CA3AF;">
+        <div style="margin-top:20px;">
+          <a href="${escapeHtml(ctaUrl)}" style="display:inline-block;padding:11px 22px;border-radius:999px;background:#C8A96A;color:#090B10;font-weight:700;font-size:12px;letter-spacing:1px;text-transform:uppercase;text-decoration:none;">${ctaLabel}</a>
+        </div>
+        <div style="margin-top:16px;padding:12px 14px;background:#0B0D10;border:1px solid rgba(255,255,255,0.08);border-radius:10px;font-size:12px;color:#9CA3AF;">
           A calendar invitation (<code>${escapeHtml(booking.reference_code)}.ics</code>) is attached so you can add this reservation directly to your calendar.<br/>
           ${escapeHtml(settings.cancellation_policy)} ${escapeHtml(settings.wait_time_policy)}
         </div>
@@ -365,12 +376,13 @@ export async function dispatchBookingNotifications(
 
   if (settings.email_enabled === 1) {
     // 1. Dispatch / Calendar Sync Email to Kyle (prioritized)
+    const appUrl = env.APP_URL || 'https://blackslate-transportation.builtbyjstin.workers.dev';
     const dispatchEmail = settings.dispatch_email || settings.public_email;
     const driverRes = await sendResendEmail(
       env,
       dispatchEmail,
       `[New Dispatch] ${booking.reference_code} · ${booking.customer_name} · ${pickupReadable}`,
-      buildBookingEmailHtml(booking, settings, true),
+      buildBookingEmailHtml(booking, settings, true, appUrl),
       icsContent,
       icsFilename,
       true
@@ -391,7 +403,7 @@ export async function dispatchBookingNotifications(
       env,
       booking.customer_email,
       `BlackSlate Transportation — Reservation Request ${booking.reference_code}`,
-      buildBookingEmailHtml(booking, settings, false),
+      buildBookingEmailHtml(booking, settings, false, appUrl),
       icsContent,
       icsFilename,
       false

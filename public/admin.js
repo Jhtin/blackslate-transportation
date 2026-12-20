@@ -44,7 +44,7 @@
 
   function buildConfirmedSmsHref(b) {
     const dt = fmtDate(b.pickup_datetime);
-    const trackUrl = `${window.location.origin}/track`;
+    const trackUrl = `${window.location.origin}/track?ref=${encodeURIComponent(b.reference_code)}`;
     return buildQuickSmsHref(
       b.customer_phone,
       `Hello ${b.customer_name}, your BlackSlate Transportation reservation (${b.reference_code}) is CONFIRMED for ${dt}. Pickup: ${b.pickup_address}${b.dropoff_address ? ' -> ' + b.dropoff_address : ''}. Vehicle: ${b.vehicle_name}. Est. Total: ${money(b.estimated_total)} (Pay In-Person). Track & receipt: ${trackUrl}`
