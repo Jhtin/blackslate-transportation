@@ -490,47 +490,48 @@
 
     $('summaryVehicle').textContent = v.name;
     $('fleetContainer').innerHTML = `
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
-        <div class="lg:col-span-6 space-y-3">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-7 lg:gap-14 items-center">
+        <div class="lg:col-span-6 space-y-2.5 sm:space-y-3">
           <div class="relative bs-elev-luxe rounded-3xl overflow-hidden bg-graphite border border-white/[0.08]">
-            <img id="fleetMainImg" src="${escapeHtml(v.image_url)}" alt="${escapeHtml(v.name)} Exterior" class="w-full h-52 sm:h-80 object-cover transition duration-300" />
+            <img id="fleetMainImg" src="${escapeHtml(v.image_url)}" alt="${escapeHtml(v.name)} Exterior" loading="lazy" decoding="async" class="w-full h-52 sm:h-80 object-cover transition duration-300" />
           </div>
-          <div class="grid grid-cols-2 gap-3">
+          <div class="grid grid-cols-2 gap-2.5 sm:gap-3">
             <button type="button" data-fleet-src="${escapeHtml(v.image_url)}" class="fleet-thumb group relative rounded-2xl overflow-hidden border border-gold shadow-md text-left">
-              <img src="${escapeHtml(v.image_url)}" alt="2025 Suburban Exterior" class="w-full h-16 sm:h-24 object-cover group-hover:scale-105 transition" />
-              <span class="absolute bottom-1.5 left-2 px-2 py-0.5 rounded bg-obsidian/85 text-[10px] font-medium text-white">Exterior · Nashville</span>
+              <img src="${escapeHtml(v.image_url)}" alt="2025 Suburban Exterior" loading="lazy" decoding="async" class="w-full h-16 sm:h-24 object-cover group-hover:scale-105 transition" />
+              <span class="absolute bottom-1.5 left-2 px-2 py-0.5 rounded bg-obsidian/85 text-[10px] font-medium text-white">Exterior</span>
             </button>
             <button type="button" data-fleet-src="/assets/suburban-interior.jpg" class="fleet-thumb group relative rounded-2xl overflow-hidden border border-white/10 hover:border-gold/50 shadow-md text-left">
-              <img src="/assets/suburban-interior.jpg" alt="2025 Suburban Executive Interior Cabin" class="w-full h-16 sm:h-24 object-cover group-hover:scale-105 transition" />
-              <span class="absolute bottom-1.5 left-2 px-2 py-0.5 rounded bg-obsidian/85 text-[10px] font-medium text-gold-light">Executive Cabin Interior</span>
+              <img src="/assets/suburban-interior.jpg" alt="2025 Suburban Executive Interior Cabin" loading="lazy" decoding="async" class="w-full h-16 sm:h-24 object-cover group-hover:scale-105 transition" />
+              <span class="absolute bottom-1.5 left-2 px-2 py-0.5 rounded bg-obsidian/85 text-[10px] font-medium text-gold-light">Executive Cabin</span>
             </button>
           </div>
         </div>
-        <div class="lg:col-span-6 space-y-6">
-          <div class="space-y-3">
+        <div class="lg:col-span-6 space-y-4 sm:space-y-6">
+          <div class="space-y-2 sm:space-y-3">
             <p class="text-[11px] font-semibold uppercase tracking-[0.26em] text-gold">Flagship Vehicle</p>
-            <h2 class="font-serif text-3xl sm:text-4xl font-semibold tracking-tight text-white">
+            <h2 class="font-serif text-2xl sm:text-4xl font-semibold tracking-tight text-white">
               Your Private <span class="italic text-gold-light">${escapeHtml(v.name)}</span>
             </h2>
-            <p class="text-sm text-slate-300/90 leading-relaxed font-light">${escapeHtml(v.description)}</p>
+            <p id="fleetDescText" class="line-clamp-2 sm:line-clamp-none text-xs sm:text-sm text-slate-300/90 leading-relaxed font-light">${escapeHtml(v.description)}</p>
+            <button type="button" id="toggleFleetDescBtn" class="sm:hidden text-[11px] font-semibold uppercase tracking-[0.14em] text-gold-light">Read details ↓</button>
           </div>
 
-          <div class="grid grid-cols-2 gap-3 text-xs">
-            <div class="p-4 rounded-2xl bg-graphite/50 border border-white/[0.07]">
+          <div class="grid grid-cols-2 gap-2.5 sm:gap-3 text-xs">
+            <div class="p-3 sm:p-4 rounded-2xl bg-graphite/50 border border-white/[0.07]">
               <p class="text-[10px] uppercase tracking-[0.16em] text-gold">Capacity</p>
-              <p class="font-semibold text-white mt-1">${v.max_passengers} Guests · ${v.max_luggage} Bags</p>
+              <p class="font-semibold text-white mt-0.5 sm:mt-1">${v.max_passengers} Guests · ${v.max_luggage} Bags</p>
             </div>
-            <div class="p-4 rounded-2xl bg-graphite/50 border border-white/[0.07]">
+            <div class="p-3 sm:p-4 rounded-2xl bg-graphite/50 border border-white/[0.07]">
               <p class="text-[10px] uppercase tracking-[0.16em] text-gold">Cabin</p>
-              <p class="font-semibold text-white mt-1">${escapeHtml(v.color)} · Leather</p>
+              <p class="font-semibold text-white mt-0.5 sm:mt-1">${escapeHtml(v.color)} · Leather</p>
             </div>
-            <div class="p-4 rounded-2xl bg-graphite/50 border border-white/[0.07]">
+            <div class="p-3 sm:p-4 rounded-2xl bg-graphite/50 border border-white/[0.07]">
               <p class="text-[10px] uppercase tracking-[0.16em] text-gold">Amenities</p>
-              <p class="font-semibold text-white mt-1">Chilled Water · USB-C</p>
+              <p class="font-semibold text-white mt-0.5 sm:mt-1">Chilled Water · USB-C</p>
             </div>
-            <div class="p-4 rounded-2xl bg-graphite/50 border border-white/[0.07]">
+            <div class="p-3 sm:p-4 rounded-2xl bg-graphite/50 border border-white/[0.07]">
               <p class="text-[10px] uppercase tracking-[0.16em] text-gold">Availability</p>
-              <p class="font-semibold text-white mt-1">24/7 by Reservation</p>
+              <p class="font-semibold text-white mt-0.5 sm:mt-1">24/7 by Reservation</p>
             </div>
           </div>
 
@@ -539,6 +540,15 @@
           </a>
         </div>
       </div>`;
+
+    $('toggleFleetDescBtn')?.addEventListener('click', () => {
+      const desc = $('fleetDescText');
+      const btn = $('toggleFleetDescBtn');
+      if (!desc || !btn) return;
+      const expanded = !desc.classList.contains('line-clamp-2');
+      desc.classList.toggle('line-clamp-2', expanded);
+      btn.textContent = expanded ? 'Read details ↓' : 'Show less ↑';
+    });
 
     document.querySelectorAll('.fleet-thumb').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -563,9 +573,9 @@
     const grid = $('regionalDestinationsGrid');
     grid.innerHTML = REGIONAL_DESTINATIONS.map(
       (d, idx) => `
-      <button type="button" data-dest-idx="${idx}" class="dest-pill bs-elev-pill px-3.5 py-3 sm:px-5 sm:py-3.5 rounded-2xl bg-obsidian/55 border border-white/[0.07] hover:border-gold/45 flex items-center justify-between gap-2 sm:gap-3 text-left transition group">
+      <button type="button" data-dest-idx="${idx}" class="dest-pill bs-elev-pill shrink-0 w-[168px] md:w-auto snap-start px-3.5 py-2.5 sm:px-5 sm:py-3.5 rounded-2xl bg-obsidian/55 border border-white/[0.07] hover:border-gold/45 flex items-center justify-between gap-2 sm:gap-3 text-left transition group">
         <div class="min-w-0">
-          <span class="block text-[11px] sm:text-sm font-semibold text-white truncate">${escapeHtml(d.label)}</span>
+          <span class="block text-xs sm:text-sm font-semibold text-white truncate">${escapeHtml(d.label)}</span>
           <span class="block text-[10px] sm:text-[11px] text-slate-400 tabular-nums mt-0.5">~${d.miles} mi</span>
         </div>
         <span class="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-graphite border border-white/10 group-hover:border-gold/40 group-hover:bg-gold text-gold-light group-hover:text-obsidian flex items-center justify-center shrink-0 transition">
@@ -2566,6 +2576,15 @@
     }
     syncLiveItineraryPreview();
     autoSyncP2PDistanceOnTabSwitch();
+  });
+
+  $('toggleBioBtn')?.addEventListener('click', () => {
+    const bio = $('executiveBioText');
+    const btn = $('toggleBioBtn');
+    if (!bio || !btn) return;
+    const expanded = !bio.classList.contains('line-clamp-3');
+    bio.classList.toggle('line-clamp-3', expanded);
+    btn.textContent = expanded ? 'Read full bio ↓' : 'Show less ↑';
   });
 
   $('copyConfRefBtn')?.addEventListener('click', async () => {
