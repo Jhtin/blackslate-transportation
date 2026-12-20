@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/bs-ui.css?v=20261221a" />
+  <link rel="stylesheet" href="/bs-ui.css?v=20261221b" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" media="print" onload="this.media='all'" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -820,12 +820,12 @@
   </div>
 
   <!-- ===================================================================== -->
-  <!-- QUICK MANUAL PHONE / TEXT BOOKING MODAL                               -->
+  <!-- QUICK MANUAL PHONE / TEXT BOOKING MODAL (Direct Dispatch)             -->
   <!-- ===================================================================== -->
   <div id="manualBookingModal" class="hidden fixed inset-0 z-50 bg-obsidian/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="w-full max-w-xl bg-graphite border-t sm:border border-gold/40 rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden max-h-[92vh] flex flex-col">
+    <div class="w-full max-w-2xl bg-graphite border-t sm:border border-gold/40 rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden max-h-[94vh] flex flex-col">
       <div class="sm:hidden pt-2.5 flex justify-center"><span class="w-10 h-1 rounded-full bg-white/20"></span></div>
-      <div class="px-6 py-4 border-b border-white/10 flex items-center justify-between">
+      <div class="px-6 py-4 border-b border-white/10 flex items-center justify-between gap-3">
         <div>
           <p class="text-[10px] font-semibold uppercase tracking-[0.22em] text-gold">Direct Dispatch</p>
           <h2 class="font-serif text-2xl font-semibold text-white">Log Phone / Text Booking</h2>
@@ -834,8 +834,9 @@
           <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
         </button>
       </div>
-      <form id="manualBookingForm" class="p-6 space-y-4 overflow-y-auto text-xs">
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+      <form id="manualBookingForm" class="p-5 sm:p-6 space-y-4 overflow-y-auto text-xs bs-dark-scroll" autocomplete="off">
+        <!-- Client Info -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <label class="space-y-1">
             <span class="text-slate-400">Client Full Name *</span>
             <input type="text" id="mbName" required placeholder="John Smith" class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian border border-white/15 text-white" />
@@ -845,22 +846,22 @@
             <input type="tel" id="mbPhone" placeholder="(615) 555-0188" class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian border border-white/15 text-white" />
           </label>
           <label class="space-y-1">
-            <span class="text-slate-400">Client Email (for .ics / Receipt)</span>
+            <span class="text-slate-400">Client Email (.ics / Receipt)</span>
             <input type="email" id="mbEmail" placeholder="client@company.com" class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian border border-white/15 text-white" />
           </label>
+        </div>
+
+        <!-- Schedule & Service -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
           <label class="space-y-1">
-            <span class="text-slate-400">Pickup Date &amp; Time *</span>
-            <input type="datetime-local" id="mbDatetime" required class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian border border-white/15 text-white" />
+            <span class="text-slate-400">Pickup Date *</span>
+            <input type="date" id="mbDate" required class="w-full px-3 py-2.5 rounded-xl bg-obsidian border border-white/15 text-white" />
           </label>
           <label class="space-y-1">
-            <span class="text-slate-400">Pickup Address *</span>
-            <input type="text" id="mbPickup" required placeholder="BNA Airport or Hotel" class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian border border-white/15 text-white" />
+            <span class="text-slate-400">Pickup Time *</span>
+            <select id="mbTime" required class="w-full px-3 py-2.5 rounded-xl bg-obsidian border border-white/15 text-white"></select>
           </label>
-          <label class="space-y-1">
-            <span class="text-slate-400">Drop-off Address</span>
-            <input type="text" id="mbDropoff" placeholder="Downtown Nashville / Franklin" class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian border border-white/15 text-white" />
-          </label>
-          <label class="space-y-1">
+          <label class="space-y-1 col-span-2">
             <span class="text-slate-400">Service Type</span>
             <select id="mbService" class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian border border-white/15 text-white">
               <option value="airport_transfer">Airport Transfer (BNA)</option>
@@ -870,27 +871,128 @@
               <option value="event">Events / Night Out</option>
             </select>
           </label>
-          <label class="space-y-1">
+        </div>
+
+        <!-- Service-Specific Helper (BNA Flat Zone OR Hourly Duration) + Agreed Fare -->
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end p-3.5 rounded-2xl bg-obsidian/65 border border-white/[0.08]">
+          <div id="mbZoneWrap" class="sm:col-span-6 space-y-1">
+            <label for="mbZoneSelect" class="block text-slate-400">BNA Flat Zone (Auto-fills fare)</label>
+            <select id="mbZoneSelect" class="w-full px-3.5 py-2.5 rounded-xl bg-graphite border border-white/15 text-white"></select>
+          </div>
+          <div id="mbHoursWrap" class="hidden sm:col-span-6 space-y-1">
+            <label for="mbHours" class="block text-slate-400">Charter Duration</label>
+            <select id="mbHours" class="w-full px-3.5 py-2.5 rounded-xl bg-graphite border border-white/15 text-white">
+              <option value="2">2 Hours (Min)</option>
+              <option value="3" selected>3 Hours</option>
+              <option value="4">4 Hours</option>
+              <option value="5">5 Hours</option>
+              <option value="6">6 Hours</option>
+              <option value="8">8 Hours</option>
+              <option value="10">10 Hours</option>
+              <option value="12">12 Hours</option>
+            </select>
+          </div>
+          <div id="mbDistanceInfoWrap" class="hidden sm:col-span-6 space-y-1">
+            <span class="block text-slate-400">Estimated Route Distance</span>
+            <div id="mbRouteBadge" class="min-h-[40px] px-3.5 py-2 rounded-xl bg-graphite border border-white/10 text-slate-300 flex items-center justify-between gap-2">
+              <span id="mbRouteText">Type or pin addresses to calculate miles</span>
+            </div>
+          </div>
+          <label class="sm:col-span-3 space-y-1">
             <span class="text-slate-400">Agreed Fare ($) *</span>
-            <input type="number" step="1" id="mbTotal" required value="60" class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian border border-white/15 text-white tabular-nums" />
+            <input type="number" step="1" min="0" id="mbTotal" required value="60" class="w-full px-3.5 py-2.5 rounded-xl bg-graphite border border-gold/40 text-gold-light font-semibold tabular-nums" />
           </label>
-          <label class="space-y-1">
-            <span class="text-slate-400">Flight # (Optional)</span>
-            <input type="text" id="mbFlight" placeholder="DL 1428" class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian border border-white/15 text-white" />
-          </label>
-          <label class="space-y-1">
-            <span class="text-slate-400">Notes</span>
-            <input type="text" id="mbNotes" placeholder="Phone booking / VIP note" class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian border border-white/15 text-white" />
+          <label class="sm:col-span-3 space-y-1">
+            <span class="text-slate-400">Booking Status</span>
+            <select id="mbStatus" class="w-full px-3 py-2.5 rounded-xl bg-graphite border border-white/15 text-white">
+              <option value="confirmed">Confirmed</option>
+              <option value="pending">Pending Inquiry</option>
+            </select>
           </label>
         </div>
+
+        <!-- Addresses with Instant Autocomplete + Collapsible Pin-on-Map -->
+        <div class="space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-400">Pickup &amp; Drop-off Route</span>
+            <button type="button" id="mbToggleMapBtn" aria-expanded="false" class="px-3 py-1.5 rounded-lg bg-obsidian border border-gold/35 hover:bg-gold/15 text-gold-light text-[11px] font-semibold inline-flex items-center gap-1.5 transition">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+              <span>Pin on Map</span>
+            </button>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="space-y-1 relative">
+              <label for="mbPickup" class="block text-slate-400">Pickup Address *</label>
+              <input type="text" id="mbPickup" required placeholder="BNA Airport, Hotel, or Street" class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian border border-white/15 text-white" />
+              <div id="mbPickupSuggest" class="hidden absolute left-0 min-w-full w-max max-w-[min(calc(100vw-3rem),24rem)] top-full mt-1 z-[90] bg-obsidian border border-gold/40 rounded-xl shadow-2xl overflow-hidden text-xs divide-y divide-white/10"></div>
+              <p id="mbPickupPinBadge" class="hidden text-[10px] text-emerald-300 font-medium"></p>
+            </div>
+            <div class="space-y-1 relative">
+              <label for="mbDropoff" class="block text-slate-400">Drop-off Address</label>
+              <input type="text" id="mbDropoff" placeholder="Downtown Nashville / Franklin" class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian border border-white/15 text-white" />
+              <div id="mbDropoffSuggest" class="hidden absolute left-0 min-w-full w-max max-w-[min(calc(100vw-3rem),24rem)] top-full mt-1 z-[90] bg-obsidian border border-gold/40 rounded-xl shadow-2xl overflow-hidden text-xs divide-y divide-white/10"></div>
+              <p id="mbDropoffPinBadge" class="hidden text-[10px] text-emerald-300 font-medium"></p>
+            </div>
+          </div>
+
+          <!-- Collapsible Inline Dark Leaflet Pin Map -->
+          <div id="mbMapWrap" class="hidden rounded-2xl bg-obsidian border border-gold/30 overflow-hidden space-y-2 p-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="inline-flex rounded-lg bg-graphite border border-white/10 p-0.5 text-[11px]">
+                <button type="button" id="mbMapTargetPickup" class="px-3 py-1 rounded-md bg-gold text-obsidian font-semibold transition">Pin Pickup</button>
+                <button type="button" id="mbMapTargetDropoff" class="px-3 py-1 rounded-md text-slate-300 hover:text-white font-medium transition">Pin Drop-off</button>
+              </div>
+              <div class="flex flex-wrap items-center gap-1.5 text-[10px]">
+                <button type="button" data-mb-jump="36.1263,-86.6774,Nashville International Airport (BNA)" class="mb-map-jump px-2 py-1 rounded-md bg-graphite border border-white/10 hover:border-gold/40 text-slate-300 hover:text-gold-light">BNA</button>
+                <button type="button" data-mb-jump="36.1627,-86.7816,Downtown Nashville, TN" class="mb-map-jump px-2 py-1 rounded-md bg-graphite border border-white/10 hover:border-gold/40 text-slate-300 hover:text-gold-light">Downtown</button>
+                <button type="button" data-mb-jump="35.9251,-86.8689,Franklin, TN" class="mb-map-jump px-2 py-1 rounded-md bg-graphite border border-white/10 hover:border-gold/40 text-slate-300 hover:text-gold-light">Franklin</button>
+                <button type="button" id="mbMapClearBtn" class="px-2 py-1 rounded-md bg-graphite border border-white/10 hover:border-rose-400/40 text-slate-400 hover:text-rose-300">Clear Pins</button>
+              </div>
+            </div>
+            <div id="mbLeafletMap" class="admin-map-dark w-full h-52 rounded-xl overflow-hidden border border-white/10"></div>
+            <p id="mbMapStatus" class="text-[11px] text-slate-400">Tap anywhere on the map to drop your Pickup pin.</p>
+          </div>
+        </div>
+
+        <!-- Party, Flight, Assignment & Notes -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <label class="space-y-1">
+            <span class="text-slate-400">Passengers</span>
+            <input type="number" id="mbPassengers" min="1" max="14" value="2" class="w-full px-3 py-2.5 rounded-xl bg-obsidian border border-white/15 text-white tabular-nums" />
+          </label>
+          <label class="space-y-1">
+            <span class="text-slate-400">Luggage</span>
+            <input type="number" id="mbLuggage" min="0" max="14" value="2" class="w-full px-3 py-2.5 rounded-xl bg-obsidian border border-white/15 text-white tabular-nums" />
+          </label>
+          <label class="space-y-1">
+            <span class="text-slate-400">Flight #</span>
+            <input type="text" id="mbFlight" placeholder="DL 1428" class="w-full px-3 py-2.5 rounded-xl bg-obsidian border border-white/15 text-white" />
+          </label>
+          <label class="space-y-1">
+            <span class="text-slate-400">Driver</span>
+            <select id="mbDriver" class="w-full px-3 py-2.5 rounded-xl bg-obsidian border border-white/15 text-white"></select>
+          </label>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <label class="space-y-1">
+            <span class="text-slate-400">Vehicle</span>
+            <select id="mbVehicle" class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian border border-white/15 text-white"></select>
+          </label>
+          <label class="space-y-1">
+            <span class="text-slate-400">VIP / Dispatch Notes</span>
+            <input type="text" id="mbNotes" placeholder="Phone booking / gate code / child seat" class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian border border-white/15 text-white" />
+          </label>
+        </div>
+
         <label class="inline-flex items-center gap-2 text-slate-300 cursor-pointer">
           <input type="checkbox" id="mbSendConf" checked class="accent-[#C8A96A]" />
           <span>Send confirmation Email (.ics) &amp; SMS to rider</span>
         </label>
-        <div id="mbErrorAlert" class="hidden p-3.5 rounded-xl bg-red-500/10 border border-red-400/40 text-red-200 text-xs leading-relaxed"></div>
+        <div id="mbErrorAlert" class="hidden p-3.5 rounded-xl bg-red-500/10 border border-red-400/40 text-red-200 text-xs leading-relaxed space-y-2"></div>
         <div class="flex justify-end gap-2 pt-2 border-t border-white/10">
-          <button type="button" id="cancelManualBookingBtn" class="px-4 py-2.5 rounded-xl border border-white/15 text-slate-300">Cancel</button>
-          <button type="submit" class="px-6 py-2.5 rounded-xl bg-gold hover:bg-gold-light text-obsidian font-semibold">Save &amp; Add to Calendar</button>
+          <button type="button" id="cancelManualBookingBtn" class="px-4 py-2.5 rounded-xl border border-white/15 text-slate-300 hover:border-white/30 transition">Cancel</button>
+          <button type="submit" id="mbSubmitBtn" class="px-6 py-2.5 rounded-xl bg-gold hover:bg-gold-light text-obsidian font-semibold transition">Save &amp; Add to Calendar</button>
         </div>
       </form>
     </div>
@@ -1091,7 +1193,7 @@
     </div>
   </div>
 
-  <script src="/bs-ui.js?v=20261221a"></script>
-  <script src="/admin.js?v=20261221a"></script>
+  <script src="/bs-ui.js?v=20261221b"></script>
+  <script src="/admin.js?v=20261221b"></script>
 </body>
 </html>

@@ -1464,6 +1464,10 @@ async function handleRequest(
             service_type?: ServiceType;
             pickup_address?: string;
             dropoff_address?: string | null;
+            pickup_lat?: number | null;
+            pickup_lng?: number | null;
+            dropoff_lat?: number | null;
+            dropoff_lng?: number | null;
             pickup_datetime?: string;
             duration_hours?: number | null;
             distance_miles?: number | null;
@@ -1488,6 +1492,16 @@ async function handleRequest(
           if (Number.isNaN(parsedDt.getTime())) {
             return json({ ok: false, error: 'Invalid pickup date/time.' }, 400);
           }
+
+          const sanitizeCoord = (v: unknown, min: number, max: number): number | null => {
+            if (v === null || v === undefined || v === '') return null;
+            const n = Number(v);
+            return Number.isFinite(n) && n >= min && n <= max ? n : null;
+          };
+          const pickupLat = sanitizeCoord(body.pickup_lat, -90, 90);
+          const pickupLng = sanitizeCoord(body.pickup_lng, -180, 180);
+          const dropoffLat = sanitizeCoord(body.dropoff_lat, -90, 90);
+          const dropoffLng = sanitizeCoord(body.dropoff_lng, -180, 180);
 
           const [settings, pricing, fleet, drivers, blackouts, confirmedBookings] = await Promise.all([
             getSettings(env.DB),
@@ -1514,6 +1528,10 @@ async function handleRequest(
               distance_miles: body.distance_miles ?? null,
               pickup_address: body.pickup_address.trim(),
               dropoff_address: body.dropoff_address?.trim() || null,
+              pickup_lat: pickupLat,
+              pickup_lng: pickupLng,
+              dropoff_lat: dropoffLat,
+              dropoff_lng: dropoffLng,
               driver_id: selectedDriver?.id ?? null,
               vehicle_id: selectedVehicle?.id ?? null,
               passengers: Math.max(1, Number(body.passengers || 1)),
@@ -1547,14 +1565,15 @@ async function handleRequest(
           const ins = await env.DB.prepare(
             `INSERT INTO bookings (
               reference_code, status, service_type, pricing_mode,
-              pickup_address, dropoff_address, distance_miles, duration_hours,
+              pickup_address, dropoff_address, pickup_lat, pickup_lng, dropoff_lat, dropoff_lng,
+              distance_miles, duration_hours,
               pickup_datetime, estimated_end_datetime,
               flight_number, vehicle_id, vehicle_name, driver_id, driver_name,
               passengers, luggage, customer_name, customer_email, customer_phone,
               subtotal, discount_amount, estimated_total, payment_method, admin_notes,
               scheduling_status, scheduling_evaluation_json, scheduling_evaluated_at,
               route_distance_miles, route_duration_minutes, route_provider, route_calculated_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, 'pay_later_in_person', ?, ?, ?, ?, ?, ?, ?, ?)`
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, 'pay_later_in_person', ?, ?, ?, ?, ?, ?, ?, ?)`
           )
             .bind(
               ref,
@@ -1563,6 +1582,10 @@ async function handleRequest(
               mode,
               body.pickup_address.trim(),
               body.dropoff_address?.trim() || null,
+              pickupLat,
+              pickupLng,
+              dropoffLat,
+              dropoffLng,
               body.distance_miles ?? null,
               body.duration_hours ?? null,
               parsedDt.toISOString(),

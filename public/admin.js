@@ -51,31 +51,7 @@
 
   function cloneBookingToManualModal(b) {
     if (!b) return;
-    $('manualBookingForm')?.reset();
-    if ($('mbName')) $('mbName').value = b.customer_name || '';
-    if ($('mbPhone')) $('mbPhone').value = b.customer_phone || '';
-    if ($('mbEmail')) $('mbEmail').value = b.customer_email || '';
-    if ($('mbPickup')) $('mbPickup').value = b.pickup_address || '';
-    if ($('mbDropoff')) $('mbDropoff').value = b.dropoff_address || '';
-    if ($('mbService')) $('mbService').value = b.service_type || 'airport_transfer';
-    if ($('mbTotal')) $('mbTotal').value = String(Math.round(Number(b.estimated_total || 60)));
-    if ($('mbFlight')) $('mbFlight').value = b.flight_number || '';
-    if ($('mbNotes')) $('mbNotes').value = b.admin_notes || `Repeat booking (from ${b.reference_code})`;
-    // Default cloned pickup time to tomorrow at same hour/minute so Kyle just confirms date/time
-    const orig = new Date(b.pickup_datetime);
-    const next = new Date();
-    next.setDate(next.getDate() + 1);
-    if (!Number.isNaN(orig.getTime())) {
-      next.setHours(orig.getHours(), orig.getMinutes(), 0, 0);
-    } else {
-      next.setHours(9, 0, 0, 0);
-    }
-    const pad = (n) => String(n).padStart(2, '0');
-    const localIso = `${next.getFullYear()}-${pad(next.getMonth() + 1)}-${pad(next.getDate())}T${pad(next.getHours())}:${pad(next.getMinutes())}`;
-    if ($('mbDatetime')) $('mbDatetime').value = localIso;
-    $('mbErrorAlert')?.classList.add('hidden');
-    window.BlackSlateUI?.syncSelects();
-    $('manualBookingModal')?.classList.remove('hidden');
+    openManualBookingModal({ cloneFrom: b });
     toast(`Pre-filled repeat ride for ${b.customer_name}`);
   }
 
@@ -1846,48 +1822,469 @@
     renderCalendar();
   });
 
-  $('openManualBookingBtn')?.addEventListener('click', () => {
-    $('manualBookingModal').classList.remove('hidden');
+  // =========================================================================
+  // DIRECT DISPATCH — LOG PHONE / TEXT BOOKING (Autocomplete, Pin Map, Auto-Fare)
+  // =========================================================================
+  let mbPricingCache = { p2p_base_fare: 25, p2p_per_mile: 3, p2p_min_fare: 50, hourly_rate: 65, hourly_min_hours: 2 };
+  const mbState = {
+    pins: { pickup: null, dropoff: null },
+    distanceMiles: null,
+    mapTarget: 'pickup',
+    map: null,
+    pickupMarker: null,
+    dropoffMarker: null,
+    routeLine: null,
+    userEditedFare: false,
+  };
+
+  function populateMbTimeOptions() {
+    const sel = $('mbTime');
+    if (!sel || sel.options.length > 0) return;
+    const opts = [];
+    for (let h = 0; h < 24; h++) {
+      for (const m of [0, 15, 30, 45]) {
+        const hh = String(h).padStart(2, '0');
+        const mm = String(m).padStart(2, '0');
+        const h12 = h % 12 === 0 ? 12 : h % 12;
+        const ampm = h >= 12 ? 'PM' : 'AM';
+        opts.push(`<option value="${hh}:${mm}">${h12}:${mm} ${ampm}</option>`);
+      }
+    }
+    sel.innerHTML = opts.join('');
+  }
+
+  async function ensureManualBookingData() {
+    populateMbTimeOptions();
+    try {
+      const reqs = [];
+      if (!zonesCache.length) reqs.push(api('/api/admin/zones').then((r) => { if (r?.ok) zonesCache = r.zones || []; }));
+      if (!fleetCache.length) reqs.push(api('/api/admin/fleet').then((r) => { if (r?.ok) fleetCache = r.fleet || []; }));
+      if (!driversCache.length) reqs.push(api('/api/admin/drivers').then((r) => { if (r?.ok) driversCache = r.drivers || []; }));
+      reqs.push(api('/api/admin/pricing').then((r) => { if (r?.ok && r.pricing) mbPricingCache = r.pricing; }));
+      await Promise.all(reqs);
+    } catch {}
+
+    const zoneSel = $('mbZoneSelect');
+    if (zoneSel) {
+      const activeZones = zonesCache.filter((z) => z.active !== 0);
+      zoneSel.innerHTML =
+        `<option value="">Custom / Manual Fare</option>` +
+        activeZones
+          .map((z) => `<option value="${z.id}" data-rate="${z.flat_rate}" data-name="${esc(z.zone_name)}">${esc(z.zone_name)} — $${Number(z.flat_rate).toFixed(0)}</option>`)
+          .join('');
+    }
+    const drvSel = $('mbDriver');
+    if (drvSel) {
+      const activeDrivers = driversCache.filter((d) => d.active !== 0);
+      drvSel.innerHTML = activeDrivers.length
+        ? activeDrivers.map((d) => `<option value="${d.id}">${esc(d.name)}</option>`).join('')
+        : '<option value="">Default Chauffeur</option>';
+    }
+    const vehSel = $('mbVehicle');
+    if (vehSel) {
+      const activeFleet = fleetCache.filter((v) => v.active !== 0);
+      vehSel.innerHTML = activeFleet.length
+        ? activeFleet.map((v) => `<option value="${v.id}">${esc(v.name)} (${v.max_passengers} pax)</option>`).join('')
+        : '<option value="">2025 Black Chevrolet Suburban</option>';
+    }
+    window.BlackSlateUI?.syncSelects();
+  }
+
+  function updateMbPinBadges() {
+    const pb = $('mbPickupPinBadge');
+    const db = $('mbDropoffPinBadge');
+    if (pb) {
+      if (mbState.pins.pickup) {
+        pb.textContent = `✓ GPS pinned (${mbState.pins.pickup.lat.toFixed(4)}, ${mbState.pins.pickup.lng.toFixed(4)})`;
+        pb.classList.remove('hidden');
+      } else {
+        pb.classList.add('hidden');
+      }
+    }
+    if (db) {
+      if (mbState.pins.dropoff) {
+        db.textContent = `✓ GPS pinned (${mbState.pins.dropoff.lat.toFixed(4)}, ${mbState.pins.dropoff.lng.toFixed(4)})`;
+        db.classList.remove('hidden');
+      } else {
+        db.classList.add('hidden');
+      }
+    }
+  }
+
+  function syncMbServiceUi(autoFillFare = true) {
+    const svc = $('mbService')?.value || 'airport_transfer';
+    $('mbZoneWrap')?.classList.toggle('hidden', svc !== 'airport_transfer');
+    $('mbHoursWrap')?.classList.toggle('hidden', svc !== 'hourly_charter');
+    $('mbDistanceInfoWrap')?.classList.toggle('hidden', svc === 'airport_transfer' || svc === 'hourly_charter');
+
+    if (!autoFillFare || mbState.userEditedFare) return;
+    if (svc === 'hourly_charter') {
+      const hrs = Number($('mbHours')?.value || mbPricingCache.hourly_min_hours || 2);
+      const rate = Number(mbPricingCache.hourly_rate || 65);
+      if ($('mbTotal')) $('mbTotal').value = String(Math.round(hrs * rate));
+    } else if (svc === 'airport_transfer') {
+      const opt = $('mbZoneSelect')?.selectedOptions?.[0];
+      const zRate = Number(opt?.dataset?.rate || 0);
+      if (zRate > 0 && $('mbTotal')) $('mbTotal').value = String(Math.round(zRate));
+    } else if (mbState.distanceMiles != null) {
+      const est = Math.max(
+        Number(mbPricingCache.p2p_min_fare || 50),
+        Number(mbPricingCache.p2p_base_fare || 25) + mbState.distanceMiles * Number(mbPricingCache.p2p_per_mile || 3)
+      );
+      if ($('mbTotal')) $('mbTotal').value = String(Math.round(est));
+    }
+  }
+
+  async function updateMbRouteCalculation() {
+    const p = mbState.pins.pickup;
+    const d = mbState.pins.dropoff;
+    if (mbState.routeLine && mbState.map) {
+      mbState.map.removeLayer(mbState.routeLine);
+      mbState.routeLine = null;
+    }
+    if (!p || !d) {
+      mbState.distanceMiles = null;
+      if ($('mbRouteText')) $('mbRouteText').textContent = 'Type or pin addresses to calculate miles';
+      return;
+    }
+    try {
+      const res = await fetch(
+        `https://router.project-osrm.org/route/v1/driving/${p.lng},${p.lat};${d.lng},${d.lat}?overview=full&geometries=geojson`
+      );
+      if (!res.ok) return;
+      const data = await res.json();
+      const route = data.routes?.[0];
+      if (!route) return;
+      const miles = Math.round((route.distance / 1609.344) * 10) / 10;
+      const mins = Math.round(route.duration / 60);
+      mbState.distanceMiles = miles;
+      if ($('mbRouteText')) $('mbRouteText').textContent = `${miles} mi · ~${mins} min drive`;
+      if ($('mbMapStatus')) $('mbMapStatus').textContent = `Route: ${miles} miles (~${mins} min drive) · GPS pins attached.`;
+      if (mbState.map && window.L && route.geometry?.coordinates) {
+        const coords = route.geometry.coordinates.map(([lng, lat]) => [lat, lng]);
+        mbState.routeLine = window.L.polyline(coords, { color: '#C8A96A', weight: 4, opacity: 0.9 }).addTo(mbState.map);
+        mbState.map.fitBounds(mbState.routeLine.getBounds(), { padding: [26, 26] });
+      }
+      syncMbServiceUi(true);
+    } catch {}
+  }
+
+  function setMbMapTarget(target) {
+    mbState.mapTarget = target === 'dropoff' ? 'dropoff' : 'pickup';
+    const pBtn = $('mbMapTargetPickup');
+    const dBtn = $('mbMapTargetDropoff');
+    if (mbState.mapTarget === 'pickup') {
+      if (pBtn) pBtn.className = 'px-3 py-1 rounded-md bg-gold text-obsidian font-semibold transition';
+      if (dBtn) dBtn.className = 'px-3 py-1 rounded-md text-slate-300 hover:text-white font-medium transition';
+      if ($('mbMapStatus')) $('mbMapStatus').textContent = 'Tap anywhere on the map to drop your Pickup pin.';
+    } else {
+      if (dBtn) dBtn.className = 'px-3 py-1 rounded-md bg-emerald-400 text-obsidian font-semibold transition';
+      if (pBtn) pBtn.className = 'px-3 py-1 rounded-md text-slate-300 hover:text-white font-medium transition';
+      if ($('mbMapStatus')) $('mbMapStatus').textContent = 'Tap anywhere on the map to drop your Drop-off pin.';
+    }
+  }
+
+  function makeMbPinIcon(colorHex, label) {
+    return window.L.divIcon({
+      className: 'bs-map-pin',
+      html: `<div style="display:flex;flex-direction:column;align-items:center;transform:translate(-50%,-100%);">
+        <div style="background:${colorHex};color:#090B10;font-weight:700;font-size:10px;padding:2px 7px;border-radius:999px;border:2px solid #090B10;white-space:nowrap;">${label}</div>
+        <div style="width:9px;height:9px;background:${colorHex};border:2px solid #090B10;border-radius:999px;margin-top:2px;"></div>
+      </div>`,
+      iconSize: [0, 0],
+      iconAnchor: [0, 0],
+    });
+  }
+
+  async function placeMbPin(target, lat, lng, presetLabel = null) {
+    mbState.pins[target] = { lat, lng };
+    if (mbState.map && window.L) {
+      if (target === 'pickup') {
+        if (mbState.pickupMarker) mbState.map.removeLayer(mbState.pickupMarker);
+        mbState.pickupMarker = window.L.marker([lat, lng], { icon: makeMbPinIcon('#E3CC9A', 'PICKUP') }).addTo(mbState.map);
+      } else {
+        if (mbState.dropoffMarker) mbState.map.removeLayer(mbState.dropoffMarker);
+        mbState.dropoffMarker = window.L.marker([lat, lng], { icon: makeMbPinIcon('#34D399', 'DROP-OFF') }).addTo(mbState.map);
+      }
+    }
+    updateMbPinBadges();
+
+    let addr = presetLabel;
+    if (!addr) {
+      try {
+        const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lng)}`, { headers: { Accept: 'application/json' } });
+        if (res.ok) {
+          const d = await res.json();
+          if (d.display_name) addr = d.display_name.split(',').slice(0, 3).join(',').trim();
+        }
+      } catch {}
+    }
+    const inputEl = $(target === 'pickup' ? 'mbPickup' : 'mbDropoff');
+    if (inputEl && addr) inputEl.value = addr;
+
+    await updateMbRouteCalculation();
+    if (target === 'pickup' && !mbState.pins.dropoff) setMbMapTarget('dropoff');
+  }
+
+  function initMbMap() {
+    if (!window.L || !$('mbLeafletMap')) return;
+    if (!mbState.map) {
+      mbState.map = window.L.map('mbLeafletMap', { zoomControl: true }).setView([36.1627, -86.7816], 11);
+      window.L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19,
+        attribution: '&copy; OpenStreetMap',
+      }).addTo(mbState.map);
+      mbState.map.on('click', (e) => {
+        placeMbPin(mbState.mapTarget, e.latlng.lat, e.latlng.lng);
+      });
+    }
+    setTimeout(() => {
+      mbState.map?.invalidateSize();
+      if (mbState.pins.pickup && !mbState.pickupMarker) {
+        mbState.pickupMarker = window.L.marker([mbState.pins.pickup.lat, mbState.pins.pickup.lng], { icon: makeMbPinIcon('#E3CC9A', 'PICKUP') }).addTo(mbState.map);
+      }
+      if (mbState.pins.dropoff && !mbState.dropoffMarker) {
+        mbState.dropoffMarker = window.L.marker([mbState.pins.dropoff.lat, mbState.pins.dropoff.lng], { icon: makeMbPinIcon('#34D399', 'DROP-OFF') }).addTo(mbState.map);
+      }
+    }, 120);
+  }
+
+  function setupMbAutocomplete(inputId, listId, slotKey) {
+    const input = $(inputId);
+    const list = $(listId);
+    if (!input || !list) return;
+    let timer = null;
+    input.addEventListener('input', () => {
+      mbState.pins[slotKey] = null;
+      updateMbPinBadges();
+      clearTimeout(timer);
+      const q = input.value.trim();
+      if (q.length < 3) {
+        list.classList.add('hidden');
+        return;
+      }
+      timer = setTimeout(async () => {
+        try {
+          const res = await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&lat=36.1627&lon=-86.7816&limit=5`);
+          if (!res.ok) return;
+          const data = await res.json();
+          const feats = (data.features || []).filter((f) => f.properties?.countrycode === 'US');
+          if (!feats.length) {
+            list.classList.add('hidden');
+            return;
+          }
+          list.innerHTML = feats
+            .map((f) => {
+              const p = f.properties || {};
+              const title = p.name || [p.housenumber, p.street].filter(Boolean).join(' ') || p.city || 'Location';
+              const sub = [p.street && p.name ? `${p.housenumber || ''} ${p.street}`.trim() : null, p.city, p.state].filter(Boolean).join(', ');
+              const full = [title, p.city && !title.includes(p.city) ? p.city : null, p.state].filter(Boolean).join(', ');
+              const [lng, lat] = f.geometry.coordinates;
+              return `<button type="button" data-lat="${lat}" data-lng="${lng}" data-full="${esc(full)}" class="w-full px-3.5 py-2.5 text-left hover:bg-white/[0.06] transition block">
+                <span class="block font-semibold text-white leading-snug break-words">${esc(title)}</span>
+                ${sub ? `<span class="block text-[11px] text-slate-400 leading-snug break-words mt-0.5">${esc(sub)}</span>` : ''}
+              </button>`;
+            })
+            .join('');
+          list.classList.remove('hidden');
+          list.querySelectorAll('button').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              input.value = btn.dataset.full;
+              list.classList.add('hidden');
+              placeMbPin(slotKey, Number(btn.dataset.lat), Number(btn.dataset.lng), btn.dataset.full);
+            });
+          });
+        } catch {}
+      }, 240);
+    });
+    document.addEventListener('click', (ev) => {
+      if (!input.contains(ev.target) && !list.contains(ev.target)) list.classList.add('hidden');
+    });
+  }
+
+  setupMbAutocomplete('mbPickup', 'mbPickupSuggest', 'pickup');
+  setupMbAutocomplete('mbDropoff', 'mbDropoffSuggest', 'dropoff');
+
+  async function openManualBookingModal(opts = {}) {
+    await ensureManualBookingData();
+    $('manualBookingForm')?.reset();
+    mbState.pins = { pickup: null, dropoff: null };
+    mbState.distanceMiles = null;
+    mbState.userEditedFare = false;
+    if (mbState.pickupMarker && mbState.map) { mbState.map.removeLayer(mbState.pickupMarker); mbState.pickupMarker = null; }
+    if (mbState.dropoffMarker && mbState.map) { mbState.map.removeLayer(mbState.dropoffMarker); mbState.dropoffMarker = null; }
+    if (mbState.routeLine && mbState.map) { mbState.map.removeLayer(mbState.routeLine); mbState.routeLine = null; }
+    $('mbMapWrap')?.classList.add('hidden');
+    $('mbToggleMapBtn')?.setAttribute('aria-expanded', 'false');
+    $('mbErrorAlert')?.classList.add('hidden');
+
+    const pad = (n) => String(n).padStart(2, '0');
+    const b = opts.cloneFrom || null;
+    const defDt = new Date();
+    defDt.setDate(defDt.getDate() + 1);
+    if (b?.pickup_datetime && !Number.isNaN(new Date(b.pickup_datetime).getTime())) {
+      const orig = new Date(b.pickup_datetime);
+      defDt.setHours(orig.getHours(), Math.floor(orig.getMinutes() / 15) * 15, 0, 0);
+    } else {
+      defDt.setHours(9, 0, 0, 0);
+    }
+    if ($('mbDate')) $('mbDate').value = `${defDt.getFullYear()}-${pad(defDt.getMonth() + 1)}-${pad(defDt.getDate())}`;
+    if ($('mbTime')) $('mbTime').value = `${pad(defDt.getHours())}:${pad(defDt.getMinutes())}`;
+
+    if (b) {
+      if ($('mbName')) $('mbName').value = b.customer_name || '';
+      if ($('mbPhone')) $('mbPhone').value = b.customer_phone || '';
+      if ($('mbEmail')) $('mbEmail').value = b.customer_email || '';
+      if ($('mbPickup')) $('mbPickup').value = b.pickup_address || '';
+      if ($('mbDropoff')) $('mbDropoff').value = b.dropoff_address || '';
+      if ($('mbService')) $('mbService').value = b.service_type || 'airport_transfer';
+      if ($('mbTotal')) $('mbTotal').value = String(Math.round(Number(b.estimated_total || 60)));
+      if ($('mbPassengers')) $('mbPassengers').value = String(b.passengers || 2);
+      if ($('mbLuggage')) $('mbLuggage').value = String(b.luggage || 2);
+      if ($('mbFlight')) $('mbFlight').value = b.flight_number || '';
+      if ($('mbNotes')) $('mbNotes').value = b.admin_notes || `Repeat booking (from ${b.reference_code})`;
+      if (b.pickup_lat != null && b.pickup_lng != null) mbState.pins.pickup = { lat: Number(b.pickup_lat), lng: Number(b.pickup_lng) };
+      if (b.dropoff_lat != null && b.dropoff_lng != null) mbState.pins.dropoff = { lat: Number(b.dropoff_lat), lng: Number(b.dropoff_lng) };
+      mbState.userEditedFare = true;
+    }
+
+    updateMbPinBadges();
+    syncMbServiceUi(!b);
+    window.BlackSlateUI?.syncSelects();
+    $('manualBookingModal')?.classList.remove('hidden');
+  }
+
+  $('mbService')?.addEventListener('change', () => {
+    mbState.userEditedFare = false;
+    syncMbServiceUi(true);
   });
-  $('closeManualBookingBtn')?.addEventListener('click', () => {
-    $('manualBookingModal').classList.add('hidden');
+  $('mbHours')?.addEventListener('change', () => {
+    mbState.userEditedFare = false;
+    syncMbServiceUi(true);
   });
-  $('cancelManualBookingBtn')?.addEventListener('click', () => {
-    $('manualBookingModal').classList.add('hidden');
+  $('mbZoneSelect')?.addEventListener('change', () => {
+    const opt = $('mbZoneSelect')?.selectedOptions?.[0];
+    if (opt?.value) {
+      mbState.userEditedFare = false;
+      const zName = opt.dataset.name || '';
+      if ($('mbPickup') && !$('mbPickup').value.trim()) $('mbPickup').value = 'Nashville International Airport (BNA)';
+      if ($('mbDropoff') && !$('mbDropoff').value.trim() && zName) $('mbDropoff').value = zName;
+    }
+    syncMbServiceUi(true);
   });
+  $('mbTotal')?.addEventListener('input', () => { mbState.userEditedFare = true; });
+
+  $('mbToggleMapBtn')?.addEventListener('click', () => {
+    const wrap = $('mbMapWrap');
+    if (!wrap) return;
+    const willOpen = wrap.classList.contains('hidden');
+    wrap.classList.toggle('hidden', !willOpen);
+    $('mbToggleMapBtn')?.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+    if (willOpen) {
+      setMbMapTarget(mbState.pins.pickup ? 'dropoff' : 'pickup');
+      initMbMap();
+    }
+  });
+  $('mbMapTargetPickup')?.addEventListener('click', () => setMbMapTarget('pickup'));
+  $('mbMapTargetDropoff')?.addEventListener('click', () => setMbMapTarget('dropoff'));
+  $('mbMapClearBtn')?.addEventListener('click', () => {
+    mbState.pins = { pickup: null, dropoff: null };
+    mbState.distanceMiles = null;
+    if (mbState.pickupMarker && mbState.map) { mbState.map.removeLayer(mbState.pickupMarker); mbState.pickupMarker = null; }
+    if (mbState.dropoffMarker && mbState.map) { mbState.map.removeLayer(mbState.dropoffMarker); mbState.dropoffMarker = null; }
+    if (mbState.routeLine && mbState.map) { mbState.map.removeLayer(mbState.routeLine); mbState.routeLine = null; }
+    updateMbPinBadges();
+    if ($('mbRouteText')) $('mbRouteText').textContent = 'Type or pin addresses to calculate miles';
+    setMbMapTarget('pickup');
+  });
+  document.querySelectorAll('.mb-map-jump').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const [latStr, lngStr, ...labelParts] = btn.dataset.mbJump.split(',');
+      const lat = Number(latStr);
+      const lng = Number(lngStr);
+      const label = labelParts.join(',');
+      mbState.map?.setView([lat, lng], 13);
+      placeMbPin(mbState.mapTarget, lat, lng, label);
+    });
+  });
+
+  $('openManualBookingBtn')?.addEventListener('click', () => openManualBookingModal());
+  $('closeManualBookingBtn')?.addEventListener('click', () => $('manualBookingModal')?.classList.add('hidden'));
+  $('cancelManualBookingBtn')?.addEventListener('click', () => $('manualBookingModal')?.classList.add('hidden'));
+
+  async function submitManualBooking(overrideStatus = null) {
+    const dateVal = $('mbDate')?.value;
+    const timeVal = $('mbTime')?.value;
+    if (!dateVal || !timeVal) {
+      toast('Please choose a pickup date and time.', true);
+      return;
+    }
+    const pickupIso = new Date(`${dateVal}T${timeVal}`).toISOString();
+    const svc = $('mbService')?.value || 'airport_transfer';
+    const status = overrideStatus || $('mbStatus')?.value || 'confirmed';
+    const submitBtn = $('mbSubmitBtn');
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Saving...';
+    }
+    try {
+      const res = await api('/api/admin/bookings', {
+        method: 'POST',
+        body: JSON.stringify({
+          customer_name: $('mbName').value.trim(),
+          customer_phone: $('mbPhone').value.trim(),
+          customer_email: $('mbEmail').value.trim(),
+          pickup_datetime: pickupIso,
+          pickup_address: $('mbPickup').value.trim(),
+          dropoff_address: $('mbDropoff').value.trim() || null,
+          pickup_lat: mbState.pins.pickup?.lat ?? null,
+          pickup_lng: mbState.pins.pickup?.lng ?? null,
+          dropoff_lat: mbState.pins.dropoff?.lat ?? null,
+          dropoff_lng: mbState.pins.dropoff?.lng ?? null,
+          service_type: svc,
+          duration_hours: svc === 'hourly_charter' ? Number($('mbHours')?.value || 2) : null,
+          distance_miles: mbState.distanceMiles,
+          passengers: Math.max(1, Number($('mbPassengers')?.value || 2)),
+          luggage: Math.max(0, Number($('mbLuggage')?.value || 2)),
+          driver_id: $('mbDriver')?.value ? Number($('mbDriver').value) : null,
+          vehicle_id: $('mbVehicle')?.value ? Number($('mbVehicle').value) : null,
+          status,
+          estimated_total: Number($('mbTotal').value || 0),
+          flight_number: $('mbFlight').value.trim() || null,
+          admin_notes: $('mbNotes').value.trim() || null,
+          send_confirmation: $('mbSendConf').checked,
+        }),
+      });
+      if (!res.ok) {
+        const errBox = $('mbErrorAlert');
+        if (errBox) {
+          errBox.innerHTML = `<p>${esc(res.error || 'Could not log booking')}</p>${
+            status === 'confirmed'
+              ? `<button type="button" id="mbSavePendingFallbackBtn" class="px-3 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-200 font-semibold text-[11px] transition">Save as Pending Inquiry Instead</button>`
+              : ''
+          }`;
+          errBox.classList.remove('hidden');
+          $('mbSavePendingFallbackBtn')?.addEventListener('click', () => submitManualBooking('pending'));
+        }
+        toast(res.error || 'Could not log booking', true);
+        return;
+      }
+      $('mbErrorAlert')?.classList.add('hidden');
+      $('manualBookingForm')?.reset();
+      $('manualBookingModal')?.classList.add('hidden');
+      toast(`Logged ${status === 'pending' ? 'pending inquiry' : 'phone booking'} ${res.booking.reference_code}`);
+      switchTab(activeTab);
+    } finally {
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Save & Add to Calendar';
+      }
+    }
+  }
 
   $('manualBookingForm')?.addEventListener('submit', async (e) => {
     e.preventDefault();
-    const res = await api('/api/admin/bookings', {
-      method: 'POST',
-      body: JSON.stringify({
-        customer_name: $('mbName').value.trim(),
-        customer_phone: $('mbPhone').value.trim(),
-        customer_email: $('mbEmail').value.trim(),
-        pickup_datetime: new Date($('mbDatetime').value).toISOString(),
-        pickup_address: $('mbPickup').value.trim(),
-        dropoff_address: $('mbDropoff').value.trim() || null,
-        service_type: $('mbService').value,
-        estimated_total: Number($('mbTotal').value || 0),
-        flight_number: $('mbFlight').value.trim() || null,
-        admin_notes: $('mbNotes').value.trim() || null,
-        send_confirmation: $('mbSendConf').checked,
-      }),
-    });
-    if (!res.ok) {
-      const errBox = $('mbErrorAlert');
-      if (errBox) {
-        errBox.textContent = res.error || 'Could not log booking';
-        errBox.classList.remove('hidden');
-      }
-      toast(res.error || 'Could not log booking', true);
-      return;
-    }
-    $('mbErrorAlert')?.classList.add('hidden');
-    e.target.reset();
-    $('manualBookingModal').classList.add('hidden');
-    toast(`Logged phone booking ${res.booking.reference_code}`);
-    switchTab(activeTab);
+    await submitManualBooking();
   });
 
   $('addBlackoutForm')?.addEventListener('submit', async (e) => {
