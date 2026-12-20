@@ -1252,6 +1252,81 @@
     </div>
   </div>
 
+  <!-- ===================================================================== -->
+  <!-- GRAB / UBER PAYMENT COLLECTION & COMPLETE TRIP SUMMARY MODAL          -->
+  <!-- ===================================================================== -->
+  <div id="completeTripModal" class="hidden fixed inset-0 z-[60] bg-obsidian/85 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bs-modal-panel-in relative w-full max-w-md bg-graphite border-t sm:border border-emerald-400/35 rounded-t-3xl sm:rounded-3xl shadow-[0_32px_90px_rgba(0,0,0,0.8)] overflow-hidden max-h-[92vh] flex flex-col">
+      <div class="absolute top-0 inset-x-0 h-[2px] bg-gradient-to-r from-transparent via-emerald-400 to-transparent"></div>
+      <div class="sm:hidden pt-2.5 flex justify-center"><span class="w-10 h-1 rounded-full bg-white/20"></span></div>
+
+      <!-- Top Close + Eyebrow -->
+      <div class="px-5 pt-4 pb-2 flex items-center justify-between gap-2 shrink-0">
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.7)] shrink-0"></span>
+          <p class="text-[10px] font-semibold uppercase tracking-[0.22em] text-emerald-300 truncate">Collect Payment · Complete Ride</p>
+        </div>
+        <button type="button" id="closeCompleteModalBtn" title="Close" aria-label="Close" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+
+      <!-- Scrollable Settlement Body -->
+      <div class="px-5 pb-4 pt-1 space-y-4 overflow-y-auto text-xs bs-dark-scroll flex-1">
+        <!-- Hero Amount Due -->
+        <div class="text-center py-3 px-4 rounded-2xl bg-obsidian/90 border border-gold/25 space-y-1">
+          <p class="text-[10px] font-semibold uppercase tracking-[0.2em] text-slate-400">Total to Collect In-Person</p>
+          <p id="ctTotalAmount" class="font-serif text-4xl sm:text-5xl font-semibold text-gold-light tracking-tight tabular-nums">$0.00</p>
+          <p id="ctRiderSummary" class="text-xs font-medium text-white pt-1 truncate"></p>
+          <p id="ctRouteSummary" class="text-[11px] text-slate-400 leading-snug"></p>
+        </div>
+
+        <!-- Itemized Fare Breakdown -->
+        <div class="rounded-2xl bg-obsidian/65 border border-white/[0.08] p-4 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <p class="text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-400">Fare Summary</p>
+            <span id="ctRefCode" class="font-mono text-[11px] text-gold-light font-semibold"></span>
+          </div>
+          <div id="ctLineItems" class="space-y-2 text-xs"></div>
+          <div class="pt-2.5 border-t border-white/10 flex items-center justify-between text-sm font-semibold">
+            <span class="text-white">Total Due</span>
+            <span id="ctBreakdownTotal" class="text-gold-light tabular-nums">$0.00</span>
+          </div>
+        </div>
+
+        <!-- Quick Jump to Add Overtime / Drop-off Change Before Settling -->
+        <button type="button" id="ctAdjustFirstBtn" class="w-full py-2 px-3 rounded-xl bg-white/[0.03] hover:bg-gold/10 border border-dashed border-white/15 hover:border-gold/40 text-[11px] font-medium text-slate-300 hover:text-gold-light inline-flex items-center justify-center gap-1.5 transition">
+          <svg class="w-3.5 h-3.5 text-gold-light" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          <span>Need to add extra time or route change first?</span>
+        </button>
+
+        <!-- 1-Tap Payment Method Tag (Saved to Notes & CSV) -->
+        <div class="space-y-2">
+          <p class="text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-400">How Client Paid (For Your Records)</p>
+          <div class="grid grid-cols-2 gap-2" id="ctPayMethodGrid">
+            <button type="button" data-pay-method="Card Reader" class="ct-pay-btn min-h-[38px] px-3 py-2 rounded-xl border text-xs font-medium inline-flex items-center justify-center gap-1.5 transition">Card Reader</button>
+            <button type="button" data-pay-method="Cash" class="ct-pay-btn min-h-[38px] px-3 py-2 rounded-xl border text-xs font-medium inline-flex items-center justify-center gap-1.5 transition">Cash</button>
+            <button type="button" data-pay-method="Zelle / Venmo" class="ct-pay-btn min-h-[38px] px-3 py-2 rounded-xl border text-xs font-medium inline-flex items-center justify-center gap-1.5 transition">Zelle / Venmo</button>
+            <button type="button" data-pay-method="Corporate Invoice" class="ct-pay-btn min-h-[38px] px-3 py-2 rounded-xl border text-xs font-medium inline-flex items-center justify-center gap-1.5 transition">Corporate Invoice</button>
+          </div>
+        </div>
+
+        <p id="ctReceiptNote" class="text-[11px] text-slate-400 text-center leading-relaxed"></p>
+      </div>
+
+      <!-- Sticky Bottom Confirmation Bar -->
+      <div class="px-5 py-3.5 bg-obsidian/95 border-t border-white/10 flex items-center gap-2.5 shrink-0" style="padding-bottom: max(0.875rem, env(safe-area-inset-bottom));">
+        <button type="button" id="cancelCompleteModalBtn" class="min-h-[44px] px-4 py-2.5 rounded-full bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 text-slate-200 font-medium text-xs transition">
+          Back
+        </button>
+        <button type="button" id="confirmCompleteTripBtn" class="btn-gold-sheen flex-1 min-h-[46px] px-5 py-2.5 rounded-full bg-gradient-to-r from-emerald-400 to-emerald-500 text-obsidian font-semibold text-xs inline-flex items-center justify-center gap-2 shadow-lg shadow-emerald-500/25 active:scale-[0.98] transition">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+          <span>Payment Collected · Complete Ride</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- Mobile / Tablet iOS-Style Fixed Bottom App Bar (Centered + Book CTA, Right-Thumb Bookings) -->
   <nav id="adminMobileTabBar" class="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-obsidian/95 backdrop-blur-xl border-t border-gold/25 px-2 pt-1.5 shadow-[0_-14px_38px_rgba(0,0,0,0.5)]" style="padding-bottom: max(0.5rem, env(safe-area-inset-bottom));">
     <div class="grid grid-cols-5 items-end max-w-md mx-auto">
@@ -1316,7 +1391,7 @@
     </div>
   </div>
 
-  <script src="/bs-ui.js?v=20261221o"></script>
-  <script src="/admin.js?v=20261221o"></script>
+  <script src="/bs-ui.js?v=20261221p"></script>
+  <script src="/admin.js?v=20261221p"></script>
 </body>
 </html>

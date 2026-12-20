@@ -884,8 +884,12 @@
         if (btn.dataset.status === 'cancelled' && !confirm('Cancel this reservation and release its assigned driver & vehicle?')) {
           return;
         }
-        if (btn.dataset.status === 'completed' && !confirm('Mark this reservation as completed and send the final settled receipt email?')) {
-          return;
+        if (btn.dataset.status === 'completed') {
+          const bk = bookingsCache.find((x) => Number(x.id) === Number(btn.dataset.id));
+          if (bk) {
+            openCompleteTripModal(bk);
+            return;
+          }
         }
         btn.disabled = true;
         try {
@@ -4336,28 +4340,8 @@
       ${primaryCta}
     `;
 
-    $('tbCompleteRideBtn')?.addEventListener('click', async () => {
-      const btn = $('tbCompleteRideBtn');
-      if (!btn || btn.disabled) return;
-      if (!confirm(`Mark ${b.reference_code} (${b.customer_name}) as completed and send the final settled receipt email?`)) return;
-      btn.disabled = true;
-      try {
-        const res = await api(`/api/admin/bookings/${b.id}`, {
-          method: 'PATCH',
-          body: JSON.stringify({ status: 'completed' }),
-        });
-        if (!res.ok) {
-          toast(res.error || 'Could not complete ride', true);
-          return;
-        }
-        $('tripBriefModal').classList.add('hidden');
-        toast(`Reservation ${b.reference_code} marked completed`);
-        if (activeTab === 'bookings') loadBookings();
-        if (activeTab === 'calendar') loadCalendar();
-        loadOverview();
-      } finally {
-        btn.disabled = false;
-      }
+    $('tbCompleteRideBtn')?.addEventListener('click', () => {
+      openCompleteTripModal(b);
     });
 
     const openDispatchFromBrief = () => {
@@ -4457,6 +4441,164 @@
     if (e.target === $('tripBriefModal')) $('tripBriefModal').classList.add('hidden');
   });
 
+  // =========================================================================
+  // GRAB / UBER PAYMENT COLLECTION & COMPLETE TRIP SUMMARY MODAL
+  // =========================================================================
+  let ctActiveBooking = null;
+  let ctSelectedPayMethod = (() => {
+    try {
+      return localStorage.getItem('bs_pay_method') || 'Card Reader';
+    } catch {
+      return 'Card Reader';
+    }
+  })();
+
+  function renderCtPayButtons() {
+    document.querySelectorAll('.ct-pay-btn').forEach((btn) => {
+      const active = btn.dataset.payMethod === ctSelectedPayMethod;
+      btn.className = `ct-pay-btn min-h-[38px] px-3 py-2 rounded-xl border text-xs inline-flex items-center justify-center gap-1.5 transition ${
+        active
+          ? 'bg-emerald-500/18 border-emerald-400/50 text-emerald-200 font-semibold'
+          : 'bg-obsidian border-white/10 text-slate-300 hover:border-gold/40 hover:text-white font-medium'
+      }`;
+    });
+  }
+
+  document.querySelectorAll('.ct-pay-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      ctSelectedPayMethod = btn.dataset.payMethod || 'Card Reader';
+      try {
+        localStorage.setItem('bs_pay_method', ctSelectedPayMethod);
+      } catch {}
+      renderCtPayButtons();
+    });
+  });
+
+  function openCompleteTripModal(b) {
+    ctActiveBooking = b;
+    $('ctTotalAmount').textContent = money(b.estimated_total);
+    $('ctBreakdownTotal').textContent = money(b.estimated_total);
+    $('ctRefCode').textContent = b.reference_code;
+    $('ctRiderSummary').textContent = `${b.customer_name}${b.customer_phone ? ' · ' + b.customer_phone : ''}`;
+    $('ctRouteSummary').textContent = `${b.pickup_address}${b.dropoff_address ? ' → ' + b.dropoff_address : ' (As-directed)'}`;
+
+    const svcLabel = (b.service_type || 'chauffeur_service')
+      .replace(/_/g, ' ')
+      .replace(/\b\w/g, (c) => c.toUpperCase());
+
+    const rows = [
+      `<div class="flex items-center justify-between gap-2 text-slate-200">
+        <span class="truncate">${esc(svcLabel)}${b.flat_zone_name ? ' · ' + esc(b.flat_zone_name) : b.duration_hours ? ' · ' + b.duration_hours + 'h' : ''}</span>
+        <span class="tabular-nums shrink-0">${money(b.subtotal)}</span>
+      </div>`,
+    ];
+
+    if (Number(b.discount_amount || 0) > 0) {
+      rows.push(
+        `<div class="flex items-center justify-between gap-2 text-emerald-300">
+          <span class="truncate">Promo Courtesy${b.voucher_code ? ' (' + esc(b.voucher_code) + ')' : ''}</span>
+          <span class="tabular-nums shrink-0">-${money(b.discount_amount)}</span>
+        </div>`
+      );
+    }
+
+    let adjs = [];
+    if (b.adjustments_json) {
+      try {
+        const parsed = JSON.parse(b.adjustments_json);
+        if (Array.isArray(parsed)) adjs = parsed;
+      } catch {}
+    }
+    if (adjs.length > 0) {
+      adjs.forEach((a) => {
+        const amt = Number(a.amount || 0);
+        rows.push(
+          `<div class="flex items-center justify-between gap-2 ${amt < 0 ? 'text-emerald-300' : 'text-gold-light'}">
+            <span class="truncate">In-Trip: ${esc(a.note)}</span>
+            <span class="tabular-nums font-medium shrink-0">${amt < 0 ? '-' : '+'}${money(Math.abs(amt))}</span>
+          </div>`
+        );
+      });
+    } else if (Number(b.adjustment_amount || 0) !== 0) {
+      const amt = Number(b.adjustment_amount);
+      rows.push(
+        `<div class="flex items-center justify-between gap-2 ${amt < 0 ? 'text-emerald-300' : 'text-gold-light'}">
+          <span>In-Trip Time / Route Adjustment</span>
+          <span class="tabular-nums font-medium shrink-0">${amt < 0 ? '-' : '+'}${money(Math.abs(amt))}</span>
+        </div>`
+      );
+    }
+
+    $('ctLineItems').innerHTML = rows.join('');
+
+    const hasEmail = Boolean((b.customer_email || '').trim() && b.customer_email.includes('@'));
+    $('ctReceiptNote').textContent = hasEmail
+      ? `Completing frees your vehicle immediately and emails the settled Corporate PDF Receipt to ${b.customer_email}.`
+      : 'Completing frees your vehicle immediately and updates your revenue & CSV accounting.';
+
+    renderCtPayButtons();
+    $('completeTripModal').classList.remove('hidden');
+  }
+
+  function closeCompleteTripModal() {
+    $('completeTripModal')?.classList.add('hidden');
+    ctActiveBooking = null;
+  }
+
+  $('closeCompleteModalBtn')?.addEventListener('click', closeCompleteTripModal);
+  $('cancelCompleteModalBtn')?.addEventListener('click', closeCompleteTripModal);
+  $('completeTripModal')?.addEventListener('click', (e) => {
+    if (e.target === $('completeTripModal')) closeCompleteTripModal();
+  });
+
+  // Jump straight to the Extend Time / Change Drop-off drawer if driver forgot to add overtime or a stop
+  $('ctAdjustFirstBtn')?.addEventListener('click', async () => {
+    const bk = ctActiveBooking;
+    closeCompleteTripModal();
+    if (!bk) return;
+    await openTripBriefModal(bk);
+    const panel = $('tbAdjustPanel');
+    const chev = $('tbAdjustChevron');
+    if (panel && panel.classList.contains('hidden')) {
+      panel.classList.remove('hidden');
+      $('tbAdjustToggleBtn')?.setAttribute('aria-expanded', 'true');
+      chev?.classList.add('rotate-180');
+      panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+  });
+
+  $('confirmCompleteTripBtn')?.addEventListener('click', async () => {
+    const bk = ctActiveBooking;
+    const btn = $('confirmCompleteTripBtn');
+    if (!bk || !btn || btn.disabled) return;
+    btn.disabled = true;
+    try {
+      const baseNotes = (bk.admin_notes || '').replace(/\s*\[Settled via [^\]]+\]/gi, '').trim();
+      const settledTag = `[Settled via ${ctSelectedPayMethod}]`;
+      const nextNotes = baseNotes ? `${baseNotes} ${settledTag}` : settledTag;
+
+      const res = await api(`/api/admin/bookings/${bk.id}`, {
+        method: 'PATCH',
+        body: JSON.stringify({
+          status: 'completed',
+          admin_notes: nextNotes,
+        }),
+      });
+      if (!res.ok) {
+        toast(res.error || 'Could not complete ride', true);
+        return;
+      }
+      closeCompleteTripModal();
+      $('tripBriefModal')?.classList.add('hidden');
+      toast(`${bk.reference_code} completed (${money(bk.estimated_total)} · ${ctSelectedPayMethod})`);
+      if (activeTab === 'bookings') loadBookings();
+      if (activeTab === 'calendar') loadCalendar();
+      loadOverview();
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
   // Global outside-click & Escape keyboard accessibility for menus & modals
   document.addEventListener('click', (e) => {
     if (!e.target.closest('.bk-action-menu') && !e.target.closest('.bk-menu-toggle')) {
@@ -4466,6 +4608,11 @@
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape') return;
     document.querySelectorAll('.bk-action-menu').forEach((m) => m.classList.add('hidden'));
+    const completeModal = $('completeTripModal');
+    if (completeModal && !completeModal.classList.contains('hidden')) {
+      closeCompleteTripModal();
+      return;
+    }
     const adminDt = $('adminDtModal');
     if (adminDt && !adminDt.classList.contains('hidden')) {
       adminDt.classList.add('hidden');
