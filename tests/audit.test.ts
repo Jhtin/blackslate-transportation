@@ -894,3 +894,137 @@ test('11. CSV export includes Driver, Vehicle, Scheduling_Status, Estimated_End_
   assert.match(lines[1], /"100 Broadway, Suite ""A"", Nashville, TN"/);
   assert.match(lines[1], /"VIP, gate code 1234"/);
 });
+
+// ============================================================================
+// 12–15. Full-Stack QA Audit Regression Tests (Status Flow, Reopen, Validation)
+// ============================================================================
+
+test('12. Strict status transitions reject pending->completed and cancelled->completed with 409', async () => {
+  const pendingBk = makeBooking({ id: 70, status: 'pending' });
+  const cancelledBk = makeBooking({ id: 71, status: 'cancelled' });
+  const { db } = createMockDb({ bookings: [pendingBk, cancelledBk] });
+  const env = makeMockEnv(db, {
+    ADMIN_PASSWORD: 'secret',
+    SESSION_SECRET: 'secret-session-key',
+  });
+  const cookie = (await createSessionCookie(env, true)).split(';')[0];
+  const ctx = makeMockCtx();
+
+  const resPending = await worker.fetch(
+    new Request('https://blackslate.test/api/admin/bookings/70', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Cookie: cookie, Origin: 'https://blackslate.test' },
+      body: JSON.stringify({ status: 'completed' }),
+    }),
+    env,
+    ctx
+  );
+  assert.equal(resPending.status, 409);
+
+  const resCancelled = await worker.fetch(
+    new Request('https://blackslate.test/api/admin/bookings/71', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Cookie: cookie, Origin: 'https://blackslate.test' },
+      body: JSON.stringify({ status: 'completed' }),
+    }),
+    env,
+    ctx
+  );
+  assert.equal(resCancelled.status, 409);
+});
+
+test('13. Reopening a cancelled manual phone booking (flat_zone_id: null) succeeds and preserves custom fare', async () => {
+  const manualBk = makeBooking({
+    id: 72,
+    status: 'cancelled',
+    service_type: 'airport_transfer',
+    pricing_mode: 'flat_zone',
+    flat_zone_id: null,
+    flat_zone_name: null,
+    subtotal: 95,
+    discount_amount: 0,
+    estimated_total: 95,
+    voucher_code: null,
+  });
+  const { db, state } = createMockDb({ bookings: [manualBk] });
+  const env = makeMockEnv(db, {
+    ADMIN_PASSWORD: 'secret',
+    SESSION_SECRET: 'secret-session-key',
+  });
+  const cookie = (await createSessionCookie(env, true)).split(';')[0];
+  const ctx = makeMockCtx();
+
+  const res = await worker.fetch(
+    new Request('https://blackslate.test/api/admin/bookings/72', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Cookie: cookie, Origin: 'https://blackslate.test' },
+      body: JSON.stringify({ status: 'pending' }),
+    }),
+    env,
+    ctx
+  );
+  assert.equal(res.status, 200);
+  assert.equal(state.bookings[0].status, 'pending');
+  assert.equal(state.bookings[0].estimated_total, 95);
+});
+
+test('14. Admin creation endpoints reject >100% vouchers, negative flat-zone rates, and NaN manual fares', async () => {
+  const { db } = createMockDb();
+  const env = makeMockEnv(db, {
+    ADMIN_PASSWORD: 'secret',
+    SESSION_SECRET: 'secret-session-key',
+  });
+  const cookie = (await createSessionCookie(env, true)).split(';')[0];
+  const ctx = makeMockCtx();
+  const headers = { 'Content-Type': 'application/json', Cookie: cookie, Origin: 'https://blackslate.test' };
+
+  const badPct = await worker.fetch(
+    new Request('https://blackslate.test/api/admin/vouchers', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ code: 'BAD500', discount_type: 'percent', discount_value: 500 }),
+    }),
+    env,
+    ctx
+  );
+  assert.equal(badPct.status, 400);
+
+  const badMaxUses = await worker.fetch(
+    new Request('https://blackslate.test/api/admin/vouchers', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ code: 'BADUSE', discount_type: 'percent', discount_value: 10, max_uses: 0 }),
+    }),
+    env,
+    ctx
+  );
+  assert.equal(badMaxUses.status, 400);
+
+  const badZone = await worker.fetch(
+    new Request('https://blackslate.test/api/admin/zones', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ name: 'Neg Zone', flat_rate: -50 }),
+    }),
+    env,
+    ctx
+  );
+  assert.equal(badZone.status, 400);
+
+  const badManualFare = await worker.fetch(
+    new Request('https://blackslate.test/api/admin/bookings', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        customer_name: 'Test',
+        pickup_address: 'BNA',
+        pickup_datetime: new Date(Date.now() + 48 * 3600 * 1000).toISOString(),
+        estimated_total: -10,
+        status: 'pending',
+      }),
+    }),
+    env,
+    ctx
+  );
+  assert.equal(badManualFare.status, 400);
+});

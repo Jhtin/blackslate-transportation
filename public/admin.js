@@ -301,23 +301,45 @@
                 ${ui.icon('check', 'w-3.5 h-3.5 shrink-0')}
                 <span>Arrived</span>
               </a>
-              <button type="button" id="completeNextRideBtn" data-id="${nr.id}" class="min-h-[42px] sm:min-h-[38px] px-3.5 py-2 rounded-xl bg-blue-500/15 hover:bg-blue-500/25 border border-blue-400/35 text-blue-300 font-semibold inline-flex items-center justify-center gap-1.5 transition">
-                ${ui.icon('checkCircle', 'w-3.5 h-3.5 shrink-0')}
-                <span>Complete</span>
-              </button>
+              ${
+                nr.status === 'pending'
+                  ? `<button type="button" id="dispatchNextRideBtn" data-id="${nr.id}" class="min-h-[42px] sm:min-h-[38px] px-3.5 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/35 text-emerald-300 font-semibold inline-flex items-center justify-center gap-1.5 transition">
+                      ${ui.icon('sliders', 'w-3.5 h-3.5 shrink-0')}
+                      <span>Confirm</span>
+                    </button>`
+                  : `<button type="button" id="completeNextRideBtn" data-id="${nr.id}" class="min-h-[42px] sm:min-h-[38px] px-3.5 py-2 rounded-xl bg-blue-500/15 hover:bg-blue-500/25 border border-blue-400/35 text-blue-300 font-semibold inline-flex items-center justify-center gap-1.5 transition">
+                      ${ui.icon('checkCircle', 'w-3.5 h-3.5 shrink-0')}
+                      <span>Complete</span>
+                    </button>`
+              }
             </div>
           </div>`;
         nextCard.classList.remove('hidden');
         $('openNextRideBriefBtn')?.addEventListener('click', () => {
           openTripBriefModal(nr);
         });
+        $('dispatchNextRideBtn')?.addEventListener('click', () => {
+          openDispatchModal(nr);
+        });
         $('completeNextRideBtn')?.addEventListener('click', async () => {
-          await api(`/api/admin/bookings/${nr.id}`, {
-            method: 'PATCH',
-            body: JSON.stringify({ status: 'completed' }),
-          });
-          toast('Pickup marked completed');
-          loadOverview();
+          const cBtn = $('completeNextRideBtn');
+          if (!cBtn || cBtn.disabled) return;
+          if (!confirm(`Mark ${nr.reference_code} (${nr.customer_name}) as completed?`)) return;
+          cBtn.disabled = true;
+          try {
+            const res = await api(`/api/admin/bookings/${nr.id}`, {
+              method: 'PATCH',
+              body: JSON.stringify({ status: 'completed' }),
+            });
+            if (!res.ok) {
+              toast(res.error || 'Could not mark ride completed', true);
+              return;
+            }
+            toast('Pickup marked completed');
+            loadOverview();
+          } finally {
+            cBtn.disabled = false;
+          }
         });
       } else {
         nextCard.classList.add('hidden');
@@ -843,27 +865,33 @@
 
     container.querySelectorAll('.status-action').forEach((btn) => {
       btn.addEventListener('click', async () => {
+        if (btn.disabled) return;
         document.querySelectorAll('.bk-action-menu').forEach((m) => m.classList.add('hidden'));
         if (btn.dataset.status === 'cancelled' && !confirm('Cancel this reservation and release its assigned driver & vehicle?')) {
           return;
         }
-        const res = await api(`/api/admin/bookings/${btn.dataset.id}`, {
-          method: 'PATCH',
-          body: JSON.stringify({
-            status: btn.dataset.status,
-            notify_client_sms: $('notifySmsOnStatus').checked,
-          }),
-        });
-        if (!res.ok) {
-          toast(res.error || 'Scheduling conflict prevented confirmation', true);
-          const bk = bookingsCache.find((x) => Number(x.id) === Number(btn.dataset.id));
-          if (bk && res.scheduling) openDispatchModal(bk, res.scheduling);
+        btn.disabled = true;
+        try {
+          const res = await api(`/api/admin/bookings/${btn.dataset.id}`, {
+            method: 'PATCH',
+            body: JSON.stringify({
+              status: btn.dataset.status,
+              notify_client_sms: $('notifySmsOnStatus').checked,
+            }),
+          });
+          if (!res.ok) {
+            toast(res.error || 'Scheduling conflict prevented confirmation', true);
+            const bk = bookingsCache.find((x) => Number(x.id) === Number(btn.dataset.id));
+            if (bk && res.scheduling) openDispatchModal(bk, res.scheduling);
+            loadBookings();
+            return;
+          }
+          toast(`Reservation marked ${btn.dataset.status}`);
           loadBookings();
-          return;
+          loadOverview();
+        } finally {
+          btn.disabled = false;
         }
-        toast(`Reservation marked ${btn.dataset.status}`);
-        loadBookings();
-        loadOverview();
       });
     });
 
@@ -932,9 +960,20 @@
 
     el.querySelectorAll('[data-del-blackout]').forEach((btn) => {
       btn.addEventListener('click', async () => {
-        await api(`/api/admin/blackouts/${btn.dataset.delBlackout}`, { method: 'DELETE' });
-        toast('Blackout removed');
-        loadCalendar();
+        if (btn.disabled) return;
+        if (!confirm('Remove this blackout window and reopen those hours for bookings?')) return;
+        btn.disabled = true;
+        try {
+          const res = await api(`/api/admin/blackouts/${btn.dataset.delBlackout}`, { method: 'DELETE' });
+          if (!res.ok) {
+            toast(res.error || 'Could not remove blackout', true);
+            return;
+          }
+          toast('Blackout removed');
+          loadCalendar();
+        } finally {
+          btn.disabled = false;
+        }
       });
     });
 
@@ -1872,7 +1911,10 @@
       zoneSel.innerHTML =
         `<option value="">Custom / Manual Fare</option>` +
         activeZones
-          .map((z) => `<option value="${z.id}" data-rate="${z.flat_rate}" data-name="${esc(z.zone_name)}">${esc(z.zone_name)} — $${Number(z.flat_rate).toFixed(0)}</option>`)
+          .map((z) => {
+            const label = z.name || z.origin_label || 'BNA Zone';
+            return `<option value="${z.id}" data-rate="${z.flat_rate}" data-name="${esc(label)}">${esc(label)} — $${Number(z.flat_rate).toFixed(0)}</option>`;
+          })
           .join('');
     }
     const drvSel = $('mbDriver');
@@ -2125,16 +2167,23 @@
 
     const pad = (n) => String(n).padStart(2, '0');
     const b = opts.cloneFrom || null;
-    const defDt = new Date();
-    defDt.setDate(defDt.getDate() + 1);
+    const todayWall = window.BlackSlateUI?.isoToNashvilleWall(new Date()) || '';
+    const todayYmd = todayWall ? todayWall.slice(0, 10) : `${new Date().getFullYear()}-${pad(new Date().getMonth() + 1)}-${pad(new Date().getDate())}`;
+    if ($('mbDate')) $('mbDate').min = todayYmd;
+
+    const defDt = new Date(Date.now() + 24 * 3600 * 1000);
+    const tomorrowWall = window.BlackSlateUI?.isoToNashvilleWall(defDt) || '';
+    const tomorrowYmd = tomorrowWall ? tomorrowWall.slice(0, 10) : `${defDt.getFullYear()}-${pad(defDt.getMonth() + 1)}-${pad(defDt.getDate())}`;
+    let initTime = '09:00';
     if (b?.pickup_datetime && !Number.isNaN(new Date(b.pickup_datetime).getTime())) {
-      const orig = new Date(b.pickup_datetime);
-      defDt.setHours(orig.getHours(), Math.floor(orig.getMinutes() / 15) * 15, 0, 0);
-    } else {
-      defDt.setHours(9, 0, 0, 0);
+      const origWall = window.BlackSlateUI?.isoToNashvilleWall(b.pickup_datetime) || '';
+      const mOrig = origWall.match(/T(\d{2}):(\d{2})/);
+      if (mOrig) {
+        initTime = `${mOrig[1]}:${pad(Math.floor(Number(mOrig[2]) / 15) * 15)}`;
+      }
     }
-    if ($('mbDate')) $('mbDate').value = `${defDt.getFullYear()}-${pad(defDt.getMonth() + 1)}-${pad(defDt.getDate())}`;
-    if ($('mbTime')) $('mbTime').value = `${pad(defDt.getHours())}:${pad(defDt.getMinutes())}`;
+    if ($('mbDate')) $('mbDate').value = tomorrowYmd;
+    if ($('mbTime')) $('mbTime').value = initTime;
 
     if (b) {
       if ($('mbName')) $('mbName').value = b.customer_name || '';
@@ -2256,7 +2305,15 @@
       toast('Please choose a pickup date and time.', true);
       return;
     }
-    const pickupIso = new Date(`${dateVal}T${timeVal}`).toISOString();
+    const wallVal = `${dateVal}T${timeVal}`;
+    const pickupIso = window.BlackSlateUI?.nashvilleToIso
+      ? window.BlackSlateUI.nashvilleToIso(wallVal)
+      : new Date(wallVal).toISOString();
+    if (!overrideStatus && new Date(pickupIso).getTime() < Date.now() - 15 * 60 * 1000) {
+      if (!confirm('The selected pickup date & time is in the past (Nashville CT). Log this backdated ride anyway?')) {
+        return;
+      }
+    }
     const svc = $('mbService')?.value || 'airport_transfer';
     const status = overrideStatus || $('mbStatus')?.value || 'confirmed';
     const submitBtn = $('mbSubmitBtn');
@@ -2324,78 +2381,121 @@
     await submitManualBooking();
   });
 
+  function collapseDrawer(panelId) {
+    $(panelId)?.classList.add('hidden');
+    document.querySelectorAll(`[data-collapse-toggle="${panelId}"]`).forEach((b) => {
+      b.setAttribute('aria-expanded', 'false');
+    });
+  }
+
+  async function withSubmitLock(form, fn) {
+    const btn = form?.querySelector('button[type="submit"]');
+    if (btn?.disabled) return;
+    if (btn) btn.disabled = true;
+    try {
+      await fn();
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  }
+
   $('addBlackoutForm')?.addEventListener('submit', async (e) => {
     e.preventDefault();
     const s = $('blackoutStart').value;
     const en = $('blackoutEnd').value;
     if (!s || !en) return;
-    const res = await api('/api/admin/blackouts', {
-      method: 'POST',
-      body: JSON.stringify({
-        start_datetime: new Date(s).toISOString(),
-        end_datetime: new Date(en).toISOString(),
-        reason: $('blackoutReason').value.trim() || 'Chauffeur Unavailable',
-      }),
+    await withSubmitLock(e.target, async () => {
+      const sIso = window.BlackSlateUI?.nashvilleToIso ? window.BlackSlateUI.nashvilleToIso(s) : new Date(s).toISOString();
+      const eIso = window.BlackSlateUI?.nashvilleToIso ? window.BlackSlateUI.nashvilleToIso(en) : new Date(en).toISOString();
+      const res = await api('/api/admin/blackouts', {
+        method: 'POST',
+        body: JSON.stringify({
+          start_datetime: sIso,
+          end_datetime: eIso,
+          reason: $('blackoutReason').value.trim() || 'Chauffeur Unavailable',
+        }),
+      });
+      if (!res.ok) {
+        toast(res.error || 'Could not block time window', true);
+        return;
+      }
+      e.target.reset();
+      collapseDrawer('addBlackoutForm');
+      toast('Time window blocked');
+      loadCalendar();
     });
-    if (!res.ok) {
-      toast(res.error || 'Could not block time window');
-      return;
-    }
-    e.target.reset();
-    toast('Time window blocked');
-    loadCalendar();
   });
 
   $('addFleetForm').addEventListener('submit', async (e) => {
     e.preventDefault();
-    await api('/api/admin/fleet', {
-      method: 'POST',
-      body: JSON.stringify({
-        name: $('newFleetName').value.trim(),
-        year: Number($('newFleetYear').value),
-        color: $('newFleetColor').value.trim(),
-        max_passengers: Number($('newFleetPax').value),
-        max_luggage: Number($('newFleetLuggage').value),
-        image_url: $('newFleetImage').value.trim(),
-        description: $('newFleetDesc').value.trim(),
-      }),
+    await withSubmitLock(e.target, async () => {
+      const res = await api('/api/admin/fleet', {
+        method: 'POST',
+        body: JSON.stringify({
+          name: $('newFleetName').value.trim(),
+          year: Number($('newFleetYear').value),
+          color: $('newFleetColor').value.trim(),
+          max_passengers: Number($('newFleetPax').value),
+          max_luggage: Number($('newFleetLuggage').value),
+          image_url: $('newFleetImage').value.trim(),
+          description: $('newFleetDesc').value.trim(),
+        }),
+      });
+      if (!res.ok) {
+        toast(res.error || 'Could not add vehicle', true);
+        return;
+      }
+      e.target.reset();
+      collapseDrawer('addFleetWrap');
+      toast('Vehicle added to fleet');
+      loadFleet();
     });
-    e.target.reset();
-    toast('Vehicle added to fleet');
-    loadFleet();
   });
 
   $('pricingForm').addEventListener('submit', async (e) => {
     e.preventDefault();
-    await api('/api/admin/pricing', {
-      method: 'PUT',
-      body: JSON.stringify({
-        p2p_base_fare: Number($('cfgBase').value),
-        p2p_per_mile: Number($('cfgMile').value),
-        p2p_min_fare: Number($('cfgMinFare').value),
-        hourly_rate: Number($('cfgHourly').value),
-        hourly_min_hours: Number($('cfgHourlyMin').value),
-        min_advance_notice_hours: Number($('cfgNotice').value),
-        operational_buffer_minutes: Number($('cfgOpBuffer')?.value ?? 15),
-        traffic_safety_multiplier: Number($('cfgSafetyMult')?.value ?? 1.15),
-      }),
+    await withSubmitLock(e.target, async () => {
+      const res = await api('/api/admin/pricing', {
+        method: 'PUT',
+        body: JSON.stringify({
+          p2p_base_fare: Number($('cfgBase').value),
+          p2p_per_mile: Number($('cfgMile').value),
+          p2p_min_fare: Number($('cfgMinFare').value),
+          hourly_rate: Number($('cfgHourly').value),
+          hourly_min_hours: Number($('cfgHourlyMin').value),
+          min_advance_notice_hours: Number($('cfgNotice').value),
+          operational_buffer_minutes: Number($('cfgOpBuffer')?.value ?? 15),
+          traffic_safety_multiplier: Number($('cfgSafetyMult')?.value ?? 1.15),
+        }),
+      });
+      if (!res.ok) {
+        toast(res.error || 'Could not save fare rules', true);
+        return;
+      }
+      toast('Fare rules saved');
     });
-    toast('Fare rules saved');
   });
 
   $('addZoneForm').addEventListener('submit', async (e) => {
     e.preventDefault();
-    await api('/api/admin/zones', {
-      method: 'POST',
-      body: JSON.stringify({
-        name: $('newZoneName').value.trim(),
-        origin_label: $('newZoneName').value.trim(),
-        flat_rate: Number($('newZoneRate').value),
-      }),
+    await withSubmitLock(e.target, async () => {
+      const res = await api('/api/admin/zones', {
+        method: 'POST',
+        body: JSON.stringify({
+          name: $('newZoneName').value.trim(),
+          origin_label: $('newZoneName').value.trim(),
+          flat_rate: Number($('newZoneRate').value),
+        }),
+      });
+      if (!res.ok) {
+        toast(res.error || 'Could not add flat zone', true);
+        return;
+      }
+      e.target.reset();
+      collapseDrawer('addZoneForm');
+      toast('Flat zone added');
+      loadRatesAndZones();
     });
-    e.target.reset();
-    toast('Flat zone added');
-    loadRatesAndZones();
   });
 
   $('genRandomCodeBtn').addEventListener('click', () => {
@@ -2571,45 +2671,54 @@
 
   $('addVoucherForm').addEventListener('submit', async (e) => {
     e.preventDefault();
-    const payload = {
-      code: $('vCode').value.trim().toUpperCase(),
-      description: $('vDesc').value.trim(),
-      discount_type: $('vType').value,
-      discount_value: Number($('vValue').value),
-      min_fare: Number($('vMinFare').value || 0),
-      max_uses: $('vMaxUses').value ? Number($('vMaxUses').value) : null,
-    };
-    const isEdit = Boolean(editingVoucherId);
-    const res = await api(isEdit ? `/api/admin/vouchers/${editingVoucherId}` : '/api/admin/vouchers', {
-      method: isEdit ? 'PUT' : 'POST',
-      body: JSON.stringify(payload),
+    await withSubmitLock(e.target, async () => {
+      const payload = {
+        code: $('vCode').value.trim().toUpperCase(),
+        description: $('vDesc').value.trim(),
+        discount_type: $('vType').value,
+        discount_value: Number($('vValue').value),
+        min_fare: Number($('vMinFare').value || 0),
+        max_uses: $('vMaxUses').value ? Number($('vMaxUses').value) : null,
+      };
+      const isEdit = Boolean(editingVoucherId);
+      const res = await api(isEdit ? `/api/admin/vouchers/${editingVoucherId}` : '/api/admin/vouchers', {
+        method: isEdit ? 'PUT' : 'POST',
+        body: JSON.stringify(payload),
+      });
+      if (!res.ok) {
+        toast(res.error || (isEdit ? 'Error updating voucher' : 'Error creating voucher'), true);
+        return;
+      }
+      resetVoucherFormMode();
+      collapseDrawer('addVoucherForm');
+      toast(isEdit ? `Updated promo code ${res.code || payload.code}` : `Created promo code ${res.code}`);
+      loadVouchers();
     });
-    if (!res.ok) {
-      toast(res.error || (isEdit ? 'Error updating voucher' : 'Error creating voucher'));
-      return;
-    }
-    resetVoucherFormMode();
-    toast(isEdit ? `Updated promo code ${res.code || payload.code}` : `Created promo code ${res.code}`);
-    loadVouchers();
   });
 
   $('settingsForm').addEventListener('submit', async (e) => {
     e.preventDefault();
-    await api('/api/admin/settings', {
-      method: 'PUT',
-      body: JSON.stringify({
-        public_phone: $('setPublicPhone').value.trim(),
-        public_email: $('setPublicEmail').value.trim(),
-        dispatch_email: $('setDispatchEmail').value.trim(),
-        dispatch_phone: $('setDispatchPhone').value.trim(),
-        sms_enabled: $('setSmsEnabled').checked ? 1 : 0,
-        email_enabled: $('setEmailEnabled').checked ? 1 : 0,
-        executive_bio: $('setBio').value.trim(),
-        cancellation_policy: $('setCancel').value.trim(),
-        wait_time_policy: $('setWait').value.trim(),
-      }),
+    await withSubmitLock(e.target, async () => {
+      const res = await api('/api/admin/settings', {
+        method: 'PUT',
+        body: JSON.stringify({
+          public_phone: $('setPublicPhone').value.trim(),
+          public_email: $('setPublicEmail').value.trim(),
+          dispatch_email: $('setDispatchEmail').value.trim(),
+          dispatch_phone: $('setDispatchPhone').value.trim(),
+          sms_enabled: $('setSmsEnabled').checked ? 1 : 0,
+          email_enabled: $('setEmailEnabled').checked ? 1 : 0,
+          executive_bio: $('setBio').value.trim(),
+          cancellation_policy: $('setCancel').value.trim(),
+          wait_time_policy: $('setWait').value.trim(),
+        }),
+      });
+      if (!res.ok) {
+        toast(res.error || 'Could not save settings', true);
+        return;
+      }
+      toast('Dispatch & site settings saved');
     });
-    toast('Dispatch & site settings saved');
   });
 
   // Mobile Bottom Bar + More Sheet Controls
@@ -2630,21 +2739,24 @@
 
   $('addDriverForm')?.addEventListener('submit', async (e) => {
     e.preventDefault();
-    const res = await api('/api/admin/drivers', {
-      method: 'POST',
-      body: JSON.stringify({
-        name: $('newDriverName').value.trim(),
-        phone: $('newDriverPhone').value.trim(),
-        email: $('newDriverEmail').value.trim(),
-      }),
+    await withSubmitLock(e.target, async () => {
+      const res = await api('/api/admin/drivers', {
+        method: 'POST',
+        body: JSON.stringify({
+          name: $('newDriverName').value.trim(),
+          phone: $('newDriverPhone').value.trim(),
+          email: $('newDriverEmail').value.trim(),
+        }),
+      });
+      if (!res.ok) {
+        toast(res.error || 'Could not add driver', true);
+        return;
+      }
+      e.target.reset();
+      collapseDrawer('addDriverForm');
+      toast('Driver added to roster');
+      loadFleet();
     });
-    if (!res.ok) {
-      toast(res.error || 'Could not add driver', true);
-      return;
-    }
-    e.target.reset();
-    toast('Driver added to roster');
-    loadFleet();
   });
 
   // =========================================================================
@@ -2652,6 +2764,9 @@
   // =========================================================================
   function toDatetimeLocalVal(iso) {
     if (!iso) return '';
+    if (window.BlackSlateUI?.isoToNashvilleWall) {
+      return window.BlackSlateUI.isoToNashvilleWall(iso);
+    }
     const d = new Date(iso);
     if (Number.isNaN(d.getTime())) return '';
     const pad = (n) => String(n).padStart(2, '0');
@@ -2762,8 +2877,14 @@
     const dateVal = $('dmDate')?.value;
     const timeVal = $('dmTime')?.value;
     if (!dateVal || !timeVal) return undefined;
-    const d = new Date(`${dateVal}T${timeVal}`);
-    return Number.isNaN(d.getTime()) ? undefined : d.toISOString();
+    const wall = `${dateVal}T${timeVal}`;
+    const iso = window.BlackSlateUI?.nashvilleToIso
+      ? window.BlackSlateUI.nashvilleToIso(wall)
+      : (() => {
+          const d = new Date(wall);
+          return Number.isNaN(d.getTime()) ? '' : d.toISOString();
+        })();
+    return iso || undefined;
   }
 
   function setDispatchConfirmLock(locked) {
@@ -3213,23 +3334,7 @@
     });
   });
 
-  // Auto-collapse add/create drawers smoothly after submitting
-  [
-    ['addBlackoutForm', 'addBlackoutForm'],
-    ['addFleetForm', 'addFleetWrap'],
-    ['addDriverForm', 'addDriverForm'],
-    ['addZoneForm', 'addZoneForm'],
-    ['addVoucherForm', 'addVoucherForm'],
-  ].forEach(([formId, panelId]) => {
-    $(formId)?.addEventListener('submit', () => {
-      setTimeout(() => {
-        $(panelId)?.classList.add('hidden');
-        document.querySelectorAll(`[data-collapse-toggle="${panelId}"]`).forEach((b) => {
-          b.setAttribute('aria-expanded', 'false');
-        });
-      }, 250);
-    });
-  });
+  // Drawers now auto-collapse strictly inside each form's success handler (res.ok)
 
   // Boot shared BlackSlate Executive UI components (Spotlight + Custom Dropdowns)
   window.BlackSlateUI?.initSpotlight();

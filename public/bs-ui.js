@@ -449,6 +449,93 @@
     return `<button type="${type}" ${attrs} title="${tip}" aria-label="${tip}" class="inline-flex items-center ${sCls} ${vCls} transition shrink-0 ${extraCls}">${icon(iconName, isIconOnly ? 'w-3.5 h-3.5' : 'w-3.5 h-3.5 shrink-0')}${labelHtml}</button>`;
   }
 
+  // =========================================================================
+  // NASHVILLE CENTRAL TIME (America/Chicago) AUTHORITATIVE TIMEZONE HELPERS
+  // Ensures riders & dispatchers in any timezone schedule strictly in Nashville CT
+  // =========================================================================
+  const NASHVILLE_TZ = 'America/Chicago';
+
+  function getTzOffsetMinutes(date, timeZone = NASHVILLE_TZ) {
+    try {
+      const fmt = new Intl.DateTimeFormat('en-US', {
+        timeZone,
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+        hourCycle: 'h23',
+      });
+      const parts = {};
+      fmt.formatToParts(date).forEach((p) => {
+        if (p.type !== 'literal') parts[p.type] = Number(p.value);
+      });
+      const asUtc = Date.UTC(parts.year, parts.month - 1, parts.day, parts.hour % 24, parts.minute, parts.second);
+      return Math.round((asUtc - date.getTime()) / 60000);
+    } catch {
+      return -date.getTimezoneOffset();
+    }
+  }
+
+  function nashvillePartsToMs(y, mo, d, h = 0, mi = 0) {
+    const utcGuess = Date.UTC(y, mo - 1, d, h, mi, 0);
+    let off = getTzOffsetMinutes(new Date(utcGuess), NASHVILLE_TZ);
+    let utcMs = utcGuess - off * 60000;
+    const off2 = getTzOffsetMinutes(new Date(utcMs), NASHVILLE_TZ);
+    if (off2 !== off) utcMs = utcGuess - off2 * 60000;
+    return utcMs;
+  }
+
+  function nashvilleToMs(wallStr) {
+    const m = String(wallStr || '').trim().match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/);
+    if (!m) {
+      const parsed = new Date(wallStr).getTime();
+      return Number.isFinite(parsed) ? parsed : Number.NaN;
+    }
+    return nashvillePartsToMs(Number(m[1]), Number(m[2]), Number(m[3]), Number(m[4]), Number(m[5]));
+  }
+
+  function nashvilleToIso(wallStr) {
+    const ms = nashvilleToMs(wallStr);
+    return Number.isFinite(ms) ? new Date(ms).toISOString() : '';
+  }
+
+  function isoToNashvilleWall(isoOrDate) {
+    const d = isoOrDate instanceof Date ? isoOrDate : new Date(isoOrDate);
+    if (Number.isNaN(d.getTime())) return '';
+    try {
+      const fmt = new Intl.DateTimeFormat('en-US', {
+        timeZone: NASHVILLE_TZ,
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        hourCycle: 'h23',
+      });
+      const p = {};
+      fmt.formatToParts(d).forEach((x) => {
+        if (x.type !== 'literal') p[x.type] = x.value;
+      });
+      const hh = String(Number(p.hour) % 24).padStart(2, '0');
+      return `${p.year}-${p.month}-${p.day}T${hh}:${p.minute}`;
+    } catch {
+      const pad = (n) => String(n).padStart(2, '0');
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    }
+  }
+
+  function formatNashville(isoOrDate, opts = {}) {
+    const d = isoOrDate instanceof Date ? isoOrDate : new Date(isoOrDate);
+    if (Number.isNaN(d.getTime())) return '';
+    try {
+      return d.toLocaleString('en-US', { timeZone: NASHVILLE_TZ, ...opts });
+    } catch {
+      return d.toLocaleString([], opts);
+    }
+  }
+
   window.BlackSlateUI = {
     enhanceSelects,
     syncSelects,
@@ -462,5 +549,11 @@
     renderPagination,
     icon,
     actionBtn,
+    NASHVILLE_TZ,
+    nashvillePartsToMs,
+    nashvilleToMs,
+    nashvilleToIso,
+    isoToNashvilleWall,
+    formatNashville,
   };
 })();

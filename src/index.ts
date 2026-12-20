@@ -380,6 +380,15 @@ export default {
     const isHttps = url.protocol === 'https:';
     const isApi = url.pathname.startsWith('/api/');
     const res = await handleRequest(request, env, ctx, url, isHttps);
+    // Purge public edge caches AFTER admin mutations succeed so readers never re-cache stale pre-mutation state
+    if (
+      url.pathname.startsWith('/api/admin/') &&
+      request.method !== 'GET' &&
+      request.method !== 'HEAD' &&
+      res.ok
+    ) {
+      ctx.waitUntil(purgePublicEdgeCaches(url.origin));
+    }
     return withSecurityHeaders(res, isHttps, isApi);
   },
 } satisfies ExportedHandler<AppEnv>;
@@ -861,6 +870,7 @@ async function handleRequest(
           }
         }
 
+        const isRoundTripBooking = Boolean(body.round_trip && body.return_datetime && body.pricing_mode !== 'hourly');
         const est = calculateEstimate(
           {
             service_type: body.service_type,
@@ -878,8 +888,36 @@ async function handleRequest(
         if (!est.ok) {
           return json({ ok: false, error: est.error }, 400);
         }
-        if (body.voucher_code?.trim() && est.breakdown.voucher_error) {
-          return json({ ok: false, error: est.breakdown.voucher_error }, 400);
+
+        // Re-evaluate voucher min_fare against combined round-trip subtotal (matching POST /api/estimate)
+        let appliedVoucher = est.breakdown.voucher_applied;
+        let outboundDiscount = est.breakdown.discount_amount;
+        let outboundTotal = est.breakdown.estimated_total;
+        let voucherError = est.breakdown.voucher_error;
+
+        if (isRoundTripBooking && !appliedVoucher && voucher && body.voucher_code?.trim()) {
+          const combinedSub = Math.round(est.breakdown.subtotal * 2 * 100) / 100;
+          const nowMs = Date.now();
+          const notExpired = !voucher.expires_at || new Date(voucher.expires_at).getTime() >= nowMs;
+          const underLimit = voucher.max_uses === null || voucher.uses_count < voucher.max_uses;
+          if (voucher.active === 1 && notExpired && underLimit && combinedSub >= voucher.min_fare) {
+            appliedVoucher = {
+              code: voucher.code,
+              description: voucher.description,
+              discount_type: voucher.discount_type,
+              discount_value: voucher.discount_value,
+            };
+            voucherError = null;
+            outboundDiscount =
+              appliedVoucher.discount_type === 'percent'
+                ? Math.round(est.breakdown.subtotal * (appliedVoucher.discount_value / 100) * 100) / 100
+                : Math.round(Math.min(est.breakdown.subtotal, appliedVoucher.discount_value) * 100) / 100;
+            outboundTotal = Math.round(Math.max(0, est.breakdown.subtotal - outboundDiscount) * 100) / 100;
+          }
+        }
+
+        if (body.voucher_code?.trim() && voucherError) {
+          return json({ ok: false, error: voucherError }, 400);
         }
 
         const assignedVehicle =
@@ -921,7 +959,7 @@ async function handleRequest(
         }
 
         // Atomic conditional voucher redemption (prevents concurrent over-redemption beyond max_uses)
-        if (est.breakdown.voucher_applied) {
+        if (appliedVoucher) {
           const vClaim = await env.DB.prepare(
             `UPDATE vouchers
              SET uses_count = uses_count + 1
@@ -930,11 +968,11 @@ async function handleRequest(
                AND (expires_at IS NULL OR expires_at = '' OR datetime(expires_at) > datetime('now'))
                AND (max_uses IS NULL OR uses_count < max_uses)`
           )
-            .bind(est.breakdown.voucher_applied.code.toUpperCase())
+            .bind(appliedVoucher.code.toUpperCase())
             .run();
           if (Number(vClaim.meta.changes || 0) === 0) {
             return json(
-              { ok: false, error: `Promo code "${est.breakdown.voucher_applied.code}" has reached its redemption limit or is no longer active.` },
+              { ok: false, error: `Promo code "${appliedVoucher.code}" has reached its redemption limit or is no longer active.` },
               409
             );
           }
@@ -983,10 +1021,10 @@ async function handleRequest(
             body.customer_email.trim(),
             body.customer_phone.trim(),
             body.special_requests?.trim() || null,
-            est.breakdown.voucher_applied ? est.breakdown.voucher_applied.code : null,
+            appliedVoucher ? appliedVoucher.code : null,
             est.breakdown.subtotal,
-            est.breakdown.discount_amount,
-            est.breakdown.estimated_total,
+            outboundDiscount,
+            outboundTotal,
             outboundEval.outcome,
             JSON.stringify(outboundEval),
             outboundEval.evaluated_at,
@@ -1022,19 +1060,24 @@ async function handleRequest(
             const retIso = retDate.toISOString();
             const retPickup = body.dropoff_address?.trim() || body.pickup_address.trim();
             const retDropoff = body.pickup_address.trim();
+            const retDiscount =
+              appliedVoucher?.discount_type === 'percent'
+                ? Math.round(est.breakdown.subtotal * (appliedVoucher.discount_value / 100) * 100) / 100
+                : appliedVoucher?.discount_type === 'fixed'
+                  ? Math.round(Math.min(est.breakdown.subtotal, Math.max(0, appliedVoucher.discount_value - outboundDiscount)) * 100) / 100
+                  : 0;
+            const retTotal = Math.round(Math.max(0, est.breakdown.subtotal - retDiscount) * 100) / 100;
+
             const retNotes = [
               `[ROUND-TRIP RETURN LEG OF ${referenceCode}]`,
+              retDiscount > 0 && appliedVoucher ? `[PROMO ${appliedVoucher.code} APPLIED ON OUTBOUND]` : null,
               body.special_requests?.trim() || null,
             ]
               .filter(Boolean)
               .join(' ');
 
-            const retDiscount =
-              est.breakdown.voucher_applied?.discount_type === 'percent'
-                ? est.breakdown.discount_amount
-                : 0;
-            const retTotal = Math.round(Math.max(0, est.breakdown.subtotal - retDiscount) * 100) / 100;
-
+            // Keep voucher_code = null on return leg so the single uses_count claim is owned exclusively by the outbound leg
+            // (prevents double-restoration on cancellation AND double-reclaim on return-leg reopening)
             const retInsert = await env.DB.prepare(
               `INSERT INTO bookings (
                 reference_code, status, service_type, pricing_mode,
@@ -1078,7 +1121,7 @@ async function handleRequest(
                 body.customer_email.trim(),
                 body.customer_phone.trim(),
                 retNotes,
-                retDiscount > 0 ? est.breakdown.voucher_applied?.code || null : null,
+                null,
                 est.breakdown.subtotal,
                 retDiscount,
                 retTotal,
@@ -1109,11 +1152,11 @@ async function handleRequest(
 
         const combinedSubtotal = returnLeg ? Math.round(est.breakdown.subtotal * 2 * 100) / 100 : est.breakdown.subtotal;
         const combinedDiscount = returnLeg
-          ? Math.round((est.breakdown.discount_amount + (est.breakdown.voucher_applied?.discount_type === 'percent' ? est.breakdown.discount_amount : 0)) * 100) / 100
-          : est.breakdown.discount_amount;
+          ? Math.round((combinedSubtotal - (outboundTotal + returnLeg.estimated_total)) * 100) / 100
+          : outboundDiscount;
         const combinedTotal = returnLeg
-          ? Math.round((est.breakdown.estimated_total + returnLeg.estimated_total) * 100) / 100
-          : est.breakdown.estimated_total;
+          ? Math.round((outboundTotal + returnLeg.estimated_total) * 100) / 100
+          : outboundTotal;
 
         return json(
           {
@@ -1128,7 +1171,7 @@ async function handleRequest(
               subtotal: combinedSubtotal,
               discount_amount: combinedDiscount,
               estimated_total: combinedTotal,
-              voucher_code: est.breakdown.voucher_applied?.code || null,
+              voucher_code: appliedVoucher?.code || null,
               payment_method: 'Pay Later / In-Person',
               ics_url: `/api/bookings/${encodeURIComponent(referenceCode)}/ics?verify=${encodeURIComponent(body.customer_email.trim())}`,
               receipt_url: `/api/bookings/${encodeURIComponent(referenceCode)}/receipt?verify=${encodeURIComponent(body.customer_email.trim())}`,
@@ -1348,10 +1391,6 @@ async function handleRequest(
         if (!authenticated) {
           return json({ ok: false, error: 'Unauthorized. Please sign in.' }, 401);
         }
-        // Any admin mutation automatically invalidates public edge caches so changes reflect immediately
-        if (method !== 'GET' && method !== 'HEAD') {
-          ctx.waitUntil(purgePublicEdgeCaches(url.origin));
-        }
 
         if (pathname === '/api/admin/overview' && method === 'GET') {
           const [summary, byService, byDay, recentLogs, voucherStats, nextUpcoming] = await Promise.all([
@@ -1560,7 +1599,11 @@ async function handleRequest(
           }
 
           const ref = generateBookingReference();
-          const total = Math.max(0, Number(body.estimated_total ?? 60));
+          const rawTotal = body.estimated_total !== undefined ? Number(body.estimated_total) : 60;
+          if (!Number.isFinite(rawTotal) || rawTotal < 0 || rawTotal > 50000) {
+            return json({ ok: false, error: 'Agreed fare must be a valid amount between $0 and $50,000.' }, 400);
+          }
+          const total = Math.round(rawTotal * 100) / 100;
 
           const ins = await env.DB.prepare(
             `INSERT INTO bookings (
@@ -1781,6 +1824,21 @@ async function handleRequest(
           if (!allowedStatuses.includes(nextStatus)) {
             return json({ ok: false, error: 'Invalid booking status.' }, 400);
           }
+          const ALLOWED_TRANSITIONS: Record<BookingStatus, BookingStatus[]> = {
+            pending: ['pending', 'confirmed', 'cancelled'],
+            confirmed: ['confirmed', 'pending', 'completed', 'cancelled'],
+            completed: ['completed', 'confirmed', 'pending'],
+            cancelled: ['cancelled', 'pending', 'confirmed'],
+          };
+          if (!ALLOWED_TRANSITIONS[existing.status].includes(nextStatus)) {
+            return json(
+              {
+                ok: false,
+                error: `Invalid status transition: cannot move directly from "${existing.status}" to "${nextStatus}".`,
+              },
+              409
+            );
+          }
 
           let nextPickupDt = existing.pickup_datetime;
           if (body.pickup_datetime !== undefined) {
@@ -1821,11 +1879,15 @@ async function handleRequest(
             nextVehicleId !== existing.vehicle_id ||
             pricingInputsChanged;
 
-          // Revalidate pricing on reopen or when duration/distance changes
+          // Revalidate pricing on reopen or when duration/distance changes (skip for custom-quoted manual bookings lacking structured pricing inputs)
           let nextSubtotal = existing.subtotal;
           let nextDiscountAmount = existing.discount_amount;
           let nextEstimatedTotal = existing.estimated_total;
-          if (isReopening || pricingInputsChanged) {
+          const hasCalculableInputs =
+            (existing.pricing_mode === 'flat_zone' && existing.flat_zone_id != null) ||
+            (existing.pricing_mode === 'distance' && nextDistance != null && Number(nextDistance) > 0) ||
+            (existing.pricing_mode === 'hourly' && nextDuration != null && Number(nextDuration) > 0);
+          if ((isReopening || pricingInputsChanged) && hasCalculableInputs) {
             const [flatZones, voucher] = await Promise.all([
               getFlatZones(env.DB, false),
               existing.voucher_code ? getVoucherByCode(env.DB, existing.voucher_code) : Promise.resolve(null),
@@ -2285,8 +2347,9 @@ async function handleRequest(
 
         if (pathname === '/api/admin/zones' && method === 'POST') {
           const body = await parseJsonBody<Partial<FlatZone>>(request);
-          if (!body?.name?.trim() || !Number.isFinite(Number(body.flat_rate))) {
-            return json({ ok: false, error: 'Zone name and flat rate are required.' }, 400);
+          const flatRate = Number(body?.flat_rate);
+          if (!body?.name?.trim() || !Number.isFinite(flatRate) || flatRate < 0 || flatRate > 10000) {
+            return json({ ok: false, error: 'Zone name and valid flat rate ($0–$10,000) are required.' }, 400);
           }
           const res = await env.DB.prepare(
             `INSERT INTO flat_zones (name, origin_label, destination_label, flat_rate, direction, active, sort_order)
@@ -2309,8 +2372,9 @@ async function handleRequest(
         if (zoneMatch && method === 'PUT') {
           const id = Number(zoneMatch[1]);
           const body = await parseJsonBody<Partial<FlatZone>>(request);
-          if (!body?.name?.trim() || !Number.isFinite(Number(body.flat_rate))) {
-            return json({ ok: false, error: 'Zone name and flat rate are required.' }, 400);
+          const flatRate = Number(body?.flat_rate);
+          if (!body?.name?.trim() || !Number.isFinite(flatRate) || flatRate < 0 || flatRate > 10000) {
+            return json({ ok: false, error: 'Zone name and valid flat rate ($0–$10,000) are required.' }, 400);
           }
           await env.DB.prepare(
             `UPDATE flat_zones
@@ -2360,8 +2424,25 @@ async function handleRequest(
             return json({ ok: false, error: 'Discount type must be percent or fixed.' }, 400);
           }
           const value = Number(body.discount_value);
-          if (!Number.isFinite(value) || value <= 0) {
-            return json({ ok: false, error: 'Discount value must be greater than zero.' }, 400);
+          if (!Number.isFinite(value) || value <= 0 || (body.discount_type === 'percent' && value > 100) || (body.discount_type === 'fixed' && value > 10000)) {
+            return json(
+              {
+                ok: false,
+                error: body.discount_type === 'percent' ? 'Percent discount must be between 1 and 100.' : 'Discount value must be between $1 and $10,000.',
+              },
+              400
+            );
+          }
+          const minFareVal = Number(body.min_fare ?? 0);
+          if (!Number.isFinite(minFareVal) || minFareVal < 0) {
+            return json({ ok: false, error: 'Minimum fare must be zero or greater.' }, 400);
+          }
+          const maxUsesVal =
+            body.max_uses === null || body.max_uses === undefined || (body.max_uses as unknown as string) === ''
+              ? null
+              : Math.round(Number(body.max_uses));
+          if (maxUsesVal !== null && (!Number.isFinite(maxUsesVal) || maxUsesVal < 1)) {
+            return json({ ok: false, error: 'Max uses must be 1 or greater (or blank for unlimited).' }, 400);
           }
 
           try {
@@ -2374,8 +2455,8 @@ async function handleRequest(
                 body.description?.trim() || '',
                 body.discount_type,
                 value,
-                Math.max(0, Number(body.min_fare ?? 0)),
-                body.max_uses ? Number(body.max_uses) : null,
+                minFareVal,
+                maxUsesVal,
                 body.expires_at?.trim() || null,
                 body.active === false ? 0 : 1
               )

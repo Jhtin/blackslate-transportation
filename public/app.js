@@ -44,6 +44,9 @@
   }
 
   function toLocalDatetimeInputValue(date) {
+    if (window.BlackSlateUI?.isoToNashvilleWall) {
+      return window.BlackSlateUI.isoToNashvilleWall(date);
+    }
     const pad = (v) => String(v).padStart(2, '0');
     return (
       date.getFullYear() +
@@ -58,14 +61,28 @@
     );
   }
 
+  function wallToMs(wallStr) {
+    if (window.BlackSlateUI?.nashvilleToMs) return window.BlackSlateUI.nashvilleToMs(wallStr);
+    return new Date(wallStr).getTime();
+  }
+
+  function wallToIso(wallStr) {
+    if (window.BlackSlateUI?.nashvilleToIso) return window.BlackSlateUI.nashvilleToIso(wallStr);
+    const d = new Date(wallStr);
+    return Number.isNaN(d.getTime()) ? '' : d.toISOString();
+  }
+
   function formatDatetimeDisplay(val) {
     if (!val) return '';
-    const d = new Date(val);
-    if (Number.isNaN(d.getTime())) return '';
-    const sameYear = d.getFullYear() === new Date().getFullYear();
-    const datePart = d.toLocaleDateString([], sameYear ? { month: 'short', day: 'numeric' } : { month: 'short', day: 'numeric', year: 'numeric' });
-    const timePart = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-    return `${datePart} · ${timePart}`;
+    const ms = wallToMs(val);
+    if (!Number.isFinite(ms)) return '';
+    const d = new Date(ms);
+    const nowYear = Number(window.BlackSlateUI?.formatNashville(new Date(), { year: 'numeric' }) || new Date().getFullYear());
+    const dYear = Number(window.BlackSlateUI?.formatNashville(d, { year: 'numeric' }) || d.getFullYear());
+    const sameYear = dYear === nowYear;
+    const datePart = window.BlackSlateUI?.formatNashville(d, sameYear ? { month: 'short', day: 'numeric' } : { month: 'short', day: 'numeric', year: 'numeric' }) || d.toLocaleDateString();
+    const timePart = window.BlackSlateUI?.formatNashville(d, { hour: 'numeric', minute: '2-digit' }) || d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    return `${datePart} · ${timePart} CT`;
   }
 
   function syncDatetimeDisplays() {
@@ -139,13 +156,14 @@
     const s = new Date(startIso);
     const e = new Date(endIso);
     if (Number.isNaN(s.getTime()) || Number.isNaN(e.getTime())) return '';
-    const sameDay = s.toDateString() === e.toDateString();
+    const fmt = (dt, opts) => window.BlackSlateUI?.formatNashville(dt, opts) || dt.toLocaleString([], opts);
+    const sameDay = fmt(s, { year: 'numeric', month: '2-digit', day: '2-digit' }) === fmt(e, { year: 'numeric', month: '2-digit', day: '2-digit' });
     const tOpts = { hour: 'numeric', minute: '2-digit' };
     if (sameDay) {
-      return `${s.toLocaleTimeString([], tOpts)} – ${e.toLocaleTimeString([], tOpts)}`;
+      return `${fmt(s, tOpts)} – ${fmt(e, tOpts)} CT`;
     }
     const dtOpts = { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' };
-    return `${s.toLocaleString([], dtOpts)} – ${e.toLocaleString([], dtOpts)}`;
+    return `${fmt(s, dtOpts)} – ${fmt(e, dtOpts)} CT`;
   }
 
   function renderAvailabilityIndicator() {
@@ -161,9 +179,9 @@
       panel.classList.add('hidden');
       return;
     }
-    const chosenDate = new Date(val);
-    const chosenMs = chosenDate.getTime();
-    if (Number.isNaN(chosenMs)) {
+    const chosenMs = wallToMs(val);
+    const chosenDate = new Date(chosenMs);
+    if (!Number.isFinite(chosenMs)) {
       panel.classList.add('hidden');
       return;
     }
@@ -252,7 +270,7 @@
     const retHint = $('returnAvailabilityHint');
     if (retHint && $('roundTripCheck')?.checked && state.pricingMode !== 'hourly') {
       const retVal = $('returnDatetime')?.value || '';
-      const retMs = retVal ? new Date(retVal).getTime() : Number.NaN;
+      const retMs = retVal ? wallToMs(retVal) : Number.NaN;
       if (Number.isFinite(retMs)) {
         const retConflict = findBusyConflict(retMs, durMs);
         if (retConflict) {
@@ -278,7 +296,7 @@
     renderAvailabilityIndicator();
 
     if (!val) return true;
-    const chosen = new Date(val).getTime();
+    const chosen = wallToMs(val);
     const minAllowed = Date.now() + minHours * 60 * 60 * 1000 - 2 * 60 * 1000;
     if (chosen < minAllowed) return false;
 
@@ -390,9 +408,9 @@
       return false;
     }
     if ($('roundTripCheck')?.checked && state.pricingMode !== 'hourly') {
-      const outMs = new Date($('pickupDatetime').value).getTime();
+      const outMs = wallToMs($('pickupDatetime').value);
       const retVal = $('returnDatetime')?.value || '';
-      const retMs = retVal ? new Date(retVal).getTime() : Number.NaN;
+      const retMs = retVal ? wallToMs(retVal) : Number.NaN;
       if (!retVal || Number.isNaN(retMs) || retMs <= outMs) {
         err.textContent = 'Please select a return pickup date & time after your outbound pickup.';
         err.classList.remove('hidden');
@@ -1599,10 +1617,10 @@
     }
 
     const pickupVal = $('pickupDatetime').value;
-    const pickupIso = pickupVal ? new Date(pickupVal).toISOString() : '';
+    const pickupIso = pickupVal ? wallToIso(pickupVal) : '';
     const isRoundTrip = Boolean($('roundTripCheck')?.checked && state.pricingMode !== 'hourly');
     const returnVal = $('returnDatetime')?.value || '';
-    const returnIso = isRoundTrip && returnVal ? new Date(returnVal).toISOString() : null;
+    const returnIso = isRoundTrip && returnVal ? wallToIso(returnVal) : null;
 
     if (isRoundTrip && (!returnIso || new Date(returnIso).getTime() <= new Date(pickupIso).getTime())) {
       errEl.textContent = 'Return pickup date & time must be after your outbound pickup.';
@@ -2146,7 +2164,9 @@
     for (let idx = 0; idx < 96; idx++) {
       const h = Math.floor(idx / 4);
       const m = (idx % 4) * 15;
-      const slotMs = new Date(year, month, day, h, m, 0, 0).getTime();
+      const slotMs = window.BlackSlateUI?.nashvillePartsToMs
+        ? window.BlackSlateUI.nashvillePartsToMs(year, month + 1, day, h, m)
+        : new Date(year, month, day, h, m, 0, 0).getTime();
       if (slotMs < minAllowedMs) continue;
       if (findBusyConflict(slotMs, durMs)) {
         bookedCount++;
@@ -2236,12 +2256,15 @@
     let firstOpenSlot = null;
     let preferredDaytimeSlot = null;
 
+    const pad2 = (n) => String(n).padStart(2, '0');
     for (let h = 0; h < 24; h++) {
       for (const m of [0, 15, 30, 45]) {
-        const slotDate = new Date(d.getFullYear(), d.getMonth(), d.getDate(), h, m, 0, 0);
-        const slotMs = slotDate.getTime();
-        const iso = toLocalDatetimeInputValue(slotDate);
-        const label = slotDate.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+        const iso = `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}T${pad2(h)}:${pad2(m)}`;
+        const slotMs = window.BlackSlateUI?.nashvillePartsToMs
+          ? window.BlackSlateUI.nashvillePartsToMs(d.getFullYear(), d.getMonth() + 1, d.getDate(), h, m)
+          : new Date(d.getFullYear(), d.getMonth(), d.getDate(), h, m, 0, 0).getTime();
+        const h12 = h % 12 === 0 ? 12 : h % 12;
+        const label = `${h12}:${pad2(m)} ${h >= 12 ? 'PM' : 'AM'}`;
         const isTooSoon = slotMs < minAllowedMs;
         const conflict = isTooSoon ? null : findBusyConflict(slotMs, durMs);
         const isDisabled = isTooSoon || Boolean(conflict);
@@ -2430,25 +2453,31 @@
     const minAllowedMs = getDtMinAllowedMs(dtState.target);
     const durMs = getEstimatedTripDurationMs();
 
-    let initDate = curVal ? new Date(curVal) : null;
-    if (!initDate || Number.isNaN(initDate.getTime()) || initDate.getTime() < minAllowedMs) {
-      initDate = findNextOpenSlot(new Date(minAllowedMs + 15 * 60 * 1000), durMs);
+    let initMs = curVal ? wallToMs(curVal) : Number.NaN;
+    if (!Number.isFinite(initMs) || initMs < minAllowedMs) {
+      initMs = findNextOpenSlot(new Date(minAllowedMs + 15 * 60 * 1000), durMs).getTime();
     }
+    const initWall = toLocalDatetimeInputValue(new Date(initMs));
+    const mInit = initWall.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/);
+    const yInit = mInit ? Number(mInit[1]) : new Date().getFullYear();
+    const moInit = mInit ? Number(mInit[2]) - 1 : new Date().getMonth();
+    const dInit = mInit ? Number(mInit[3]) : new Date().getDate();
+    const hInit = mInit ? Number(mInit[4]) : 9;
+    const minInit = mInit ? Math.floor(Number(mInit[5]) / 15) * 15 : 0;
 
-    dtState.viewYear = initDate.getFullYear();
-    dtState.viewMonth = initDate.getMonth();
-    dtState.selectedDate = new Date(initDate.getFullYear(), initDate.getMonth(), initDate.getDate(), 0, 0, 0, 0);
-    // Snap to nearest 15-min quarter
-    const snapped = new Date(initDate.getTime());
-    snapped.setMinutes(Math.floor(snapped.getMinutes() / 15) * 15, 0, 0);
-    const snappedMs = snapped.getTime();
-    const parts = from24Hour(snapped.getHours());
+    dtState.viewYear = yInit;
+    dtState.viewMonth = moInit;
+    dtState.selectedDate = new Date(yInit, moInit, dInit, 0, 0, 0, 0);
+    const pad2 = (n) => String(n).padStart(2, '0');
+    const snappedWall = `${yInit}-${pad2(moInit + 1)}-${pad2(dInit)}T${pad2(hInit)}:${pad2(minInit)}`;
+    const snappedMs = wallToMs(snappedWall);
+    const parts = from24Hour(hInit);
     dtState.meridiem = parts.meridiem;
     dtState.selectedHour12 = parts.hour12;
-    dtState.selectedMinute = snapped.getMinutes();
+    dtState.selectedMinute = minInit;
     dtState.selectedSlotIso =
       snappedMs >= minAllowedMs && !findBusyConflict(snappedMs, durMs)
-        ? toLocalDatetimeInputValue(snapped)
+        ? snappedWall
         : null;
 
     $('dtPickerModal')?.classList.remove('hidden');
@@ -2580,9 +2609,9 @@
     pIn.value = dIn.value;
     dIn.value = tmpVal;
 
-    const tmpCoords = state.coords.pickup;
-    state.coords.pickup = state.coords.dropoff;
-    state.coords.dropoff = tmpCoords;
+    const tmpPins = state.pins.pickup;
+    state.pins.pickup = state.pins.dropoff;
+    state.pins.dropoff = tmpPins;
 
     const pBadge = $('pickupPinBadge');
     const dBadge = $('dropoffPinBadge');
