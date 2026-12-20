@@ -313,44 +313,37 @@
             : `In ${Math.round(diffMin / (24 * 60))}d`;
 
         nextCard.innerHTML = `
-          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-            <div class="space-y-1.5 min-w-0">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="space-y-1.5 min-w-0 flex-1">
               <div class="flex flex-wrap items-center gap-2">
                 <span class="text-[10px] font-semibold uppercase tracking-[0.22em] text-gold">Next Upcoming Pickup</span>
                 <span class="px-2 py-0.5 rounded-full bg-gold/15 border border-gold/35 text-gold-light text-[10px] font-semibold tabular-nums">${esc(countdownLabel)}</span>
                 <span class="px-2 py-0.5 rounded-full border text-[10px] uppercase tracking-wider font-semibold ${statusBadgeCls(nr.status)}">${esc(nr.status)}</span>
               </div>
               <h2 class="font-serif text-xl sm:text-2xl font-semibold text-white">${esc(dtStr)} · ${esc(nr.customer_name)}</h2>
-              <p class="text-xs text-slate-300 truncate">${esc(nr.pickup_address)}${nr.dropoff_address ? ' → ' + esc(nr.dropoff_address) : ''} · <span class="font-mono text-gold-light">${esc(nr.reference_code)}</span> (${money(nr.estimated_total)})</p>
+              <p class="text-xs text-slate-300 leading-relaxed">
+                <span>${esc(nr.pickup_address)}${nr.dropoff_address ? ' → ' + esc(nr.dropoff_address) : ''}</span>
+                <span class="text-slate-500 mx-1.5">·</span>
+                <span class="font-mono text-gold-light">${esc(nr.reference_code)}</span>
+                <span class="text-white font-semibold tabular-nums ml-1.5">${money(nr.estimated_total)}</span>
+              </p>
             </div>
-            <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 text-xs shrink-0">
-              <button type="button" id="openNextRideBriefBtn" class="col-span-2 sm:col-span-1 min-h-[42px] sm:min-h-[38px] px-4 py-2 rounded-xl bg-gold hover:bg-gold-light text-obsidian font-semibold inline-flex items-center justify-center gap-1.5 transition shadow-md shadow-gold/15">
+            <div class="flex items-center gap-2 text-xs shrink-0">
+              ${
+                nr.status === 'pending'
+                  ? `<button type="button" id="dispatchNextRideBtn" data-id="${nr.id}" class="min-h-[40px] px-4 py-2 rounded-full bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-300 font-semibold inline-flex items-center justify-center gap-1.5 transition">
+                      ${ui.icon('check', 'w-3.5 h-3.5 shrink-0')}
+                      <span>Confirm</span>
+                    </button>`
+                  : `<a href="tel:${esc(nr.customer_phone.replace(/\D/g, ''))}" class="min-h-[40px] px-4 py-2 rounded-full bg-obsidian border border-white/15 hover:border-gold/50 text-white font-semibold inline-flex items-center justify-center gap-1.5 transition">
+                      ${ui.icon('phone', 'w-3.5 h-3.5 text-gold-light shrink-0')}
+                      <span>Call</span>
+                    </a>`
+              }
+              <button type="button" id="openNextRideBriefBtn" class="btn-gold-sheen min-h-[40px] px-5 py-2 rounded-full bg-gradient-to-r from-gold-light via-gold to-gold-dark text-obsidian font-semibold inline-flex items-center justify-center gap-1.5 transition shadow-md shadow-gold/15">
                 ${ui.icon('map', 'w-3.5 h-3.5 shrink-0')}
                 <span>Live Map &amp; Brief</span>
               </button>
-              <a href="tel:${esc(nr.customer_phone.replace(/\D/g, ''))}" class="min-h-[42px] sm:min-h-[38px] px-3.5 py-2 rounded-xl bg-obsidian border border-white/15 hover:border-gold/50 text-white font-semibold inline-flex items-center justify-center gap-1.5 transition">
-                ${ui.icon('phone', 'w-3.5 h-3.5 text-gold-light shrink-0')}
-                <span>Call</span>
-              </a>
-              <a href="${esc(buildQuickSmsHref(nr.customer_phone, `Hello ${nr.customer_name}, this is Kyle with BlackSlate Transportation. I am en route in the 2025 Black Chevrolet Suburban for your pickup (${nr.reference_code}).`))}" class="min-h-[42px] sm:min-h-[38px] px-3.5 py-2 rounded-xl bg-obsidian border border-gold/35 hover:bg-gold/10 text-gold-light font-semibold inline-flex items-center justify-center gap-1.5 transition">
-                ${ui.icon('message', 'w-3.5 h-3.5 shrink-0')}
-                <span>En Route</span>
-              </a>
-              <a href="${esc(buildQuickSmsHref(nr.customer_phone, `Hello ${nr.customer_name}, this is Kyle with BlackSlate Transportation. I have arrived at your pickup location in the 2025 Black Chevrolet Suburban (${nr.reference_code}).`))}" class="min-h-[42px] sm:min-h-[38px] px-3.5 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/35 text-emerald-300 font-semibold inline-flex items-center justify-center gap-1.5 transition">
-                ${ui.icon('check', 'w-3.5 h-3.5 shrink-0')}
-                <span>Arrived</span>
-              </a>
-              ${
-                nr.status === 'pending'
-                  ? `<button type="button" id="dispatchNextRideBtn" data-id="${nr.id}" class="min-h-[42px] sm:min-h-[38px] px-3.5 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/35 text-emerald-300 font-semibold inline-flex items-center justify-center gap-1.5 transition">
-                      ${ui.icon('sliders', 'w-3.5 h-3.5 shrink-0')}
-                      <span>Confirm</span>
-                    </button>`
-                  : `<button type="button" id="completeNextRideBtn" data-id="${nr.id}" class="min-h-[42px] sm:min-h-[38px] px-3.5 py-2 rounded-xl bg-blue-500/15 hover:bg-blue-500/25 border border-blue-400/35 text-blue-300 font-semibold inline-flex items-center justify-center gap-1.5 transition">
-                      ${ui.icon('checkCircle', 'w-3.5 h-3.5 shrink-0')}
-                      <span>Complete</span>
-                    </button>`
-              }
             </div>
           </div>`;
         nextCard.classList.remove('hidden');
@@ -359,26 +352,6 @@
         });
         $('dispatchNextRideBtn')?.addEventListener('click', () => {
           openDispatchModal(nr);
-        });
-        $('completeNextRideBtn')?.addEventListener('click', async () => {
-          const cBtn = $('completeNextRideBtn');
-          if (!cBtn || cBtn.disabled) return;
-          if (!confirm(`Mark ${nr.reference_code} (${nr.customer_name}) as completed?`)) return;
-          cBtn.disabled = true;
-          try {
-            const res = await api(`/api/admin/bookings/${nr.id}`, {
-              method: 'PATCH',
-              body: JSON.stringify({ status: 'completed' }),
-            });
-            if (!res.ok) {
-              toast(res.error || 'Could not mark ride completed', true);
-              return;
-            }
-            toast('Pickup marked completed');
-            loadOverview();
-          } finally {
-            cBtn.disabled = false;
-          }
         });
       } else {
         nextCard.classList.add('hidden');
@@ -1935,14 +1908,6 @@
     switchTab('bookings');
   });
 
-  $('qaPendingBtn')?.addEventListener('click', () => {
-    activeStatusFilter = 'pending';
-    updateStatusPills();
-    switchTab('bookings');
-  });
-
-  $('qaCalendarBtn')?.addEventListener('click', () => switchTab('calendar'));
-  $('qaFleetBtn')?.addEventListener('click', () => switchTab('fleet'));
   $('kpiTotalCard')?.addEventListener('click', () => {
     activeStatusFilter = 'all';
     updateStatusPills();
