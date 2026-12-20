@@ -147,11 +147,11 @@
   to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
-/* Signature Pure-CSS BlackSlate Compass Loading Icon */
+/* Signature BlackSlate Compass Logo CSS Loader (Matched to Official Emblem) */
 .bs-compass-loader {
   position: relative;
-  width: 78px;
-  height: 78px;
+  width: 112px;
+  height: 112px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -164,10 +164,18 @@
   position: absolute;
   inset: 0;
   border-radius: 9999px;
-  background: conic-gradient(from 0deg, transparent 0deg, rgba(200,169,106,0.22) 120deg, #E3CC9A 310deg, #C8A96A 360deg);
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg,
+    rgba(226, 232, 240, 0.16) 100deg,
+    rgba(200, 169, 106, 0.45) 220deg,
+    #F5E6C4 320deg,
+    #E2E8F0 352deg,
+    transparent 360deg
+  );
   -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 calc(100% - 1.5px));
   mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 calc(100% - 1.5px));
-  animation: bsSpin 1.35s cubic-bezier(0.55, 0.15, 0.45, 0.85) infinite;
+  animation: bsSpin 1.45s cubic-bezier(0.55, 0.15, 0.45, 0.85) infinite;
 }
 .bs-compass-loader--sm .bs-compass-ring {
   -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 1px));
@@ -175,32 +183,65 @@
 }
 .bs-compass-ring-inner {
   position: absolute;
-  inset: 9px;
+  inset: 7px;
   border-radius: 9999px;
-  border: 1px solid rgba(200, 169, 106, 0.28);
-  animation: bsSpinReverse 4.5s linear infinite;
+  border: 1px solid rgba(226, 232, 240, 0.18);
+  box-shadow: inset 0 0 18px rgba(200, 169, 106, 0.12);
+  animation: bsSpinReverse 5.5s linear infinite;
 }
+/* Elongated 4-point beveled compass diamonds matching logo.png */
 .bs-compass-cardinal {
   position: absolute;
-  width: 6px;
-  height: 6px;
-  background: linear-gradient(135deg, #F5E6C4, #9B7B3C);
-  transform: rotate(45deg);
-  box-shadow: 0 0 8px rgba(200, 169, 106, 0.65);
+  background: linear-gradient(135deg, #F8FAFC 0%, #CBD5E1 45%, #C8A96A 100%);
+  clip-path: polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%);
+  filter: drop-shadow(0 0 6px rgba(227, 204, 154, 0.75));
   animation: bsCardinalPulse 1.8s ease-in-out infinite;
 }
-.bs-compass-cardinal.n { top: -3px; left: calc(50% - 3px); animation-delay: 0s; }
-.bs-compass-cardinal.e { right: -3px; top: calc(50% - 3px); animation-delay: 0.45s; }
-.bs-compass-cardinal.s { bottom: -3px; left: calc(50% - 3px); animation-delay: 0.9s; }
-.bs-compass-cardinal.w { left: -3px; top: calc(50% - 3px); animation-delay: 1.35s; }
-.bs-compass-core {
-  font-family: "Cormorant Garamond", Georgia, serif;
-  font-weight: 700;
-  font-size: 22px;
-  letter-spacing: 0.08em;
-  color: #E3CC9A;
-  text-shadow: 0 0 14px rgba(200, 169, 106, 0.45);
-  animation: bsCoreBreath 2s ease-in-out infinite;
+.bs-compass-cardinal.n { width: 7px; height: 13px; top: -6px; left: calc(50% - 3.5px); animation-delay: 0s; }
+.bs-compass-cardinal.e { width: 13px; height: 7px; right: -6px; top: calc(50% - 3.5px); animation-delay: 0.45s; }
+.bs-compass-cardinal.s { width: 7px; height: 13px; bottom: -6px; left: calc(50% - 3.5px); animation-delay: 0.9s; }
+.bs-compass-cardinal.w { width: 13px; height: 7px; left: -6px; top: calc(50% - 3.5px); animation-delay: 1.35s; }
+
+/* Official Sculpted BlackSlate Crest with Pure-CSS Metallic Sheen Sweep */
+.bs-compass-logo-wrap {
+  position: relative;
+  width: 82px;
+  height: 82px;
+  border-radius: 9999px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  animation: bsLogoBreath 2.2s ease-in-out infinite;
+}
+.bs-compass-logo-img {
+  width: 78px;
+  height: 78px;
+  object-fit: contain;
+  filter: drop-shadow(0 0 14px rgba(200, 169, 106, 0.28)) brightness(1.08) contrast(1.06);
+}
+.bs-compass-logo-wrap::after {
+  content: "";
+  position: absolute;
+  inset: -40%;
+  background: linear-gradient(
+    115deg,
+    transparent 35%,
+    rgba(255, 255, 255, 0.34) 48%,
+    rgba(227, 204, 154, 0.42) 52%,
+    transparent 65%
+  );
+  transform: translateX(-120%) rotate(12deg);
+  animation: bsLogoSheen 2.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  pointer-events: none;
+}
+@keyframes bsLogoBreath {
+  0%, 100% { transform: scale(0.97); opacity: 0.92; }
+  50% { transform: scale(1.03); opacity: 1; }
+}
+@keyframes bsLogoSheen {
+  0% { transform: translateX(-120%) rotate(12deg); }
+  55%, 100% { transform: translateX(130%) rotate(12deg); }
 }
 
 /* Silky Panel Entrance, Fare Pulse, & Crest Halo */

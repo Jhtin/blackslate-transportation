@@ -66,76 +66,7 @@
       animation: goldTextDrift 7s ease-in-out infinite;
     }
 
-    /* ===================================================================== */
-    /* PURE-CSS SIGNATURE BLACKSLATE COMPASS LOADER                          */
-    /* ===================================================================== */
-    .bs-compass-loader {
-      position: relative;
-      width: 78px;
-      height: 78px;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-    }
-    .bs-compass-loader--sm {
-      width: 18px;
-      height: 18px;
-    }
-    .bs-compass-ring {
-      position: absolute;
-      inset: 0;
-      border-radius: 9999px;
-      background: conic-gradient(from 0deg, transparent 0deg, rgba(200,169,106,0.22) 120deg, #E3CC9A 310deg, #C8A96A 360deg);
-      -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 calc(100% - 1.5px));
-      mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 calc(100% - 1.5px));
-      animation: bsSpin 1.35s cubic-bezier(0.55, 0.15, 0.45, 0.85) infinite;
-    }
-    .bs-compass-ring-inner {
-      position: absolute;
-      inset: 9px;
-      border-radius: 9999px;
-      border: 1px solid rgba(200, 169, 106, 0.28);
-      animation: bsSpinReverse 4.5s linear infinite;
-    }
-    .bs-compass-cardinal {
-      position: absolute;
-      width: 6px;
-      height: 6px;
-      background: linear-gradient(135deg, #F5E6C4, #9B7B3C);
-      transform: rotate(45deg);
-      box-shadow: 0 0 8px rgba(200, 169, 106, 0.65);
-      animation: bsCardinalPulse 1.8s ease-in-out infinite;
-    }
-    .bs-compass-cardinal.n { top: -3px; left: calc(50% - 3px); animation-delay: 0s; }
-    .bs-compass-cardinal.e { right: -3px; top: calc(50% - 3px); animation-delay: 0.45s; }
-    .bs-compass-cardinal.s { bottom: -3px; left: calc(50% - 3px); animation-delay: 0.9s; }
-    .bs-compass-cardinal.w { left: -3px; top: calc(50% - 3px); animation-delay: 1.35s; }
-    .bs-compass-core {
-      font-family: "Cormorant Garamond", Georgia, serif;
-      font-weight: 700;
-      font-size: 22px;
-      letter-spacing: 0.08em;
-      color: #E3CC9A;
-      text-shadow: 0 0 14px rgba(200, 169, 106, 0.45);
-      animation: bsCoreBreath 2s ease-in-out infinite;
-    }
-    .bs-compass-loader--sm .bs-compass-ring {
-      -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 1px));
-      mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 1px));
-    }
-
-    /* Hairline dark executive scrollbar (eliminates harsh OS white scrollbars) */
-    .bs-dark-scroll {
-      scrollbar-width: thin;
-      scrollbar-color: rgba(200, 169, 106, 0.35) transparent;
-    }
-    .bs-dark-scroll::-webkit-scrollbar { width: 4px; }
-    .bs-dark-scroll::-webkit-scrollbar-track { background: transparent; }
-    .bs-dark-scroll::-webkit-scrollbar-thumb {
-      background: rgba(200, 169, 106, 0.32);
-      border-radius: 9999px;
-    }
-    .bs-dark-scroll::-webkit-scrollbar-thumb:hover { background: rgba(200, 169, 106, 0.6); }
+    /* Shared loader & scrollbar styles are centralized in /bs-ui.css */
 
     /* BlackSlate Executive Custom Dropdowns */
     .bs-select-wrap { position: relative; }
@@ -376,8 +307,8 @@
 </head>
 <body class="font-sans antialiased bg-obsidian text-slate-100 overflow-x-clip selection:bg-gold/30 selection:text-white">
 
-  <!-- Signature Pure-CSS BlackSlate Compass Preloader -->
-  <div id="bsPreloader" aria-hidden="true" class="fixed inset-0 z-[100] bg-obsidian flex flex-col items-center justify-center gap-5">
+  <!-- Signature BlackSlate Compass Emblem CSS Preloader -->
+  <div id="bsPreloader" aria-hidden="true" class="fixed inset-0 z-[100] bg-obsidian flex flex-col items-center justify-center gap-6">
     <div class="bs-compass-loader" role="status" aria-label="Loading BlackSlate Transportation">
       <div class="bs-compass-ring"></div>
       <div class="bs-compass-ring-inner"></div>
@@ -385,10 +316,12 @@
       <span class="bs-compass-cardinal e"></span>
       <span class="bs-compass-cardinal s"></span>
       <span class="bs-compass-cardinal w"></span>
-      <span class="bs-compass-core">BS</span>
+      <div class="bs-compass-logo-wrap">
+        <img src="/assets/logo.png" alt="BlackSlate" class="bs-compass-logo-img" />
+      </div>
     </div>
     <div class="text-center space-y-1">
-      <p class="text-[11px] font-semibold tracking-[0.32em] uppercase text-white">BlackSlate</p>
+      <p class="text-[11px] font-semibold tracking-[0.34em] uppercase text-white">BlackSlate</p>
       <p class="text-[9px] tracking-[0.34em] uppercase text-gold-light/85">Nashville · Private Chauffeur</p>
     </div>
   </div>
