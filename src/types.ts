@@ -208,6 +208,7 @@ export interface BookingRecord {
   customer_phone: string;
   special_requests: string | null;
   voucher_code: string | null;
+  voucher_restored?: number;
   subtotal: number;
   discount_amount: number;
   estimated_total: number;

@@ -60,12 +60,16 @@ export function formatTimeRangeShort(startIso: string, endIso: string): string {
  */
 export function computePublicBusySlots(
   confirmedBookings: Array<
-    Pick<BookingRecord, 'pickup_datetime' | 'pricing_mode' | 'duration_hours' | 'distance_miles'>
+    Pick<BookingRecord, 'pickup_datetime' | 'pricing_mode' | 'duration_hours' | 'distance_miles'> & {
+      estimated_end_datetime?: string | null;
+    }
   >,
   blackouts: BlackoutSlot[],
-  activeFleetCount: number
+  effectiveResourceCapacity: number,
+  operationalBufferMinutes = 15
 ): BusySlot[] {
-  const capacity = Math.max(1, activeFleetCount);
+  const capacity = Math.max(1, effectiveResourceCapacity);
+  const bufferMs = Math.max(0, Number(operationalBufferMinutes) || 0) * 60 * 1000;
   const slots: BusySlot[] = [];
 
   // 1. Manual blackout windows always block full fleet
@@ -86,10 +90,16 @@ export function computePublicBusySlots(
   for (const bk of confirmedBookings) {
     const startMs = new Date(bk.pickup_datetime).getTime();
     if (!Number.isFinite(startMs)) continue;
-    const durMin = estimateTripDurationMinutes(bk);
-    const endMs = startMs + durMin * 60 * 1000;
-    events.push({ time: startMs - BUFFER_MS, delta: 1 });
-    events.push({ time: endMs + BUFFER_MS, delta: -1 });
+    let endMs: number;
+    const explicitEnd = bk.estimated_end_datetime ? new Date(bk.estimated_end_datetime).getTime() : NaN;
+    if (Number.isFinite(explicitEnd) && explicitEnd > startMs) {
+      endMs = explicitEnd;
+    } else {
+      const durMin = estimateTripDurationMinutes(bk);
+      endMs = startMs + durMin * 60 * 1000;
+    }
+    events.push({ time: startMs - bufferMs, delta: 1 });
+    events.push({ time: endMs + bufferMs, delta: -1 });
   }
 
   // Process exits (-1) before entries (+1) at identical timestamps

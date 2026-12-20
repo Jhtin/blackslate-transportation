@@ -48,16 +48,27 @@ async function recordDispatchLog(
     .run();
 }
 
-function buildBookingEmailHtml(
+export function escapeHtml(input: string | null | undefined): string {
+  return String(input ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+export function buildBookingEmailHtml(
   booking: BookingRecord,
   settings: SiteSettings,
   isDriverCopy: boolean
 ): string {
-  const pickupFormatted = formatReadableDate(booking.pickup_datetime);
-  const serviceLabel = booking.service_type.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+  const pickupFormatted = escapeHtml(formatReadableDate(booking.pickup_datetime));
+  const serviceLabel = escapeHtml(
+    booking.service_type.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())
+  );
   const pickupStyleLabel =
     booking.airport_pickup_style === 'meet_and_greet'
-      ? 'Meet & Greet (Inside Terminal)'
+      ? 'Meet &amp; Greet (Inside Terminal)'
       : booking.airport_pickup_style === 'curbside'
       ? 'Curbside Pickup'
       : null;
@@ -66,39 +77,39 @@ function buildBookingEmailHtml(
   <div style="background:#0B0D10;color:#F3F4F6;font-family:Inter,-apple-system,BlinkMacSystemFont,sans-serif;padding:24px;">
     <div style="max-width:600px;margin:0 auto;background:#14181F;border:1px solid rgba(200,169,106,0.35);border-radius:16px;overflow:hidden;">
       <div style="padding:20px 24px;border-bottom:1px solid rgba(255,255,255,0.08);">
-        <p style="margin:0;color:#C8A96A;font-size:11px;letter-spacing:2px;text-transform:uppercase;font-weight:700;">${settings.business_name}</p>
+        <p style="margin:0;color:#C8A96A;font-size:11px;letter-spacing:2px;text-transform:uppercase;font-weight:700;">${escapeHtml(settings.business_name)}</p>
         <h1 style="margin:6px 0 0;color:#FFFFFF;font-size:20px;">${
           isDriverCopy ? 'New Dispatch Reservation Request' : 'Reservation Request Received'
         }</h1>
-        <p style="margin:4px 0 0;color:#9CA3AF;font-size:13px;">Reference: <strong style="color:#DEC48C;">${booking.reference_code}</strong></p>
+        <p style="margin:4px 0 0;color:#9CA3AF;font-size:13px;">Reference: <strong style="color:#DEC48C;">${escapeHtml(booking.reference_code)}</strong></p>
       </div>
       <div style="padding:22px 24px;font-size:14px;line-height:1.6;">
         <table style="width:100%;border-collapse:collapse;">
           <tr><td style="padding:6px 0;color:#9CA3AF;width:40%;">Pickup Time</td><td style="padding:6px 0;color:#FFFFFF;font-weight:600;">${pickupFormatted}</td></tr>
           <tr><td style="padding:6px 0;color:#9CA3AF;">Service</td><td style="padding:6px 0;color:#FFFFFF;">${serviceLabel}</td></tr>
-          <tr><td style="padding:6px 0;color:#9CA3AF;">Vehicle</td><td style="padding:6px 0;color:#FFFFFF;">${booking.vehicle_name}</td></tr>
-          <tr><td style="padding:6px 0;color:#9CA3AF;">Pickup</td><td style="padding:6px 0;color:#FFFFFF;">${booking.pickup_address}${
+          <tr><td style="padding:6px 0;color:#9CA3AF;">Vehicle</td><td style="padding:6px 0;color:#FFFFFF;">${escapeHtml(booking.vehicle_name)}</td></tr>
+          <tr><td style="padding:6px 0;color:#9CA3AF;">Pickup</td><td style="padding:6px 0;color:#FFFFFF;">${escapeHtml(booking.pickup_address)}${
             booking.pickup_lat != null && booking.pickup_lng != null
-              ? ` <a href="https://maps.google.com/?q=${booking.pickup_lat.toFixed(6)},${booking.pickup_lng.toFixed(6)}" style="color:#DEC48C;text-decoration:underline;font-size:12px;">[Open GPS Pin]</a>`
+              ? ` <a href="https://maps.google.com/?q=${Number(booking.pickup_lat).toFixed(6)},${Number(booking.pickup_lng).toFixed(6)}" style="color:#DEC48C;text-decoration:underline;font-size:12px;">[Open GPS Pin]</a>`
               : ''
           }</td></tr>
           ${
             booking.dropoff_address
-              ? `<tr><td style="padding:6px 0;color:#9CA3AF;">Drop-off</td><td style="padding:6px 0;color:#FFFFFF;">${booking.dropoff_address}${
+              ? `<tr><td style="padding:6px 0;color:#9CA3AF;">Drop-off</td><td style="padding:6px 0;color:#FFFFFF;">${escapeHtml(booking.dropoff_address)}${
                   booking.dropoff_lat != null && booking.dropoff_lng != null
-                    ? ` <a href="https://maps.google.com/?q=${booking.dropoff_lat.toFixed(6)},${booking.dropoff_lng.toFixed(6)}" style="color:#DEC48C;text-decoration:underline;font-size:12px;">[Open GPS Pin]</a>`
+                    ? ` <a href="https://maps.google.com/?q=${Number(booking.dropoff_lat).toFixed(6)},${Number(booking.dropoff_lng).toFixed(6)}" style="color:#DEC48C;text-decoration:underline;font-size:12px;">[Open GPS Pin]</a>`
                     : ''
                 }</td></tr>`
               : ''
           }
           ${
             booking.flat_zone_name
-              ? `<tr><td style="padding:6px 0;color:#9CA3AF;">Flat Zone</td><td style="padding:6px 0;color:#FFFFFF;">${booking.flat_zone_name}</td></tr>`
+              ? `<tr><td style="padding:6px 0;color:#9CA3AF;">Flat Zone</td><td style="padding:6px 0;color:#FFFFFF;">${escapeHtml(booking.flat_zone_name)}</td></tr>`
               : ''
           }
           ${
             booking.flight_number
-              ? `<tr><td style="padding:6px 0;color:#9CA3AF;">Flight #</td><td style="padding:6px 0;color:#FFFFFF;">${booking.flight_number}</td></tr>`
+              ? `<tr><td style="padding:6px 0;color:#9CA3AF;">Flight #</td><td style="padding:6px 0;color:#FFFFFF;">${escapeHtml(booking.flight_number)}</td></tr>`
               : ''
           }
           ${
@@ -106,23 +117,23 @@ function buildBookingEmailHtml(
               ? `<tr><td style="padding:6px 0;color:#9CA3AF;">Airport Pickup</td><td style="padding:6px 0;color:#FFFFFF;">${pickupStyleLabel}</td></tr>`
               : ''
           }
-          <tr><td style="padding:6px 0;color:#9CA3AF;">Passengers / Luggage</td><td style="padding:6px 0;color:#FFFFFF;">${booking.passengers} pax · ${booking.luggage} bags</td></tr>
-          <tr><td style="padding:6px 0;color:#9CA3AF;">Client</td><td style="padding:6px 0;color:#FFFFFF;">${booking.customer_name} (${booking.customer_phone})</td></tr>
-          <tr><td style="padding:6px 0;color:#9CA3AF;">Estimated Total</td><td style="padding:6px 0;color:#DEC48C;font-size:16px;font-weight:700;">$${booking.estimated_total.toFixed(2)}</td></tr>
+          <tr><td style="padding:6px 0;color:#9CA3AF;">Passengers / Luggage</td><td style="padding:6px 0;color:#FFFFFF;">${Number(booking.passengers)} pax · ${Number(booking.luggage)} bags</td></tr>
+          <tr><td style="padding:6px 0;color:#9CA3AF;">Client</td><td style="padding:6px 0;color:#FFFFFF;">${escapeHtml(booking.customer_name)} (${escapeHtml(booking.customer_phone)})</td></tr>
+          <tr><td style="padding:6px 0;color:#9CA3AF;">Estimated Total</td><td style="padding:6px 0;color:#DEC48C;font-size:16px;font-weight:700;">$${Number(booking.estimated_total).toFixed(2)}</td></tr>
           <tr><td style="padding:6px 0;color:#9CA3AF;">Payment</td><td style="padding:6px 0;color:#FFFFFF;">Pay Later / In-Person (No deposit required)</td></tr>
           ${
             booking.special_requests
-              ? `<tr><td style="padding:6px 0;color:#9CA3AF;">Notes</td><td style="padding:6px 0;color:#FFFFFF;">${booking.special_requests}</td></tr>`
+              ? `<tr><td style="padding:6px 0;color:#9CA3AF;">Notes</td><td style="padding:6px 0;color:#FFFFFF;">${escapeHtml(booking.special_requests)}</td></tr>`
               : ''
           }
         </table>
         <div style="margin-top:18px;padding:12px 14px;background:#0B0D10;border:1px solid rgba(255,255,255,0.08);border-radius:10px;font-size:12px;color:#9CA3AF;">
-          A calendar invitation (<code>${booking.reference_code}.ics</code>) is attached so you can add this reservation directly to your calendar.<br/>
-          ${settings.cancellation_policy} ${settings.wait_time_policy}
+          A calendar invitation (<code>${escapeHtml(booking.reference_code)}.ics</code>) is attached so you can add this reservation directly to your calendar.<br/>
+          ${escapeHtml(settings.cancellation_policy)} ${escapeHtml(settings.wait_time_policy)}
         </div>
       </div>
       <div style="padding:14px 24px;border-top:1px solid rgba(255,255,255,0.08);font-size:12px;color:#9CA3AF;">
-        ${settings.business_name} · ${settings.public_phone} · ${settings.public_email}
+        ${escapeHtml(settings.business_name)} · ${escapeHtml(settings.public_phone)} · ${escapeHtml(settings.public_email)}
       </div>
     </div>
   </div>`;

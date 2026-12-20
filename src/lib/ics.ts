@@ -1,4 +1,5 @@
 import type { BookingRecord, SiteSettings } from '../types';
+import { estimateTripDurationMinutes } from './availability';
 
 function escapeIcsText(input: string): string {
   return input
@@ -24,12 +25,24 @@ function formatUtcIcsDate(date: Date): string {
 
 export function generateBookingIcs(booking: BookingRecord, settings: SiteSettings): string {
   const start = new Date(booking.pickup_datetime);
-  const durationMinutes =
-    booking.pricing_mode === 'hourly' && booking.duration_hours
-      ? Math.max(60, Math.round(booking.duration_hours * 60))
-      : 90;
-  const end = new Date(start.getTime() + durationMinutes * 60 * 1000);
+  let end: Date;
+  if (booking.estimated_end_datetime) {
+    const explicitEnd = new Date(booking.estimated_end_datetime);
+    if (!Number.isNaN(explicitEnd.getTime()) && explicitEnd.getTime() > start.getTime()) {
+      end = explicitEnd;
+    } else {
+      end = new Date(start.getTime() + estimateTripDurationMinutes(booking) * 60 * 1000);
+    }
+  } else {
+    end = new Date(start.getTime() + estimateTripDurationMinutes(booking) * 60 * 1000);
+  }
   const now = new Date();
+  const icsStatus =
+    booking.status === 'cancelled'
+      ? 'CANCELLED'
+      : booking.status === 'pending'
+        ? 'TENTATIVE'
+        : 'CONFIRMED';
 
   const serviceLabel = booking.service_type.replace(/_/g, ' ').toUpperCase();
   const summary = `${settings.business_name} · ${booking.reference_code} · ${booking.customer_name}`;
@@ -76,7 +89,7 @@ export function generateBookingIcs(booking: BookingRecord, settings: SiteSetting
     `SUMMARY:${escapeIcsText(summary)}`,
     `LOCATION:${escapeIcsText(booking.pickup_address)}`,
     `DESCRIPTION:${escapeIcsText(descLines.join('\n'))}`,
-    'STATUS:CONFIRMED',
+    `STATUS:${icsStatus}`,
     'BEGIN:VALARM',
     'TRIGGER:-PT30M',
     'ACTION:DISPLAY',

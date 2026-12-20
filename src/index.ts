@@ -3,12 +3,21 @@ import {
   computePublicBusySlots,
 } from './lib/availability';
 import {
+  checkLoginRateLimit,
+  clearLoginRateLimit,
   clearSessionCookie,
   createSessionCookie,
+  getClientIp,
   isAuthenticatedAdmin,
+  recordFailedLogin,
   verifyAdminPassword,
 } from './lib/auth';
 import { dispatchBookingNotifications, notifyBookingStatusChange } from './lib/dispatch';
+import {
+  formatBookingsCsv,
+  validatePricingUpdate,
+  validateReturnLegTiming,
+} from './lib/export';
 import { generateBookingIcs } from './lib/ics';
 import { renderCorporateReceiptHtml } from './lib/receipt';
 import { createRoadRouteEstimator } from './lib/routing';
@@ -235,28 +244,30 @@ async function getUpcomingBlackouts(db: D1Database): Promise<BlackoutSlot[]> {
 
 async function getUpcomingConfirmedBookings(
   db: D1Database
-): Promise<Array<Pick<BookingRecord, 'pickup_datetime' | 'pricing_mode' | 'duration_hours' | 'distance_miles'>>> {
+): Promise<
+  Array<
+    Pick<BookingRecord, 'pickup_datetime' | 'pricing_mode' | 'duration_hours' | 'distance_miles'> & {
+      estimated_end_datetime?: string | null;
+    }
+  >
+> {
   try {
     const res = await db
       .prepare(
-        `SELECT pickup_datetime, pricing_mode, duration_hours, distance_miles
+        `SELECT pickup_datetime, estimated_end_datetime, pricing_mode, duration_hours, distance_miles
          FROM bookings
-         WHERE status = 'confirmed' AND pickup_datetime >= datetime('now', '-1 day')
+         WHERE status = 'confirmed' AND pickup_datetime >= datetime('now', '-2 days')
          ORDER BY pickup_datetime ASC`
       )
-      .all<Pick<BookingRecord, 'pickup_datetime' | 'pricing_mode' | 'duration_hours' | 'distance_miles'>>();
+      .all<
+        Pick<BookingRecord, 'pickup_datetime' | 'pricing_mode' | 'duration_hours' | 'distance_miles'> & {
+          estimated_end_datetime?: string | null;
+        }
+      >();
     return res.results || [];
   } catch {
     return [];
   }
-}
-
-function csvCell(val: unknown): string {
-  const s = String(val ?? '');
-  if (/[",\r\n]/.test(s)) {
-    return `"${s.replace(/"/g, '""')}"`;
-  }
-  return s;
 }
 
 function matchesContact(booking: BookingRecord, contact: string): boolean {
@@ -328,16 +339,24 @@ export default {
       }
 
       if (pathname === '/api/config' && method === 'GET') {
-        const [settings, pricing, zones, fleet, blackouts, confirmedBookings] = await Promise.all([
+        const [settings, pricing, zones, fleet, drivers, blackouts, confirmedBookings] = await Promise.all([
           getSettings(env.DB),
           getPricing(env.DB),
           getFlatZones(env.DB, true),
           getFleet(env.DB, true),
+          getDrivers(env.DB, true),
           getUpcomingBlackouts(env.DB),
           getUpcomingConfirmedBookings(env.DB),
         ]);
         const activeFleetCount = Math.max(1, fleet.length);
-        const busySlots = computePublicBusySlots(confirmedBookings, blackouts, activeFleetCount);
+        const activeDriversCount = Math.max(1, drivers.length);
+        const effectiveCapacity = Math.max(1, Math.min(activeFleetCount, activeDriversCount));
+        const busySlots = computePublicBusySlots(
+          confirmedBookings,
+          blackouts,
+          effectiveCapacity,
+          pricing.operational_buffer_minutes
+        );
         return json({
           settings: sanitizePublicSettings(settings),
           pricing,
@@ -346,7 +365,7 @@ export default {
             ...v,
             amenities: safeParseJsonArray(v.amenities_json),
           })),
-          active_fleet_count: activeFleetCount,
+          active_fleet_count: effectiveCapacity,
           blackouts: blackouts.map((b) => ({
             id: b.id,
             start_datetime: b.start_datetime,
@@ -363,16 +382,23 @@ export default {
       }
 
       if (pathname === '/api/availability' && method === 'GET') {
-        const [fleet, blackouts, confirmedBookings] = await Promise.all([
+        const [pricing, fleet, drivers, blackouts, confirmedBookings] = await Promise.all([
+          getPricing(env.DB),
           getFleet(env.DB, true),
+          getDrivers(env.DB, true),
           getUpcomingBlackouts(env.DB),
           getUpcomingConfirmedBookings(env.DB),
         ]);
-        const activeFleetCount = Math.max(1, fleet.length);
-        const busySlots = computePublicBusySlots(confirmedBookings, blackouts, activeFleetCount);
+        const effectiveCapacity = Math.max(1, Math.min(Math.max(1, fleet.length), Math.max(1, drivers.length)));
+        const busySlots = computePublicBusySlots(
+          confirmedBookings,
+          blackouts,
+          effectiveCapacity,
+          pricing.operational_buffer_minutes
+        );
         return json({
           ok: true,
-          active_fleet_count: activeFleetCount,
+          active_fleet_count: effectiveCapacity,
           busy_slots: busySlots,
         });
       }
@@ -647,12 +673,20 @@ export default {
           );
         }
 
-        // Pre-validate Round-Trip return leg availability before inserting outbound
+        // Pre-validate Round-Trip return leg availability (including non-overlap with outbound leg!)
         let returnEval: SchedulingEvaluation | null = null;
         if (body.round_trip && body.return_datetime && body.pricing_mode !== 'hourly') {
           const retDate = new Date(body.return_datetime);
           if (Number.isNaN(retDate.getTime()) || retDate.getTime() <= noticeCheck.parsedDate.getTime()) {
             return json({ ok: false, error: 'Return pickup date & time must be after your outbound pickup.' }, 400);
+          }
+          const returnTimingCheck = validateReturnLegTiming(
+            outboundEval.estimated_end_datetime,
+            retDate,
+            pricing.operational_buffer_minutes
+          );
+          if (!returnTimingCheck.valid) {
+            return json({ ok: false, error: returnTimingCheck.error }, 409);
           }
           returnEval = await evaluateBookingSchedule({
             candidate: {
@@ -735,18 +769,38 @@ export default {
         const dropoffLat = toCoord(body.dropoff_lat);
         const dropoffLng = toCoord(body.dropoff_lng);
 
-        // Enforce Nashville + 6-hour radius geofence (prevents cross-country / out-of-area bookings)
+        // Enforce Nashville + 6-hour radius geofence (prevents cross-country / out-of-area bookings even when unpinned)
         const geoCheck = validateServiceArea({
           pricingMode: body.pricing_mode,
           pickupLat,
           pickupLng,
           dropoffLat,
           dropoffLng,
-          distanceMiles: body.distance_miles,
+          distanceMiles: outboundEval.route_distance_miles ?? body.distance_miles,
           publicPhone: settings.public_phone,
         });
         if (!geoCheck.valid) {
           return json({ ok: false, error: geoCheck.error }, 400);
+        }
+
+        // Atomic conditional voucher redemption (prevents concurrent over-redemption beyond max_uses)
+        if (est.breakdown.voucher_applied) {
+          const vClaim = await env.DB.prepare(
+            `UPDATE vouchers
+             SET uses_count = uses_count + 1
+             WHERE UPPER(code) = ?
+               AND active = 1
+               AND (expires_at IS NULL OR expires_at = '' OR datetime(expires_at) > datetime('now'))
+               AND (max_uses IS NULL OR uses_count < max_uses)`
+          )
+            .bind(est.breakdown.voucher_applied.code.toUpperCase())
+            .run();
+          if (Number(vClaim.meta.changes || 0) === 0) {
+            return json(
+              { ok: false, error: `Promo code "${est.breakdown.voucher_applied.code}" has reached its redemption limit or is no longer active.` },
+              409
+            );
+          }
         }
 
         const insertResult = await env.DB.prepare(
@@ -805,12 +859,6 @@ export default {
             outboundEval.route_calculated_at
           )
           .run();
-
-        if (est.breakdown.voucher_applied) {
-          await env.DB.prepare('UPDATE vouchers SET uses_count = uses_count + 1 WHERE UPPER(code) = ?')
-            .bind(est.breakdown.voucher_applied.code.toUpperCase())
-            .run();
-        }
 
         const bookingId = Number(insertResult.meta.last_row_id);
         const createdBooking = await env.DB.prepare('SELECT * FROM bookings WHERE id = ?')
@@ -917,7 +965,7 @@ export default {
               reference_code: retRef,
               pickup_datetime: retIso,
               estimated_total: retTotal,
-              ics_url: `/api/bookings/${encodeURIComponent(retRef)}/ics`,
+              ics_url: `/api/bookings/${encodeURIComponent(retRef)}/ics?verify=${encodeURIComponent(body.customer_email.trim())}`,
             };
           }
         }
@@ -945,7 +993,7 @@ export default {
               estimated_total: combinedTotal,
               voucher_code: est.breakdown.voucher_applied?.code || null,
               payment_method: 'Pay Later / In-Person',
-              ics_url: `/api/bookings/${encodeURIComponent(referenceCode)}/ics`,
+              ics_url: `/api/bookings/${encodeURIComponent(referenceCode)}/ics?verify=${encodeURIComponent(body.customer_email.trim())}`,
               receipt_url: `/api/bookings/${encodeURIComponent(referenceCode)}/receipt?verify=${encodeURIComponent(body.customer_email.trim())}`,
               return_leg: returnLeg,
               dispatch,
@@ -989,7 +1037,7 @@ export default {
             estimated_total: booking.estimated_total,
             voucher_code: booking.voucher_code,
             customer_name: booking.customer_name,
-            ics_url: `/api/bookings/${encodeURIComponent(booking.reference_code)}/ics`,
+            ics_url: `/api/bookings/${encodeURIComponent(booking.reference_code)}/ics?verify=${encodeURIComponent(contact)}`,
             receipt_url: `/api/bookings/${encodeURIComponent(booking.reference_code)}/receipt?verify=${encodeURIComponent(contact)}`,
           },
         });
@@ -1025,14 +1073,19 @@ export default {
       const icsMatch = pathname.match(/^\/api\/bookings\/([A-Za-z0-9-]+)\/ics$/);
       if (icsMatch && method === 'GET') {
         const ref = icsMatch[1].toUpperCase();
-        const [booking, settings] = await Promise.all([
+        const verify = url.searchParams.get('verify') || '';
+        const [booking, settings, isAdmin] = await Promise.all([
           env.DB.prepare('SELECT * FROM bookings WHERE UPPER(reference_code) = ?')
             .bind(ref)
             .first<BookingRecord>(),
           getSettings(env.DB),
+          isAuthenticatedAdmin(request, env),
         ]);
         if (!booking) {
           return json({ ok: false, error: 'Booking not found.' }, 404);
+        }
+        if (!isAdmin && !matchesContact(booking, verify)) {
+          return json({ ok: false, error: 'Verification required to download calendar invite.' }, 401);
         }
         const ics = generateBookingIcs(booking, settings);
         return new Response(ics, {
@@ -1046,17 +1099,40 @@ export default {
       }
 
       // =====================================================================
-      // ADMIN AUTH API
+      // ADMIN AUTH API (with Persistent D1 Rate Limiting)
       // =====================================================================
       if (pathname === '/api/admin/login' && method === 'POST') {
+        const clientIp = getClientIp(request);
+        const rate = await checkLoginRateLimit(env.DB, clientIp);
+        if (!rate.allowed) {
+          return json(
+            {
+              ok: false,
+              error: `Too many failed login attempts. Try again in ${Math.ceil((rate.retryAfterSeconds || 60) / 60)} minute(s).`,
+            },
+            429,
+            { 'Retry-After': String(rate.retryAfterSeconds || 900) }
+          );
+        }
+
         const body = await parseJsonBody<{ password?: string }>(request);
         if (!body?.password) {
           return json({ ok: false, error: 'Password is required.' }, 400);
         }
         const valid = await verifyAdminPassword(body.password, env);
         if (!valid) {
+          const rec = await recordFailedLogin(env.DB, clientIp);
+          if (rec.locked) {
+            return json(
+              { ok: false, error: 'Too many failed login attempts. Account login temporarily locked for 15 minutes.' },
+              429,
+              { 'Retry-After': String(rec.retryAfterSeconds || 900) }
+            );
+          }
           return json({ ok: false, error: 'Invalid admin password.' }, 401);
         }
+
+        await clearLoginRateLimit(env.DB, clientIp);
         const cookie = await createSessionCookie(env, isHttps);
         return json({ ok: true }, 200, { 'Set-Cookie': cookie });
       }
@@ -1142,29 +1218,9 @@ export default {
         if (pathname === '/api/admin/bookings/export.csv' && method === 'GET') {
           const res = await env.DB.prepare('SELECT * FROM bookings ORDER BY pickup_datetime DESC LIMIT 1000').all<BookingRecord>();
           const rows = res.results || [];
-          const header = [
-            'Reference', 'Status', 'Pickup_DateTime', 'Service', 'Pricing_Mode',
-            'Pickup_Address', 'Dropoff_Address', 'Flat_Zone', 'Miles', 'Hours',
-            'Passengers', 'Luggage', 'Flight', 'Client_Name', 'Client_Email', 'Client_Phone',
-            'Voucher', 'Subtotal', 'Discount', 'Estimated_Total', 'Admin_Notes', 'Created_At',
-          ];
-          const lines = [header.join(',')];
-          for (const b of rows) {
-            lines.push(
-              [
-                b.reference_code, b.status, b.pickup_datetime, b.service_type, b.pricing_mode,
-                b.pickup_address, b.dropoff_address || '', b.flat_zone_name || '', b.distance_miles ?? '',
-                b.duration_hours ?? '', b.passengers, b.luggage, b.flight_number || '',
-                b.customer_name, b.customer_email, b.customer_phone, b.voucher_code || '',
-                b.subtotal.toFixed(2), b.discount_amount.toFixed(2), b.estimated_total.toFixed(2),
-                b.admin_notes || '', b.created_at,
-              ]
-                .map(csvCell)
-                .join(',')
-            );
-          }
+          const csvBody = formatBookingsCsv(rows);
           const today = new Date().toISOString().slice(0, 10);
-          return new Response(lines.join('\r\n'), {
+          return new Response(csvBody, {
             status: 200,
             headers: {
               'Content-Type': 'text/csv; charset=utf-8',
@@ -1499,11 +1555,24 @@ export default {
             getUpcomingConfirmedBookingsFull(env.DB),
           ]);
 
+          const allowedStatuses: BookingStatus[] = ['pending', 'confirmed', 'completed', 'cancelled'];
           const nextStatus = body.status || existing.status;
+          if (!allowedStatuses.includes(nextStatus)) {
+            return json({ ok: false, error: 'Invalid booking status.' }, 400);
+          }
+
+          let nextPickupDt = existing.pickup_datetime;
+          if (body.pickup_datetime !== undefined) {
+            const parsedPickup = new Date(body.pickup_datetime);
+            if (Number.isNaN(parsedPickup.getTime())) {
+              return json({ ok: false, error: 'Invalid pickup_datetime value.' }, 400);
+            }
+            nextPickupDt = parsedPickup.toISOString();
+          }
+
           const nextNotes = body.admin_notes !== undefined ? body.admin_notes : existing.admin_notes;
           const nextDriverId = body.driver_id !== undefined ? (body.driver_id ? Number(body.driver_id) : null) : existing.driver_id;
           const nextVehicleId = body.vehicle_id !== undefined ? (body.vehicle_id ? Number(body.vehicle_id) : null) : existing.vehicle_id;
-          const nextPickupDt = body.pickup_datetime ? new Date(body.pickup_datetime).toISOString() : existing.pickup_datetime;
           const nextPickupAddr = body.pickup_address !== undefined ? body.pickup_address.trim() : existing.pickup_address;
           const nextDropoffAddr = body.dropoff_address !== undefined ? (body.dropoff_address?.trim() || null) : existing.dropoff_address;
           const nextDuration = body.duration_hours !== undefined ? body.duration_hours : existing.duration_hours;
@@ -1518,19 +1587,54 @@ export default {
 
           const driverObj = nextDriverId ? drivers.find((d) => d.id === nextDriverId) || null : null;
           const vehicleObj = nextVehicleId ? fleet.find((v) => v.id === nextVehicleId) || null : null;
+          const isReopening =
+            (existing.status === 'completed' || existing.status === 'cancelled') &&
+            (nextStatus === 'pending' || nextStatus === 'confirmed');
+          const pricingInputsChanged =
+            nextDuration !== existing.duration_hours || nextDistance !== existing.distance_miles;
           const scheduleChanged =
             nextPickupDt !== existing.pickup_datetime ||
             pickupAddrChanged ||
             dropoffAddrChanged ||
             nextDriverId !== existing.driver_id ||
             nextVehicleId !== existing.vehicle_id ||
-            nextDuration !== existing.duration_hours ||
-            nextDistance !== existing.distance_miles;
+            pricingInputsChanged;
+
+          // Revalidate pricing on reopen or when duration/distance changes
+          let nextSubtotal = existing.subtotal;
+          let nextDiscountAmount = existing.discount_amount;
+          let nextEstimatedTotal = existing.estimated_total;
+          if (isReopening || pricingInputsChanged) {
+            const [flatZones, voucher] = await Promise.all([
+              getFlatZones(env.DB, false),
+              existing.voucher_code ? getVoucherByCode(env.DB, existing.voucher_code) : Promise.resolve(null),
+            ]);
+            const est = calculateEstimate(
+              {
+                service_type: existing.service_type,
+                pricing_mode: existing.pricing_mode,
+                flat_zone_id: existing.flat_zone_id,
+                distance_miles: nextDistance,
+                duration_hours: nextDuration,
+                voucher_code: existing.voucher_code,
+              },
+              pricing,
+              flatZones,
+              voucher,
+              existing.voucher_code
+            );
+            if (!est.ok) {
+              return json({ ok: false, error: est.error }, 400);
+            }
+            nextSubtotal = est.breakdown.subtotal;
+            nextDiscountAmount = est.breakdown.discount_amount;
+            nextEstimatedTotal = est.breakdown.estimated_total;
+          }
 
           const routeEstimator = createRoadRouteEstimator({ googleMapsApiKey: env.GOOGLE_MAPS_API_KEY });
           let evaluation: SchedulingEvaluation | null = null;
 
-          if (nextStatus === 'confirmed' || (nextStatus === 'pending' && scheduleChanged)) {
+          if (isReopening || nextStatus === 'confirmed' || (nextStatus === 'pending' && scheduleChanged)) {
             evaluation = await evaluateBookingSchedule({
               candidate: {
                 ...existing,
@@ -1545,7 +1649,7 @@ export default {
                 dropoff_lng: nextDropoffLng,
                 duration_hours: nextDuration,
                 distance_miles: nextDistance,
-                estimated_end_datetime: scheduleChanged ? null : existing.estimated_end_datetime,
+                estimated_end_datetime: scheduleChanged || isReopening ? null : existing.estimated_end_datetime,
               },
               existingConfirmedBookings: confirmedBookings,
               blackouts,
@@ -1572,6 +1676,31 @@ export default {
             }
           }
 
+          // If reopening a cancelled booking whose voucher was previously restored, atomically re-claim the voucher
+          let voucherReclaimed = false;
+          if (isReopening && existing.voucher_code && Number(existing.voucher_restored || 0) === 1) {
+            const reclaim = await env.DB.prepare(
+              `UPDATE vouchers
+               SET uses_count = uses_count + 1
+               WHERE UPPER(code) = ?
+                 AND active = 1
+                 AND (expires_at IS NULL OR expires_at = '' OR datetime(expires_at) > datetime('now'))
+                 AND (max_uses IS NULL OR uses_count < max_uses)`
+            )
+              .bind(existing.voucher_code.toUpperCase())
+              .run();
+            if (Number(reclaim.meta.changes || 0) === 0) {
+              return json(
+                {
+                  ok: false,
+                  error: `Cannot reopen booking: promo code ${existing.voucher_code} is no longer active, expired, or has reached its usage limit.`,
+                },
+                409
+              );
+            }
+            voucherReclaimed = true;
+          }
+
           await env.DB.prepare(
             `UPDATE bookings
              SET status = ?, admin_notes = ?,
@@ -1580,6 +1709,8 @@ export default {
                  pickup_datetime = ?, pickup_address = ?, dropoff_address = ?,
                  pickup_lat = ?, pickup_lng = ?, dropoff_lat = ?, dropoff_lng = ?,
                  duration_hours = ?, distance_miles = ?,
+                 subtotal = ?, discount_amount = ?, estimated_total = ?,
+                 voucher_restored = CASE WHEN ? = 1 THEN 0 ELSE voucher_restored END,
                  estimated_end_datetime = COALESCE(?, estimated_end_datetime),
                  scheduling_status = COALESCE(?, scheduling_status),
                  scheduling_evaluation_json = COALESCE(?, scheduling_evaluation_json),
@@ -1607,6 +1738,10 @@ export default {
               nextDropoffLng,
               nextDuration,
               nextDistance,
+              nextSubtotal,
+              nextDiscountAmount,
+              nextEstimatedTotal,
+              voucherReclaimed ? 1 : 0,
               evaluation?.estimated_end_datetime ?? null,
               evaluation?.outcome ?? (nextStatus === 'cancelled' ? 'CANCELLED' : null),
               evaluation ? JSON.stringify(evaluation) : null,
@@ -1618,6 +1753,22 @@ export default {
               id
             )
             .run();
+
+          // Restore voucher usage exactly once when a booking is cancelled
+          if (nextStatus === 'cancelled' && existing.voucher_code) {
+            const restoreClaim = await env.DB.prepare(
+              `UPDATE bookings SET voucher_restored = 1 WHERE id = ? AND voucher_restored = 0`
+            )
+              .bind(id)
+              .run();
+            if (Number(restoreClaim.meta.changes || 0) > 0) {
+              await env.DB.prepare(
+                `UPDATE vouchers SET uses_count = MAX(0, uses_count - 1) WHERE UPPER(code) = ?`
+              )
+                .bind(existing.voucher_code.toUpperCase())
+                .run();
+            }
+          }
 
           const updated = await env.DB.prepare('SELECT * FROM bookings WHERE id = ?')
             .bind(id)
@@ -1640,10 +1791,21 @@ export default {
             });
             if (!postCheck.can_confirm) {
               await env.DB.prepare(
-                `UPDATE bookings SET status = ?, scheduling_status = ?, scheduling_evaluation_json = ?, updated_at = datetime('now') WHERE id = ?`
+                `UPDATE bookings
+                 SET status = ?, scheduling_status = ?, scheduling_evaluation_json = ?,
+                     voucher_restored = CASE WHEN ? = 1 THEN 1 ELSE voucher_restored END,
+                     updated_at = datetime('now')
+                 WHERE id = ?`
               )
-                .bind(existing.status, postCheck.outcome, JSON.stringify(postCheck), id)
+                .bind(existing.status, postCheck.outcome, JSON.stringify(postCheck), voucherReclaimed ? 1 : 0, id)
                 .run();
+              if (voucherReclaimed && existing.voucher_code) {
+                await env.DB.prepare(
+                  `UPDATE vouchers SET uses_count = MAX(0, uses_count - 1) WHERE UPPER(code) = ?`
+                )
+                  .bind(existing.voucher_code.toUpperCase())
+                  .run();
+              }
               return json(
                 {
                   ok: false,
@@ -1819,6 +1981,11 @@ export default {
           const body = await parseJsonBody<Partial<PricingConfig>>(request);
           if (!body) return json({ ok: false, error: 'Invalid JSON.' }, 400);
 
+          const validation = validatePricingUpdate(body);
+          if (!validation.ok) {
+            return json({ ok: false, error: validation.error }, 400);
+          }
+
           await env.DB.prepare(
             `UPDATE pricing_config
              SET p2p_base_fare = ?, p2p_per_mile = ?, p2p_min_fare = ?,
@@ -1828,14 +1995,14 @@ export default {
              WHERE id = 1`
           )
             .bind(
-              Number(body.p2p_base_fare ?? 25),
-              Number(body.p2p_per_mile ?? 3),
-              Number(body.p2p_min_fare ?? 50),
-              Number(body.hourly_rate ?? 65),
-              Math.max(1, Number(body.hourly_min_hours ?? 2)),
-              Math.max(0, Number(body.min_advance_notice_hours ?? 2)),
-              Math.max(0, Math.min(180, Math.round(Number(body.operational_buffer_minutes ?? 15)))),
-              Math.max(1, Math.min(2.5, Number(body.traffic_safety_multiplier ?? 1.15)))
+              validation.values.p2p_base_fare,
+              validation.values.p2p_per_mile,
+              validation.values.p2p_min_fare,
+              validation.values.hourly_rate,
+              validation.values.hourly_min_hours,
+              validation.values.min_advance_notice_hours,
+              validation.values.operational_buffer_minutes,
+              validation.values.traffic_safety_multiplier
             )
             .run();
           return json({ ok: true, pricing: await getPricing(env.DB) });
