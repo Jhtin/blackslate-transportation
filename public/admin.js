@@ -1932,50 +1932,92 @@
 
     $('tbNavLinks').innerHTML = `
       <a href="${esc(gmapsPickupUrl)}" target="_blank" class="px-3.5 py-2 rounded-xl bg-gold/15 hover:bg-gold/25 border border-gold/40 text-gold-light font-semibold inline-flex items-center gap-1.5 transition">
-        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>
-        <span>Navigate to Pickup</span>
+        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>
+        <span>Pickup</span>
       </a>
       <a href="${esc(gmapsFullUrl)}" target="_blank" class="px-3.5 py-2 rounded-xl bg-obsidian border border-white/15 hover:border-gold/50 text-white font-medium inline-flex items-center gap-1.5 transition">
-        <svg class="w-3.5 h-3.5 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/></svg>
-        <span>Full Route (Google Maps)</span>
+        <svg class="w-3.5 h-3.5 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/></svg>
+        <span>Google Maps</span>
       </a>
       <a href="${esc(appleMapsUrl)}" target="_blank" class="px-3.5 py-2 rounded-xl bg-obsidian border border-white/15 hover:border-gold/50 text-slate-200 font-medium inline-flex items-center gap-1.5 transition">
+        <svg class="w-3.5 h-3.5 text-gold-light" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>
         <span>Apple Maps</span>
       </a>
     `;
 
+    const ico = (path, cls = 'text-gold/90') =>
+      `<svg class="w-3.5 h-3.5 ${cls} shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${path}</svg>`;
+
+    const schedTone =
+      b.scheduling_status === 'AVAILABLE'
+        ? 'text-emerald-300'
+        : b.scheduling_status === 'ALTERNATIVE_AVAILABLE'
+          ? 'text-gold-light'
+          : 'text-amber-300';
+
     $('tbInfoGrid').innerHTML = `
-      <div class="p-4 rounded-2xl bg-obsidian border border-white/10 space-y-2">
-        <p class="text-[10px] font-semibold uppercase tracking-wider text-gold">Passenger &amp; Contact</p>
+      <div class="p-4 rounded-2xl bg-obsidian/80 border border-white/[0.08] space-y-2.5">
+        <p class="text-[10px] font-semibold uppercase tracking-[0.18em] text-gold">Passenger</p>
         <p class="text-sm font-semibold text-white">${esc(b.customer_name)}</p>
-        <p><a href="tel:${esc(b.customer_phone.replace(/\D/g, ''))}" class="text-gold-light hover:underline tabular-nums">${esc(b.customer_phone)}</a></p>
-        <p class="truncate"><a href="mailto:${esc(b.customer_email)}" class="text-slate-400 hover:text-white">${esc(b.customer_email)}</a></p>
-        <div class="pt-2 border-t border-white/10 text-slate-300 space-y-1">
-          <p>Party: <strong class="text-white">${b.passengers} Pax</strong> · <strong class="text-white">${b.luggage} Bags</strong></p>
-          ${b.flight_number ? `<p>Flight: <strong class="text-gold-light">${esc(b.flight_number)}</strong> (${esc((b.airport_pickup_style || 'curbside').replace(/_/g, ' '))})</p>` : ''}
+        <div class="space-y-2 text-slate-300">
+          <a href="tel:${esc(b.customer_phone.replace(/\D/g, ''))}" class="flex items-center gap-2 text-gold-light hover:underline tabular-nums">
+            ${ico('<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>')}
+            <span>${esc(b.customer_phone)}</span>
+          </a>
+          <a href="mailto:${esc(b.customer_email)}" class="flex items-center gap-2 text-slate-400 hover:text-white truncate">
+            ${ico('<rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>')}
+            <span class="truncate">${esc(b.customer_email)}</span>
+          </a>
+          <div class="flex items-center gap-3 pt-1.5 border-t border-white/[0.07]">
+            <span class="inline-flex items-center gap-1.5 text-white font-medium">${ico('<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/>')}${b.passengers}</span>
+            <span class="inline-flex items-center gap-1.5 text-white font-medium">${ico('<rect width="20" height="14" x="2" y="7" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/>')}${b.luggage}</span>
+            ${b.flight_number ? `<span class="inline-flex items-center gap-1.5 text-gold-light font-medium">${ico('<path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/>')}${esc(b.flight_number)}</span>` : ''}
+          </div>
         </div>
       </div>
 
-      <div class="p-4 rounded-2xl bg-obsidian border border-white/10 space-y-2">
-        <p class="text-[10px] font-semibold uppercase tracking-wider text-gold">Schedule &amp; Route</p>
-        <p>Pickup: <strong class="text-white">${esc(new Date(b.pickup_datetime).toLocaleString())}</strong></p>
-        ${b.estimated_end_datetime ? `<p>Est. End: <strong class="text-slate-200">${esc(fmtDate(b.estimated_end_datetime))}</strong></p>` : ''}
-        <p class="pt-1 border-t border-white/10"><span class="text-gold-light font-semibold">A:</span> ${esc(b.pickup_address)}</p>
-        <p><span class="text-emerald-400 font-semibold">B:</span> ${esc(b.dropoff_address || 'As-directed / Standby')}</p>
-        ${b.flat_zone_name ? `<p class="text-gold-light">BNA Zone: ${esc(b.flat_zone_name)}</p>` : ''}
-        ${b.duration_hours ? `<p class="text-slate-300">Charter: <strong class="text-white">${b.duration_hours} hours</strong></p>` : ''}
+      <div class="p-4 rounded-2xl bg-obsidian/80 border border-white/[0.08] space-y-2.5">
+        <p class="text-[10px] font-semibold uppercase tracking-[0.18em] text-gold">Route &amp; Time</p>
+        <div class="space-y-2 text-slate-300">
+          <div class="flex items-start gap-2">
+            ${ico('<rect width="18" height="18" x="3" y="4" rx="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/>')}
+            <div>
+              <p class="font-semibold text-white tabular-nums">${esc(fmtDate(b.pickup_datetime))}</p>
+              ${b.estimated_end_datetime ? `<p class="text-[11px] text-slate-400 tabular-nums">→ ${esc(fmtDate(b.estimated_end_datetime))}${b.duration_hours ? ` (${b.duration_hours}h)` : ''}</p>` : ''}
+            </div>
+          </div>
+          <div class="flex items-start gap-2 pt-1.5 border-t border-white/[0.07]">
+            ${ico('<path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/>', 'text-gold-light')}
+            <span class="text-white leading-snug">${esc(b.pickup_address)}</span>
+          </div>
+          <div class="flex items-start gap-2">
+            ${ico('<path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" x2="4" y1="22" y2="15"/>', 'text-emerald-400')}
+            <span class="text-slate-200 leading-snug">${esc(b.dropoff_address || 'As-directed standby')}</span>
+          </div>
+        </div>
       </div>
 
-      <div class="p-4 rounded-2xl bg-obsidian border border-white/10 space-y-2">
-        <p class="text-[10px] font-semibold uppercase tracking-wider text-gold">Dispatch &amp; Fare</p>
-        <p>Driver: <strong class="text-white">${esc(b.driver_name || 'Unassigned')}</strong></p>
-        <p>Vehicle: <strong class="text-white">${esc(b.vehicle_name)}</strong></p>
-        <p>Schedule Check: <strong class="text-gold-light">${esc((b.scheduling_status || 'UNVERIFIED').replace(/_/g, ' '))}</strong></p>
-        <div class="pt-2 border-t border-white/10 space-y-1 text-slate-300">
-          <p>Subtotal: <span class="text-white tabular-nums">${money(b.subtotal)}</span>${b.discount_amount ? ` · Disc: <span class="text-emerald-400">-${money(b.discount_amount)}</span>` : ''}</p>
-          <p>Payment: <span class="text-white">Pay In-Person · No Deposit</span></p>
-          <p class="text-[11px] text-slate-400">Dispatch: Email (${esc(b.email_dispatch_status)}) · SMS (${esc(b.sms_dispatch_status)})</p>
-          ${b.admin_notes ? `<p class="text-[11px] text-slate-300 pt-1">Note: ${esc(b.admin_notes)}</p>` : ''}
+      <div class="p-4 rounded-2xl bg-obsidian/80 border border-white/[0.08] space-y-2.5">
+        <p class="text-[10px] font-semibold uppercase tracking-[0.18em] text-gold">Dispatch</p>
+        <div class="space-y-2 text-slate-300">
+          <div class="flex items-center gap-2">
+            ${ico('<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>')}
+            <span class="font-semibold text-white">${esc(b.driver_name || 'Unassigned')}</span>
+          </div>
+          <div class="flex items-center gap-2">
+            ${ico('<path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><path d="M9 17h6"/><circle cx="17" cy="17" r="2"/>')}
+            <span class="truncate">${esc(b.vehicle_name)}</span>
+          </div>
+          <div class="flex items-center gap-2">
+            ${ico('<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/><path d="m9 12 2 2 4-4"/>', schedTone)}
+            <span class="font-medium ${schedTone}">${esc((b.scheduling_status || 'UNVERIFIED').replace(/_/g, ' '))}</span>
+          </div>
+          <div class="flex items-center gap-2 pt-1.5 border-t border-white/[0.07]">
+            ${ico('<rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/>')}
+            <span class="text-white tabular-nums">${money(b.estimated_total)}</span>
+            <span class="text-slate-400 text-[11px]">· Pay In-Person</span>
+          </div>
+          ${b.admin_notes ? `<div class="flex items-start gap-2 text-[11px] text-slate-400">${ico('<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>', 'text-slate-500')}<span class="leading-snug">${esc(b.admin_notes)}</span></div>` : ''}
         </div>
       </div>
     `;
@@ -1989,11 +2031,23 @@
 
     $('tbQuickActions').innerHTML = `
       <div class="flex flex-wrap items-center gap-2">
-        <a href="tel:${esc(b.customer_phone.replace(/\D/g, ''))}" class="px-3.5 py-2 rounded-xl bg-obsidian border border-white/15 hover:border-gold/50 text-white font-semibold transition">Call Passenger</a>
-        <a href="${esc(buildQuickSmsHref(b.customer_phone, `Hello ${b.customer_name}, this is Kyle with BlackSlate Transportation. I am en route in the 2025 Black Chevrolet Suburban for your pickup (${b.reference_code}).`))}" class="px-3.5 py-2 rounded-xl bg-obsidian border border-gold/35 hover:bg-gold/15 text-gold-light font-medium transition">Text: En Route</a>
-        <a href="${esc(buildQuickSmsHref(b.customer_phone, `Hello ${b.customer_name}, this is Kyle with BlackSlate Transportation. I have arrived at your pickup location (${b.reference_code}).`))}" class="px-3.5 py-2 rounded-xl bg-obsidian border border-emerald-400/35 hover:bg-emerald-500/15 text-emerald-300 font-medium transition">Text: Arrived</a>
+        <a href="tel:${esc(b.customer_phone.replace(/\D/g, ''))}" class="px-3.5 py-2 rounded-xl bg-obsidian border border-white/15 hover:border-gold/50 text-white font-semibold inline-flex items-center gap-1.5 transition">
+          <svg class="w-3.5 h-3.5 text-gold-light" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+          <span>Call</span>
+        </a>
+        <a href="${esc(buildQuickSmsHref(b.customer_phone, `Hello ${b.customer_name}, this is Kyle with BlackSlate Transportation. I am en route in the 2025 Black Chevrolet Suburban for your pickup (${b.reference_code}).`))}" class="px-3.5 py-2 rounded-xl bg-obsidian border border-gold/35 hover:bg-gold/15 text-gold-light font-medium inline-flex items-center gap-1.5 transition">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg>
+          <span>En Route</span>
+        </a>
+        <a href="${esc(buildQuickSmsHref(b.customer_phone, `Hello ${b.customer_name}, this is Kyle with BlackSlate Transportation. I have arrived at your pickup location (${b.reference_code}).`))}" class="px-3.5 py-2 rounded-xl bg-obsidian border border-emerald-400/35 hover:bg-emerald-500/15 text-emerald-300 font-medium inline-flex items-center gap-1.5 transition">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+          <span>Arrived</span>
+        </a>
       </div>
-      <button type="button" id="tbOpenDispatchBtn" class="px-4 py-2 rounded-xl bg-gold hover:bg-gold-light text-obsidian font-semibold transition">Dispatch / Reassign</button>
+      <button type="button" id="tbOpenDispatchBtn" class="px-4 py-2 rounded-xl bg-gold hover:bg-gold-light text-obsidian font-semibold inline-flex items-center gap-1.5 transition">
+        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="21" x2="14" y1="4" y2="4"/><line x1="10" x2="3" y1="4" y2="4"/><line x1="21" x2="12" y1="12" y2="12"/><line x1="8" x2="3" y1="12" y2="12"/><line x1="21" x2="16" y1="20" y2="20"/><line x1="12" x2="3" y1="20" y2="20"/><line x1="14" x2="14" y1="2" y2="6"/><line x1="8" x2="8" y1="10" y2="14"/><line x1="16" x2="16" y1="18" y2="22"/></svg>
+        <span>Dispatch</span>
+      </button>
     `;
 
     $('tbOpenDispatchBtn')?.addEventListener('click', () => {
