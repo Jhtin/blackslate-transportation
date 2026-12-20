@@ -573,21 +573,38 @@
               </div>
             </div>
 
-            <div id="hourlySection" class="hidden space-y-1.5">
+            <div id="hourlySection" class="hidden space-y-3">
               <div class="flex items-center justify-between gap-2">
                 <label for="durationHours" class="block text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-300">Charter Duration <span class="text-gold">*</span></label>
                 <span id="modeHourlySub" class="text-[11px] text-slate-400 tabular-nums">$65/hr (2-hour min)</span>
               </div>
-              <select id="durationHours" class="w-full min-h-[48px] px-4 py-3 rounded-xl bg-[#0B0E15] border border-white/15 text-sm font-medium text-white focus:outline-none focus:border-gold transition">
-                <option value="2">2 Hours (Minimum)</option>
+              <select id="durationHours" data-bs-native="1" aria-label="Charter Duration Hours" class="sr-only">
+                <option value="2">2 Hours</option>
                 <option value="3" selected>3 Hours</option>
                 <option value="4">4 Hours</option>
                 <option value="5">5 Hours</option>
                 <option value="6">6 Hours</option>
-                <option value="8">8 Hours (Full Day)</option>
+                <option value="7">7 Hours</option>
+                <option value="8">8 Hours</option>
+                <option value="9">9 Hours</option>
                 <option value="10">10 Hours</option>
+                <option value="11">11 Hours</option>
                 <option value="12">12 Hours</option>
               </select>
+              <!-- 1-Tap Popular Charter Presets (Shows Live Price Directly) -->
+              <div id="hourlyPresetCards" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
+              <!-- Tactile - / + Fine-Tune Stepper (Any Duration 2-12 hrs) -->
+              <div class="flex items-center justify-between gap-3 px-4 py-2.5 rounded-xl bg-[#0B0E15] border border-white/12">
+                <div class="min-w-0">
+                  <p class="text-xs font-medium text-white">Custom Duration</p>
+                  <p class="text-[10px] text-slate-400">Standby chauffeur · 2–12 hours online</p>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                  <button type="button" id="hoursMinusBtn" aria-label="Decrease charter hours" class="w-9 h-9 rounded-lg bg-white/[0.05] hover:bg-gold/15 border border-white/10 hover:border-gold/40 text-slate-200 hover:text-gold-light text-base font-semibold flex items-center justify-center active:scale-95 disabled:opacity-35 transition">−</button>
+                  <span id="hoursStepperVal" class="min-w-[54px] text-center text-sm font-semibold text-gold-light tabular-nums">3 hrs</span>
+                  <button type="button" id="hoursPlusBtn" aria-label="Increase charter hours" class="w-9 h-9 rounded-lg bg-white/[0.05] hover:bg-gold/15 border border-white/10 hover:border-gold/40 text-slate-200 hover:text-gold-light text-base font-semibold flex items-center justify-center active:scale-95 disabled:opacity-35 transition">+</button>
+                </div>
+              </div>
               <p class="text-[11px] text-slate-400">As-directed standby service. Drive time must fit within booked hours; additional time billed at your hourly rate.</p>
             </div>
 
@@ -1375,7 +1392,7 @@
     </div>
   </div>
 
-  <script src="/bs-ui.js?v=20261221t"></script>
-  <script src="/app.js?v=20261221t"></script>
+  <script src="/bs-ui.js?v=20261221u"></script>
+  <script src="/app.js?v=20261221u"></script>
 </body>
 </html>

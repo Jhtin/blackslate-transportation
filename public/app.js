@@ -1177,6 +1177,81 @@
     $('rateMinVal').textContent = fmtMoney(p.p2p_min_fare);
     $('rateHourlyVal').textContent = `${fmtMoney(p.hourly_rate)}/hr (${p.hourly_min_hours}-hr min)`;
 
+    // 1-Tap Hourly Duration Preset Cards + Tactile -/+ Stepper (synced to #durationHours)
+    const minHrs = Math.max(2, Number(p.hourly_min_hours || 2));
+    const maxHrs = 12;
+    const hrRate = Number(p.hourly_rate || 65);
+    const hourlyPresets = [
+      { h: minHrs, tag: 'Min' },
+      { h: Math.max(minHrs + 1, 3), tag: 'Popular' },
+      { h: Math.max(minHrs + 2, 4), tag: 'Evening' },
+      { h: 8, tag: 'Full Day' },
+    ];
+    const renderHourlyDurationUI = (pop = false) => {
+      const sel = $('durationHours');
+      const cur = Math.min(maxHrs, Math.max(minHrs, Number(sel?.value || 3)));
+      if (sel) sel.value = String(cur);
+      const valEl = $('hoursStepperVal');
+      if (valEl) {
+        valEl.textContent = `${cur} ${cur === 1 ? 'hr' : 'hrs'}`;
+        if (pop && window.gsap && !prefersReducedMotion()) {
+          window.gsap.fromTo(valEl, { scale: 1.18 }, { scale: 1, duration: 0.22, ease: 'back.out(2.2)', clearProps: 'transform' });
+        }
+      }
+      if ($('hoursMinusBtn')) $('hoursMinusBtn').disabled = cur <= minHrs;
+      if ($('hoursPlusBtn')) $('hoursPlusBtn').disabled = cur >= maxHrs;
+      const wrap = $('hourlyPresetCards');
+      if (wrap) {
+        wrap.querySelectorAll('.hourly-preset-btn').forEach((btn) => {
+          const h = Number(btn.dataset.hours);
+          const active = h === cur;
+          btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+          btn.className = `hourly-preset-btn px-3 py-2.5 rounded-xl border text-left transition active:scale-[0.98] ${
+            active
+              ? 'bg-gold/15 border-gold/65 shadow-[0_0_18px_rgba(200,169,106,0.16)]'
+              : 'bg-[#0B0E15] border-white/12 hover:border-gold/40'
+          }`;
+          const pSpan = btn.querySelector('.hp-price');
+          if (pSpan) pSpan.className = `hp-price font-serif text-base font-semibold tabular-nums ${active ? 'text-gold-light' : 'text-slate-200'}`;
+        });
+      }
+    };
+    if ($('hourlyPresetCards')) {
+      $('hourlyPresetCards').innerHTML = hourlyPresets
+        .map(
+          (item) => `
+          <button type="button" data-hours="${item.h}" class="hourly-preset-btn">
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-xs font-semibold text-white tabular-nums">${item.h} hrs</span>
+              <span class="text-[9px] uppercase tracking-wider text-slate-400">${item.tag}</span>
+            </div>
+            <span class="hp-price block mt-0.5">${fmtMoney(item.h * hrRate)}</span>
+          </button>`
+        )
+        .join('');
+      $('hourlyPresetCards').querySelectorAll('.hourly-preset-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          if ($('durationHours')) $('durationHours').value = String(btn.dataset.hours);
+          renderHourlyDurationUI(true);
+          refreshEstimate();
+          renderAvailabilityIndicator();
+        });
+      });
+    }
+    const stepHours = (delta) => {
+      const sel = $('durationHours');
+      if (!sel) return;
+      const next = Math.min(maxHrs, Math.max(minHrs, Number(sel.value || 3) + delta));
+      sel.value = String(next);
+      renderHourlyDurationUI(true);
+      refreshEstimate();
+      renderAvailabilityIndicator();
+    };
+    $('hoursMinusBtn')?.addEventListener('click', () => stepHours(-1));
+    $('hoursPlusBtn')?.addEventListener('click', () => stepHours(1));
+    window.__syncHourlyDurationUI = renderHourlyDurationUI;
+    renderHourlyDurationUI(false);
+
     $('policyCancelText').textContent = s.cancellation_policy;
     $('policyWaitText').textContent = s.wait_time_policy;
     $('policyPayText').textContent = s.payment_policy;
@@ -1541,6 +1616,7 @@
         const hrs = $('quickHours').value;
         if (pickup) $('pickupAddress').value = pickup;
         $('durationHours').value = hrs;
+        window.__syncHourlyDurationUI?.(false);
         detailText = `${hrs}-hour private charter · 2025 Black Chevrolet Suburban`;
       }
 
@@ -1867,6 +1943,7 @@
           const upgraded = validOptions.find((h) => h >= minNeeded);
           if (upgraded) {
             $('durationHours').value = String(upgraded);
+            window.__syncHourlyDurationUI?.(true);
             await refreshEstimate();
             err.textContent = `This route requires ~${driveHours.toFixed(1)} hrs of driving time (${roadMiles} mi). We've updated your Charter Duration to ${upgraded} Hours — click Continue again to confirm, or switch to Point-to-Point.`;
           } else {
@@ -2206,6 +2283,7 @@
     setDefaultPickupTime(state.config?.pricing?.min_advance_notice_hours ?? 2);
     syncModeVisibility();
     window.__syncFlatZoneCards?.();
+    window.__syncHourlyDurationUI?.(false);
     window.__syncPartySteppers?.();
     applyBnaDirectionAutofill();
     $('bookingConfirmation').classList.add('hidden');
