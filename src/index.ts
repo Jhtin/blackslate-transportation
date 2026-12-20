@@ -69,7 +69,7 @@ const HTML_CSP = [
   "script-src 'self' 'unsafe-inline' https://cdn.tailwindcss.com https://unpkg.com https://cdn.jsdelivr.net",
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://unpkg.com",
   "font-src 'self' https://fonts.gstatic.com data:",
-  "img-src 'self' data: blob: https://*.tile.openstreetmap.org https://unpkg.com",
+  "img-src 'self' data: blob: https://tile.openstreetmap.org https://*.tile.openstreetmap.org https://unpkg.com",
   "connect-src 'self' https://photon.komoot.io https://nominatim.openstreetmap.org https://router.project-osrm.org",
   "object-src 'none'",
   "base-uri 'self'",
