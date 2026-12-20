@@ -391,3 +391,39 @@
   outline: 2px solid #E3CC9A;
   outline-offset: 2px;
 }
+
+/* Luxury Tactile Brushed-Gold Range Slider (Hourly Charter Duration) */
+.bs-gold-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 6px;
+  border-radius: 9999px;
+  outline: none;
+  cursor: pointer;
+}
+.bs-gold-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 9999px;
+  background: linear-gradient(135deg, #F3DFB2 0%, #C8A96A 60%, #9B7B3C 100%);
+  border: 2px solid #090B10;
+  box-shadow: 0 0 0 3px rgba(200, 169, 106, 0.25), 0 6px 14px rgba(0, 0, 0, 0.55);
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
+}
+.bs-gold-slider::-webkit-slider-thumb:hover,
+.bs-gold-slider:active::-webkit-slider-thumb {
+  transform: scale(1.1);
+  box-shadow: 0 0 0 5px rgba(200, 169, 106, 0.34), 0 8px 18px rgba(0, 0, 0, 0.65);
+}
+.bs-gold-slider::-moz-range-thumb {
+  width: 22px;
+  height: 22px;
+  border-radius: 9999px;
+  background: linear-gradient(135deg, #F3DFB2 0%, #C8A96A 60%, #9B7B3C 100%);
+  border: 2px solid #090B10;
+  box-shadow: 0 0 0 3px rgba(200, 169, 106, 0.25), 0 6px 14px rgba(0, 0, 0, 0.55);
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
+}

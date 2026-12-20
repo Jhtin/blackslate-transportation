@@ -554,53 +554,13 @@
     sel.innerHTML = optsHtml;
     if ($('quickBnaZone')) $('quickBnaZone').innerHTML = optsHtml;
 
-    // 1-Tap Executive Flat Zone Cards inside Step 1 (synced with #flatZoneSelect)
-    const syncFlatZoneCardActive = () => {
-      const cardsWrap = $('flatZoneCards');
-      if (!cardsWrap) return;
-      cardsWrap.querySelectorAll('.bna-zone-card').forEach((card) => {
-        const active = Number(card.dataset.zoneId) === Number(state.flatZoneId);
-        card.setAttribute('aria-pressed', active ? 'true' : 'false');
-        card.className = `bna-zone-card px-4 py-3 rounded-xl border text-left flex items-center justify-between gap-2.5 transition active:scale-[0.985] ${
-          active
-            ? 'bg-gold/15 border-gold/65 shadow-[0_0_20px_rgba(200,169,106,0.16)]'
-            : 'bg-[#0B0E15] border-white/12 hover:border-gold/40'
-        }`;
-        const priceEl = card.querySelector('.zone-card-price');
-        if (priceEl) {
-          priceEl.className = `zone-card-price font-serif text-lg font-semibold tabular-nums shrink-0 ${
-            active ? 'text-gold-light' : 'text-slate-200'
-          }`;
-        }
-      });
+    // Keep enhanced custom Obsidian dropdown synced whenever zone changes programmatically
+    const syncFlatZoneSelectUI = () => {
+      if (sel && state.flatZoneId) sel.value = String(state.flatZoneId);
+      window.BlackSlateUI?.syncSelects?.();
     };
-
-    if ($('flatZoneCards')) {
-      $('flatZoneCards').innerHTML = zones
-        .map(
-          (z) => `
-        <button type="button" data-zone-id="${z.id}" class="bna-zone-card">
-          <div class="min-w-0">
-            <p class="text-xs font-semibold text-white truncate">${escapeHtml(z.name)}</p>
-            <p class="text-[10px] text-slate-400 truncate mt-0.5">${escapeHtml(z.origin_label)}</p>
-          </div>
-          <span class="zone-card-price">${fmtMoney(z.flat_rate)}</span>
-        </button>`
-        )
-        .join('');
-      syncFlatZoneCardActive();
-      $('flatZoneCards').querySelectorAll('.bna-zone-card').forEach((card) => {
-        card.addEventListener('click', () => {
-          const zId = Number(card.dataset.zoneId);
-          state.flatZoneId = zId;
-          sel.value = String(zId);
-          syncFlatZoneCardActive();
-          applyBnaDirectionAutofill();
-          refreshEstimate();
-        });
-      });
-    }
-    window.__syncFlatZoneCards = syncFlatZoneCardActive;
+    window.__syncFlatZoneCards = syncFlatZoneSelectUI;
+    syncFlatZoneSelectUI();
 
     // Clickable route pills in #bna-routes (auto-paginates cleanly when >5 zones exist)
     const ui = window.BlackSlateUI;
@@ -1430,78 +1390,48 @@
     $('rateMinVal').textContent = fmtMoney(p.p2p_min_fare);
     $('rateHourlyVal').textContent = `${fmtMoney(p.hourly_rate)}/hr (${p.hourly_min_hours}-hr min)`;
 
-    // 1-Tap Hourly Duration Preset Cards + Tactile -/+ Stepper (synced to #durationHours)
+    // Unified Luxury Hourly Duration Slider + Compact -/+ Stepper (synced to #durationHours)
     const minHrs = Math.max(2, Number(p.hourly_min_hours || 2));
     const maxHrs = 12;
     const hrRate = Number(p.hourly_rate || 65);
-    const hourlyPresets = [
-      { h: minHrs, tag: 'Min' },
-      { h: Math.max(minHrs + 1, 3), tag: 'Popular' },
-      { h: Math.max(minHrs + 2, 4), tag: 'Evening' },
-      { h: 8, tag: 'Full Day' },
-    ];
+    const hoursSlider = $('hoursSlider');
+    if (hoursSlider) {
+      hoursSlider.min = String(minHrs);
+      hoursSlider.max = String(maxHrs);
+    }
     const renderHourlyDurationUI = (pop = false) => {
       const sel = $('durationHours');
       const cur = Math.min(maxHrs, Math.max(minHrs, Number(sel?.value || 3)));
       if (sel) sel.value = String(cur);
+      if (hoursSlider) {
+        hoursSlider.value = String(cur);
+        const pct = maxHrs > minHrs ? ((cur - minHrs) / (maxHrs - minHrs)) * 100 : 0;
+        hoursSlider.style.background = `linear-gradient(90deg, #C8A96A 0%, #E3CC9A ${pct}%, rgba(255,255,255,0.12) ${pct}%, rgba(255,255,255,0.12) 100%)`;
+      }
       const valEl = $('hoursStepperVal');
       if (valEl) {
-        valEl.textContent = `${cur} ${cur === 1 ? 'hr' : 'hrs'}`;
+        valEl.textContent = `${cur} ${cur === 1 ? 'Hour' : 'Hours'}`;
         if (pop && window.gsap && !prefersReducedMotion()) {
-          window.gsap.fromTo(valEl, { scale: 1.18 }, { scale: 1, duration: 0.22, ease: 'back.out(2.2)', clearProps: 'transform' });
+          window.gsap.fromTo(valEl, { scale: 1.12 }, { scale: 1, duration: 0.2, ease: 'back.out(2)', clearProps: 'transform' });
         }
       }
+      const priceEl = $('hoursLivePrice');
+      if (priceEl) priceEl.textContent = fmtMoney(cur * hrRate);
       if ($('hoursMinusBtn')) $('hoursMinusBtn').disabled = cur <= minHrs;
       if ($('hoursPlusBtn')) $('hoursPlusBtn').disabled = cur >= maxHrs;
-      const wrap = $('hourlyPresetCards');
-      if (wrap) {
-        wrap.querySelectorAll('.hourly-preset-btn').forEach((btn) => {
-          const h = Number(btn.dataset.hours);
-          const active = h === cur;
-          btn.setAttribute('aria-pressed', active ? 'true' : 'false');
-          btn.className = `hourly-preset-btn px-3 py-2.5 rounded-xl border text-left transition active:scale-[0.98] ${
-            active
-              ? 'bg-gold/15 border-gold/65 shadow-[0_0_18px_rgba(200,169,106,0.16)]'
-              : 'bg-[#0B0E15] border-white/12 hover:border-gold/40'
-          }`;
-          const pSpan = btn.querySelector('.hp-price');
-          if (pSpan) pSpan.className = `hp-price font-serif text-base font-semibold tabular-nums ${active ? 'text-gold-light' : 'text-slate-200'}`;
-        });
-      }
     };
-    if ($('hourlyPresetCards')) {
-      $('hourlyPresetCards').innerHTML = hourlyPresets
-        .map(
-          (item) => `
-          <button type="button" data-hours="${item.h}" class="hourly-preset-btn">
-            <div class="flex items-center justify-between gap-1">
-              <span class="text-xs font-semibold text-white tabular-nums">${item.h} hrs</span>
-              <span class="text-[9px] uppercase tracking-wider text-slate-400">${item.tag}</span>
-            </div>
-            <span class="hp-price block mt-0.5">${fmtMoney(item.h * hrRate)}</span>
-          </button>`
-        )
-        .join('');
-      $('hourlyPresetCards').querySelectorAll('.hourly-preset-btn').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          if ($('durationHours')) $('durationHours').value = String(btn.dataset.hours);
-          renderHourlyDurationUI(true);
-          refreshEstimate();
-          renderAvailabilityIndicator();
-        });
-      });
-    }
-    const stepHours = (delta) => {
+    const applyHourlyHours = (nextHrs, pop = false) => {
       const sel = $('durationHours');
       if (!sel) return;
-      const next = Math.min(maxHrs, Math.max(minHrs, Number(sel.value || 3) + delta));
-      sel.value = String(next);
-      renderHourlyDurationUI(true);
+      const clamped = Math.min(maxHrs, Math.max(minHrs, Number(nextHrs) || minHrs));
+      sel.value = String(clamped);
+      renderHourlyDurationUI(pop);
       refreshEstimate();
       renderAvailabilityIndicator();
     };
-    $('hoursMinusBtn')?.addEventListener('click', () => stepHours(-1));
-    $('hoursPlusBtn')?.addEventListener('click', () => stepHours(1));
+    hoursSlider?.addEventListener('input', () => applyHourlyHours(Number(hoursSlider.value), false));
+    $('hoursMinusBtn')?.addEventListener('click', () => applyHourlyHours(Number($('durationHours')?.value || 3) - 1, true));
+    $('hoursPlusBtn')?.addEventListener('click', () => applyHourlyHours(Number($('durationHours')?.value || 3) + 1, true));
     window.__syncHourlyDurationUI = renderHourlyDurationUI;
     renderHourlyDurationUI(false);
 

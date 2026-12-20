@@ -3892,7 +3892,7 @@
                       <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
                       <span>Pin on Map</span>
                     </button>
-                    <button type="button" id="tbAdjUseGpsBtn" title="Measure mid-ride reroute from your current GPS location" class="px-3 py-1.5 rounded-full bg-white/[0.05] hover:bg-sky-500/15 border border-white/12 hover:border-sky-400/40 text-slate-300 hover:text-sky-200 text-[11px] font-medium inline-flex items-center gap-1.5 transition">
+                    <button type="button" id="tbAdjUseGpsBtn" title="Measure mid-ride reroute from your current GPS location" class="px-3 py-1.5 rounded-full bg-white/[0.05] hover:bg-sky-500/15 border border-white/15 hover:border-sky-400/40 text-slate-300 hover:text-sky-200 text-[11px] font-medium inline-flex items-center gap-1.5 transition">
                       <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3"/><path d="M12 19v3"/><path d="M2 12h3"/><path d="M19 12h3"/></svg>
                       <span>From My GPS</span>
                     </button>
@@ -4098,7 +4098,7 @@
           adjDriverLat = null;
           adjDriverLng = null;
           if (gpsBtn) {
-            gpsBtn.className = 'px-3 py-1.5 rounded-full bg-white/[0.05] hover:bg-sky-500/15 border border-white/12 hover:border-sky-400/40 text-slate-300 hover:text-sky-200 text-[11px] font-medium inline-flex items-center gap-1.5 transition';
+            gpsBtn.className = 'px-3 py-1.5 rounded-full bg-white/[0.05] hover:bg-sky-500/15 border border-white/15 hover:border-sky-400/40 text-slate-300 hover:text-sky-200 text-[11px] font-medium inline-flex items-center gap-1.5 transition';
             const sp = gpsBtn.querySelector('span');
             if (sp) sp.textContent = 'From My GPS';
           }
