@@ -1027,8 +1027,8 @@
                 .join(', ');
               const [lng, lat] = f.geometry.coordinates;
               return `<button type="button" data-ac-idx="${idx}" data-lat="${lat}" data-lng="${lng}" data-full="${escapeHtml(full)}" class="w-full px-3.5 py-2.5 text-left hover:bg-white/[0.06] transition block">
-                <span class="block font-semibold text-white truncate">${escapeHtml(title)}</span>
-                ${sub ? `<span class="block text-[11px] text-slate-400 truncate">${escapeHtml(sub)}</span>` : ''}
+                <span class="block font-semibold text-white leading-snug break-words">${escapeHtml(title)}</span>
+                ${sub ? `<span class="block text-[11px] text-slate-400 leading-snug break-words mt-0.5">${escapeHtml(sub)}</span>` : ''}
               </button>`;
             })
             .join('');
@@ -2032,8 +2032,8 @@
             const full = [title, p.city && !title.includes(p.city) ? p.city : null, p.state].filter(Boolean).join(', ');
             const [lng, lat] = f.geometry.coordinates;
             return `<button type="button" data-lat="${lat}" data-lng="${lng}" data-full="${escapeHtml(full)}" class="w-full px-3.5 py-2.5 text-left hover:bg-white/10 transition block">
-              <span class="block font-semibold text-white truncate">${escapeHtml(title)}</span>
-              <span class="block text-[11px] text-slate-400 truncate">${escapeHtml(full)}</span>
+              <span class="block font-semibold text-white leading-snug break-words">${escapeHtml(title)}</span>
+              <span class="block text-[11px] text-slate-400 leading-snug break-words mt-0.5">${escapeHtml(full)}</span>
             </button>`;
           }).join('');
           list.classList.remove('hidden');

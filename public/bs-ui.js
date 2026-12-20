@@ -27,27 +27,29 @@
   }
 
   function renderSelectState(entry) {
-    const { select, labelEl, menu } = entry;
+    const { select, trigger, labelEl, menu } = entry;
     const opts = Array.from(select.options);
     const selectedOpt = opts[select.selectedIndex] || opts[0];
-    labelEl.textContent = selectedOpt ? selectedOpt.textContent : 'Select...';
+    const selectedText = selectedOpt ? selectedOpt.textContent : 'Select...';
+    labelEl.textContent = selectedText;
+    trigger.title = selectedText;
 
     menu.innerHTML = opts
       .map((opt) => {
         const isSel = opt.value === select.value;
         if (opt.disabled) {
-          return `<button type="button" disabled class="w-full px-3.5 py-2.5 text-left text-xs sm:text-[13px] text-slate-600 cursor-not-allowed flex items-center justify-between gap-2">
-            <span class="truncate">${escHtml(opt.textContent)}</span>
+          return `<button type="button" disabled class="w-full px-3.5 py-2.5 text-left text-xs sm:text-[13px] text-slate-600 cursor-not-allowed flex items-center justify-between gap-3">
+            <span class="leading-snug whitespace-normal break-words">${escHtml(opt.textContent)}</span>
           </button>`;
         }
         if (isSel) {
-          return `<button type="button" data-opt-val="${escHtml(opt.value)}" class="bs-opt-btn w-full px-3.5 py-2.5 text-left text-xs sm:text-[13px] bg-gold/[0.14] border-l-2 border-l-gold text-gold-light font-semibold flex items-center justify-between gap-2 transition">
-            <span class="truncate">${escHtml(opt.textContent)}</span>
+          return `<button type="button" data-opt-val="${escHtml(opt.value)}" class="bs-opt-btn w-full px-3.5 py-2.5 text-left text-xs sm:text-[13px] bg-gold/[0.14] border-l-2 border-l-gold text-gold-light font-semibold flex items-center justify-between gap-3 transition">
+            <span class="leading-snug whitespace-normal break-words">${escHtml(opt.textContent)}</span>
             <svg class="w-3.5 h-3.5 text-gold-light shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
           </button>`;
         }
-        return `<button type="button" data-opt-val="${escHtml(opt.value)}" class="bs-opt-btn w-full px-3.5 py-2.5 text-left text-xs sm:text-[13px] text-slate-200 hover:bg-white/[0.06] hover:text-white border-l-2 border-l-transparent hover:border-l-gold/50 font-normal flex items-center justify-between gap-2 transition">
-          <span class="truncate">${escHtml(opt.textContent)}</span>
+        return `<button type="button" data-opt-val="${escHtml(opt.value)}" class="bs-opt-btn w-full px-3.5 py-2.5 text-left text-xs sm:text-[13px] text-slate-200 hover:bg-white/[0.06] hover:text-white border-l-2 border-l-transparent hover:border-l-gold/50 font-normal flex items-center justify-between gap-3 transition">
+          <span class="leading-snug whitespace-normal break-words">${escHtml(opt.textContent)}</span>
         </button>`;
       })
       .join('');
@@ -118,7 +120,7 @@
       const menu = document.createElement('div');
       menu.setAttribute('role', 'listbox');
       menu.className =
-        'bs-select-menu bs-dark-scroll hidden absolute left-0 right-0 z-[80] bg-obsidian text-white border border-gold/35 rounded-2xl shadow-[0_22px_55px_rgba(9,11,16,0.55)] py-1.5 max-h-64 overflow-y-auto divide-y divide-white/[0.06]';
+        'bs-select-menu bs-dark-scroll hidden absolute left-0 min-w-full w-max max-w-[min(calc(100vw-2rem),26rem)] z-[80] bg-obsidian text-white border border-gold/35 rounded-2xl shadow-[0_22px_55px_rgba(9,11,16,0.55)] py-1.5 max-h-64 overflow-y-auto divide-y divide-white/[0.06]';
       wrap.appendChild(menu);
 
       const entry = { select, wrap, trigger, labelEl, chevron, menu };
@@ -137,7 +139,16 @@
           menu.classList.toggle('top-full', !openUpward);
           menu.classList.toggle('mt-1.5', !openUpward);
 
+          // Default left-aligned, then flip right-aligned if menu would overflow viewport
+          menu.classList.add('left-0');
+          menu.classList.remove('right-0');
           menu.classList.remove('hidden');
+          const menuRect = menu.getBoundingClientRect();
+          if (menuRect.right > window.innerWidth - 12 && rect.right - menuRect.width >= 12) {
+            menu.classList.remove('left-0');
+            menu.classList.add('right-0');
+          }
+
           trigger.setAttribute('aria-expanded', 'true');
           chevron.classList.add('rotate-180');
           trigger.classList.add('border-gold');
