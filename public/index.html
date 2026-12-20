@@ -14,7 +14,7 @@
   <link rel="preload" as="image" href="/assets/logo-gold-nsew.png" fetchpriority="high" />
   <link rel="preload" as="image" href="/assets/vip-skyline-hero.jpg" fetchpriority="high" />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/bs-ui.css?v=20261221f" />
+  <link rel="stylesheet" href="/bs-ui.css?v=20261221j" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" media="print" onload="this.media='all'" />
   <noscript><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" /></noscript>
   <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
@@ -161,17 +161,13 @@
 <body class="font-sans antialiased bg-obsidian text-slate-100 overflow-x-clip selection:bg-gold/30 selection:text-white">
   <a href="#reserve" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[120] focus:px-4 focus:py-2 focus:rounded-xl focus:bg-gold focus:text-obsidian focus:font-semibold focus:text-xs">Skip to reservation form</a>
 
-  <!-- Signature BlackSlate Compass Emblem CSS Preloader -->
-  <div id="bsPreloader" aria-hidden="true" class="fixed inset-0 z-[100] bg-obsidian flex flex-col items-center justify-center gap-6">
+  <!-- Signature BlackSlate Compass Emblem Preloader (Orbiting N·E·S·W Dial + Upright BS Core) -->
+  <div id="bsPreloader" aria-hidden="true" class="fixed inset-0 z-[100] bg-obsidian flex flex-col items-center justify-center gap-5">
     <div class="bs-compass-loader" role="status" aria-label="Loading BlackSlate Transportation">
-      <div class="bs-compass-ring"></div>
-      <div class="bs-compass-ring-inner"></div>
-      <span class="bs-compass-cardinal n"></span>
-      <span class="bs-compass-cardinal e"></span>
-      <span class="bs-compass-cardinal s"></span>
-      <span class="bs-compass-cardinal w"></span>
-      <div class="bs-compass-logo-wrap">
-        <img src="/assets/logo-gold-nsew.png" alt="BlackSlate" class="bs-compass-logo-img" />
+      <div class="bs-compass-glow"></div>
+      <img src="/assets/logo-gold-nsew.png" alt="" aria-hidden="true" class="bs-compass-dial" />
+      <div class="bs-compass-core">
+        <img src="/assets/logo-gold-nsew.png" alt="BlackSlate" class="bs-compass-core-img" />
       </div>
     </div>
     <div class="text-center space-y-1">
