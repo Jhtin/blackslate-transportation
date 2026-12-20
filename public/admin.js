@@ -101,6 +101,13 @@
     return '$' + Number(n || 0).toFixed(2);
   }
 
+  function statusBadgeCls(st) {
+    if (st === 'confirmed') return 'bg-emerald-500/15 text-emerald-300 border-emerald-400/35';
+    if (st === 'completed') return 'bg-blue-500/15 text-blue-300 border-blue-400/35';
+    if (st === 'cancelled') return 'bg-red-500/15 text-red-300 border-red-400/35';
+    return 'bg-amber-500/15 text-amber-300 border-amber-400/35';
+  }
+
   function fmtDate(iso) {
     if (!iso) return '—';
     const d = new Date(iso);
@@ -604,6 +611,7 @@
             <div class="space-y-1">
               <p class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Schedule &amp; Route</p>
               <p class="font-semibold text-white">${esc(new Date(b.pickup_datetime).toLocaleString())}</p>
+              ${b.estimated_end_datetime ? `<p class="text-[11px] text-slate-400">Est. End: <span class="text-slate-200">${esc(fmtDate(b.estimated_end_datetime))}</span>${b.route_distance_miles ? ` · <span class="text-gold-light tabular-nums">${b.route_distance_miles} mi · ${Math.round(b.route_duration_minutes || 0)}m</span>` : ''}</p>` : ''}
               <p><span class="text-slate-500">From:</span> ${esc(b.pickup_address)}${
                 b.pickup_lat != null && b.pickup_lng != null
                   ? ` <a href="https://maps.google.com/?q=${b.pickup_lat},${b.pickup_lng}" target="_blank" class="text-gold-light underline ml-1">[GPS Pin]</a>`
@@ -639,6 +647,10 @@
 
           <div class="pt-3.5 border-t border-white/10 space-y-3">
             <div class="flex flex-wrap items-center gap-2 text-xs">
+              <button data-brief-id="${b.id}" class="open-brief-btn px-3.5 py-2 rounded-xl bg-gold hover:bg-gold-light text-obsidian font-semibold inline-flex items-center gap-1.5 transition shadow-md shadow-gold/15">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" x2="9" y1="3" y2="18"/><line x1="15" x2="15" y1="6" y2="21"/></svg>
+                <span>Live Map &amp; Brief</span>
+              </button>
               <button data-id="${b.id}" data-status="confirmed" class="status-action px-3.5 py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-300 font-semibold transition">Confirm Ride</button>
               <button data-dispatch-id="${b.id}" class="open-dispatch-btn px-3.5 py-2 rounded-xl bg-gold/15 hover:bg-gold/25 border border-gold/40 text-gold-light font-semibold transition">Dispatch / Check</button>
               <button data-id="${b.id}" data-status="completed" class="status-action px-3.5 py-2 rounded-xl bg-blue-500/20 hover:bg-blue-500/30 border border-blue-400/40 text-blue-300 font-semibold transition">Complete</button>
@@ -656,6 +668,13 @@
         })
         .join('');
     }
+
+    container.querySelectorAll('.open-brief-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const bk = bookingsCache.find((x) => Number(x.id) === Number(btn.dataset.briefId));
+        if (bk) openTripBriefModal(bk);
+      });
+    });
 
     container.querySelectorAll('.open-dispatch-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -1835,6 +1854,235 @@
   $('dmConfirmBtn')?.addEventListener('click', () => saveDispatchChanges('confirmed'));
   ['dmDriver', 'dmVehicle', 'dmDatetime'].forEach((id) => {
     $(id)?.addEventListener('change', runDispatchValidation);
+  });
+
+  // =========================================================================
+  // CHAUFFEUR TRIP BRIEF & LIVE INTERACTIVE ROUTE MAP MODAL
+  // =========================================================================
+  let tbMap = null;
+  let tbLayerGroup = null;
+  const tbGeoCache = new Map();
+
+  async function geocodeForBrief(address) {
+    const q = (address || '').trim();
+    if (!q) return null;
+    const key = q.toLowerCase();
+    if (tbGeoCache.has(key)) return tbGeoCache.get(key);
+    if (/\b(bna|nashville international airport)\b/i.test(key)) {
+      const pt = { lat: 36.1263, lng: -86.6774 };
+      tbGeoCache.set(key, pt);
+      return pt;
+    }
+    if (/\b(gaylord opryland|2800 opryland)\b/i.test(key)) {
+      const pt = { lat: 36.2116, lng: -86.6941 };
+      tbGeoCache.set(key, pt);
+      return pt;
+    }
+    try {
+      const res = await fetch(
+        `https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(q)}`
+      );
+      if (res.ok) {
+        const arr = await res.json();
+        if (arr?.[0]?.lat && arr?.[0]?.lon) {
+          const pt = { lat: Number(arr[0].lat), lng: Number(arr[0].lon) };
+          if (Number.isFinite(pt.lat) && Number.isFinite(pt.lng)) {
+            tbGeoCache.set(key, pt);
+            return pt;
+          }
+        }
+      }
+    } catch {}
+    tbGeoCache.set(key, null);
+    return null;
+  }
+
+  function makePinIcon(label, bgColor, textColor) {
+    return window.L.divIcon({
+      className: '',
+      html: `<div style="width:28px;height:28px;border-radius:9999px;background:${bgColor};color:${textColor};border:2px solid #090B10;font-weight:700;font-size:12px;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 16px rgba(0,0,0,0.55);">${label}</div>`,
+      iconSize: [28, 28],
+      iconAnchor: [14, 14],
+    });
+  }
+
+  async function openTripBriefModal(b) {
+    $('tbRef').textContent = b.reference_code;
+    const stBadge = $('tbStatusBadge');
+    stBadge.textContent = b.status;
+    stBadge.className = `px-2.5 py-0.5 rounded-full border text-[10px] uppercase tracking-wider font-semibold ${statusBadgeCls(b.status)}`;
+    $('tbServiceBadge').textContent = (b.service_type || '').replace(/_/g, ' ');
+    $('tbTitle').textContent = `${b.customer_name} · ${fmtDate(b.pickup_datetime)}`;
+    $('tbTotal').textContent = money(b.estimated_total);
+    $('tbReceiptLink').href = `/api/bookings/${encodeURIComponent(b.reference_code)}/receipt`;
+    $('tbIcsLink').href = `/api/bookings/${encodeURIComponent(b.reference_code)}/ics`;
+
+    const pickupQuery =
+      b.pickup_lat != null && b.pickup_lng != null ? `${b.pickup_lat},${b.pickup_lng}` : b.pickup_address || '';
+    const dropoffQuery =
+      b.dropoff_lat != null && b.dropoff_lng != null ? `${b.dropoff_lat},${b.dropoff_lng}` : b.dropoff_address || '';
+
+    const gmapsPickupUrl = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(pickupQuery)}&travelmode=driving`;
+    const gmapsFullUrl = dropoffQuery
+      ? `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(pickupQuery)}&destination=${encodeURIComponent(dropoffQuery)}&travelmode=driving`
+      : gmapsPickupUrl;
+    const appleMapsUrl = dropoffQuery
+      ? `https://maps.apple.com/?saddr=${encodeURIComponent(pickupQuery)}&daddr=${encodeURIComponent(dropoffQuery)}&dirflg=d`
+      : `https://maps.apple.com/?daddr=${encodeURIComponent(pickupQuery)}&dirflg=d`;
+
+    $('tbNavLinks').innerHTML = `
+      <a href="${esc(gmapsPickupUrl)}" target="_blank" class="px-3.5 py-2 rounded-xl bg-gold/15 hover:bg-gold/25 border border-gold/40 text-gold-light font-semibold inline-flex items-center gap-1.5 transition">
+        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>
+        <span>Navigate to Pickup</span>
+      </a>
+      <a href="${esc(gmapsFullUrl)}" target="_blank" class="px-3.5 py-2 rounded-xl bg-obsidian border border-white/15 hover:border-gold/50 text-white font-medium inline-flex items-center gap-1.5 transition">
+        <svg class="w-3.5 h-3.5 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/></svg>
+        <span>Full Route (Google Maps)</span>
+      </a>
+      <a href="${esc(appleMapsUrl)}" target="_blank" class="px-3.5 py-2 rounded-xl bg-obsidian border border-white/15 hover:border-gold/50 text-slate-200 font-medium inline-flex items-center gap-1.5 transition">
+        <span>Apple Maps</span>
+      </a>
+    `;
+
+    $('tbInfoGrid').innerHTML = `
+      <div class="p-4 rounded-2xl bg-obsidian border border-white/10 space-y-2">
+        <p class="text-[10px] font-semibold uppercase tracking-wider text-gold">Passenger &amp; Contact</p>
+        <p class="text-sm font-semibold text-white">${esc(b.customer_name)}</p>
+        <p><a href="tel:${esc(b.customer_phone.replace(/\D/g, ''))}" class="text-gold-light hover:underline tabular-nums">${esc(b.customer_phone)}</a></p>
+        <p class="truncate"><a href="mailto:${esc(b.customer_email)}" class="text-slate-400 hover:text-white">${esc(b.customer_email)}</a></p>
+        <div class="pt-2 border-t border-white/10 text-slate-300 space-y-1">
+          <p>Party: <strong class="text-white">${b.passengers} Pax</strong> · <strong class="text-white">${b.luggage} Bags</strong></p>
+          ${b.flight_number ? `<p>Flight: <strong class="text-gold-light">${esc(b.flight_number)}</strong> (${esc((b.airport_pickup_style || 'curbside').replace(/_/g, ' '))})</p>` : ''}
+        </div>
+      </div>
+
+      <div class="p-4 rounded-2xl bg-obsidian border border-white/10 space-y-2">
+        <p class="text-[10px] font-semibold uppercase tracking-wider text-gold">Schedule &amp; Route</p>
+        <p>Pickup: <strong class="text-white">${esc(new Date(b.pickup_datetime).toLocaleString())}</strong></p>
+        ${b.estimated_end_datetime ? `<p>Est. End: <strong class="text-slate-200">${esc(fmtDate(b.estimated_end_datetime))}</strong></p>` : ''}
+        <p class="pt-1 border-t border-white/10"><span class="text-gold-light font-semibold">A:</span> ${esc(b.pickup_address)}</p>
+        <p><span class="text-emerald-400 font-semibold">B:</span> ${esc(b.dropoff_address || 'As-directed / Standby')}</p>
+        ${b.flat_zone_name ? `<p class="text-gold-light">BNA Zone: ${esc(b.flat_zone_name)}</p>` : ''}
+        ${b.duration_hours ? `<p class="text-slate-300">Charter: <strong class="text-white">${b.duration_hours} hours</strong></p>` : ''}
+      </div>
+
+      <div class="p-4 rounded-2xl bg-obsidian border border-white/10 space-y-2">
+        <p class="text-[10px] font-semibold uppercase tracking-wider text-gold">Dispatch &amp; Fare</p>
+        <p>Driver: <strong class="text-white">${esc(b.driver_name || 'Unassigned')}</strong></p>
+        <p>Vehicle: <strong class="text-white">${esc(b.vehicle_name)}</strong></p>
+        <p>Schedule Check: <strong class="text-gold-light">${esc((b.scheduling_status || 'UNVERIFIED').replace(/_/g, ' '))}</strong></p>
+        <div class="pt-2 border-t border-white/10 space-y-1 text-slate-300">
+          <p>Subtotal: <span class="text-white tabular-nums">${money(b.subtotal)}</span>${b.discount_amount ? ` · Disc: <span class="text-emerald-400">-${money(b.discount_amount)}</span>` : ''}</p>
+          <p>Payment: <span class="text-white">Pay In-Person · No Deposit</span></p>
+          <p class="text-[11px] text-slate-400">Dispatch: Email (${esc(b.email_dispatch_status)}) · SMS (${esc(b.sms_dispatch_status)})</p>
+          ${b.admin_notes ? `<p class="text-[11px] text-slate-300 pt-1">Note: ${esc(b.admin_notes)}</p>` : ''}
+        </div>
+      </div>
+    `;
+
+    if (b.special_requests && b.special_requests.trim()) {
+      $('tbSpecialText').textContent = b.special_requests;
+      $('tbSpecialWrap').classList.remove('hidden');
+    } else {
+      $('tbSpecialWrap').classList.add('hidden');
+    }
+
+    $('tbQuickActions').innerHTML = `
+      <div class="flex flex-wrap items-center gap-2">
+        <a href="tel:${esc(b.customer_phone.replace(/\D/g, ''))}" class="px-3.5 py-2 rounded-xl bg-obsidian border border-white/15 hover:border-gold/50 text-white font-semibold transition">Call Passenger</a>
+        <a href="${esc(buildQuickSmsHref(b.customer_phone, `Hello ${b.customer_name}, this is Kyle with BlackSlate Transportation. I am en route in the 2025 Black Chevrolet Suburban for your pickup (${b.reference_code}).`))}" class="px-3.5 py-2 rounded-xl bg-obsidian border border-gold/35 hover:bg-gold/15 text-gold-light font-medium transition">Text: En Route</a>
+        <a href="${esc(buildQuickSmsHref(b.customer_phone, `Hello ${b.customer_name}, this is Kyle with BlackSlate Transportation. I have arrived at your pickup location (${b.reference_code}).`))}" class="px-3.5 py-2 rounded-xl bg-obsidian border border-emerald-400/35 hover:bg-emerald-500/15 text-emerald-300 font-medium transition">Text: Arrived</a>
+      </div>
+      <button type="button" id="tbOpenDispatchBtn" class="px-4 py-2 rounded-xl bg-gold hover:bg-gold-light text-obsidian font-semibold transition">Dispatch / Reassign</button>
+    `;
+
+    $('tbOpenDispatchBtn')?.addEventListener('click', () => {
+      $('tripBriefModal').classList.add('hidden');
+      openDispatchModal(b);
+    });
+
+    $('tripBriefModal').classList.remove('hidden');
+    $('tbMapStats').textContent = 'Resolving live route & road distance...';
+
+    // Initialize or reset Leaflet map
+    if (window.L) {
+      if (!tbMap) {
+        tbMap = window.L.map('tbMapCanvas', { zoomControl: true }).setView([36.1627, -86.7816], 11);
+        window.L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+          maxZoom: 19,
+          attribution: '&copy; OpenStreetMap',
+        }).addTo(tbMap);
+        tbLayerGroup = window.L.layerGroup().addTo(tbMap);
+      }
+      tbLayerGroup.clearLayers();
+      setTimeout(() => tbMap.invalidateSize(), 120);
+
+      const pPt =
+        b.pickup_lat != null && b.pickup_lng != null
+          ? { lat: Number(b.pickup_lat), lng: Number(b.pickup_lng) }
+          : await geocodeForBrief(b.pickup_address);
+      const dPt =
+        b.dropoff_lat != null && b.dropoff_lng != null
+          ? { lat: Number(b.dropoff_lat), lng: Number(b.dropoff_lng) }
+          : b.dropoff_address
+            ? await geocodeForBrief(b.dropoff_address)
+            : null;
+
+      const boundsPts = [];
+      if (pPt) {
+        window.L.marker([pPt.lat, pPt.lng], { icon: makePinIcon('A', '#C8A96A', '#090B10') })
+          .bindPopup(`<strong>Pickup (A)</strong><br/>${esc(b.pickup_address)}`)
+          .addTo(tbLayerGroup);
+        boundsPts.push([pPt.lat, pPt.lng]);
+      }
+      if (dPt) {
+        window.L.marker([dPt.lat, dPt.lng], { icon: makePinIcon('B', '#34D399', '#090B10') })
+          .bindPopup(`<strong>Drop-off (B)</strong><br/>${esc(b.dropoff_address || 'Destination')}`)
+          .addTo(tbLayerGroup);
+        boundsPts.push([dPt.lat, dPt.lng]);
+      }
+
+      if (pPt && dPt) {
+        let routeDrawn = false;
+        try {
+          const r = await fetch(
+            `https://router.project-osrm.org/route/v1/driving/${pPt.lng},${pPt.lat};${dPt.lng},${dPt.lat}?overview=full&geometries=geojson`
+          );
+          if (r.ok) {
+            const rData = await r.json();
+            const rt = rData.routes?.[0];
+            if (rt?.geometry?.coordinates?.length) {
+              const latLngs = rt.geometry.coordinates.map(([lng, lat]) => [lat, lng]);
+              const line = window.L.polyline(latLngs, {
+                color: '#C8A96A',
+                weight: 4,
+                opacity: 0.92,
+              }).addTo(tbLayerGroup);
+              tbMap.fitBounds(line.getBounds(), { padding: [36, 36] });
+              const miles = (rt.distance / 1609.344).toFixed(1);
+              const mins = Math.round(rt.duration / 60);
+              $('tbMapStats').innerHTML = `<strong class="text-gold-light tabular-nums">${miles} mi</strong> · <strong class="text-white tabular-nums">~${mins} min</strong> live road route`;
+              routeDrawn = true;
+            }
+          }
+        } catch {}
+        if (!routeDrawn) {
+          tbMap.fitBounds(boundsPts, { padding: [44, 44] });
+          $('tbMapStats').textContent = 'Pickup & drop-off pins plotted (road polyline unavailable)';
+        }
+      } else if (pPt) {
+        tbMap.setView([pPt.lat, pPt.lng], 13);
+        $('tbMapStats').textContent = 'Pickup location pinned · Drop-off as-directed';
+      } else {
+        tbMap.setView([36.1627, -86.7816], 11);
+        $('tbMapStats').textContent = 'Address could not be geocoded — use Google/Apple Maps buttons below';
+      }
+    }
+  }
+
+  $('closeTripBriefBtn')?.addEventListener('click', () => $('tripBriefModal').classList.add('hidden'));
+  $('tripBriefModal')?.addEventListener('click', (e) => {
+    if (e.target === $('tripBriefModal')) $('tripBriefModal').classList.add('hidden');
   });
 
   // Boot shared BlackSlate Executive UI components (Spotlight + Custom Dropdowns)

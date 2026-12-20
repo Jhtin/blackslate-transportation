@@ -12,7 +12,9 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/bs-ui.css" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
   <script>
     tailwind.config = {
@@ -37,6 +39,15 @@
     html, body { background-color: #090B10; color: #F3F4F6; overflow-x: clip; }
     input, select, textarea { font-size: 16px !important; color-scheme: dark; max-width: 100%; }
     .tabular-nums { font-variant-numeric: tabular-nums; }
+    .admin-map-dark .leaflet-tile-pane {
+      filter: invert(100%) hue-rotate(180deg) brightness(92%) contrast(94%) saturate(80%);
+    }
+    .admin-map-dark .leaflet-control-attribution {
+      background: rgba(9, 11, 16, 0.75) !important;
+      color: #94a3b8 !important;
+      font-size: 9px !important;
+    }
+    .admin-map-dark .leaflet-control-attribution a { color: #C8A96A !important; }
     .gold-top-accent {
       position: relative;
       overflow: hidden;
@@ -763,6 +774,65 @@
             </button>
           </div>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- CHAUFFEUR TRIP BRIEF & LIVE ROUTE MAP MODAL                           -->
+  <!-- ===================================================================== -->
+  <div id="tripBriefModal" class="hidden fixed inset-0 z-50 bg-obsidian/85 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="w-full max-w-4xl bg-graphite border-t sm:border border-gold/40 rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden max-h-[94vh] flex flex-col">
+      <div class="sm:hidden pt-2.5 flex justify-center"><span class="w-10 h-1 rounded-full bg-white/20"></span></div>
+      <div class="px-6 py-4 border-b border-white/10 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <div class="flex flex-wrap items-center gap-2">
+            <span id="tbRef" class="font-mono text-sm font-bold text-gold-light">BS-000000</span>
+            <span id="tbStatusBadge" class="px-2.5 py-0.5 rounded-full border text-[10px] uppercase tracking-wider font-semibold"></span>
+            <span id="tbServiceBadge" class="px-2.5 py-0.5 rounded-full bg-obsidian border border-white/10 text-[10px] uppercase tracking-wider text-slate-300"></span>
+          </div>
+          <h2 id="tbTitle" class="font-serif text-2xl font-semibold text-white mt-0.5">Chauffeur Trip Brief</h2>
+        </div>
+        <div class="flex items-center gap-2">
+          <span id="tbTotal" class="font-serif text-2xl font-semibold text-gold-light tabular-nums mr-1">$0.00</span>
+          <a id="tbReceiptLink" href="#" target="_blank" class="px-3 py-1.5 rounded-lg bg-obsidian border border-white/15 hover:border-gold/50 text-[11px] font-medium text-slate-200 transition">Receipt</a>
+          <a id="tbIcsLink" href="#" class="px-3 py-1.5 rounded-lg bg-obsidian border border-gold/40 hover:bg-gold/15 text-[11px] font-semibold text-gold-light transition">↓ .ics</a>
+          <button type="button" id="closeTripBriefBtn" title="Close" aria-label="Close" class="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="p-5 sm:p-6 space-y-5 overflow-y-auto text-xs bs-dark-scroll">
+        <!-- Live Interactive Route Map -->
+        <div class="space-y-2.5">
+          <div class="relative rounded-2xl overflow-hidden border border-white/10 bg-obsidian admin-map-dark">
+            <div id="tbMapCanvas" class="w-full h-56 sm:h-72 z-0"></div>
+            <div id="tbMapStats" class="absolute top-3 left-3 z-[400] px-3 py-1.5 rounded-xl bg-obsidian/90 backdrop-blur-md border border-gold/35 text-[11px] text-slate-200 shadow-lg">
+              Loading live route map...
+            </div>
+            <div class="absolute bottom-3 left-3 z-[400] flex items-center gap-2 text-[10px] bg-obsidian/85 backdrop-blur-md border border-white/10 px-2.5 py-1 rounded-lg">
+              <span class="inline-flex items-center gap-1 text-gold-light"><span class="w-2 h-2 rounded-full bg-gold"></span>Pickup (A)</span>
+              <span class="text-white/20">·</span>
+              <span class="inline-flex items-center gap-1 text-emerald-300"><span class="w-2 h-2 rounded-full bg-emerald-400"></span>Drop-off (B)</span>
+            </div>
+          </div>
+
+          <!-- One-Tap Turn-by-Turn Chauffeur Navigation -->
+          <div id="tbNavLinks" class="flex flex-wrap items-center gap-2"></div>
+        </div>
+
+        <!-- Complete Chauffeur Information Grid -->
+        <div id="tbInfoGrid" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>
+
+        <!-- Special Requests / VIP Notes Banner -->
+        <div id="tbSpecialWrap" class="hidden p-3.5 rounded-2xl bg-amber-500/10 border border-amber-400/35 text-amber-200 space-y-1">
+          <p class="text-[10px] font-semibold uppercase tracking-wider text-amber-300">Passenger Special Requests / VIP Notes</p>
+          <p id="tbSpecialText" class="text-xs leading-relaxed"></p>
+        </div>
+
+        <!-- Quick Actions Footer -->
+        <div id="tbQuickActions" class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-white/10"></div>
       </div>
     </div>
   </div>
