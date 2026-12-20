@@ -6,9 +6,12 @@
   "scripts": {
     "dev": "wrangler dev",
     "deploy": "wrangler deploy",
+    "build:dry-run": "wrangler deploy --dry-run",
     "cf-typegen": "wrangler types",
     "typecheck": "tsc --noEmit",
+    "check:js": "node --check public/app.js && node --check public/admin.js && node --check public/bs-ui.js",
     "test": "tsc --strict --module commonjs --moduleResolution node --target ES2022 --esModuleInterop --skipLibCheck --outDir .test-dist worker-configuration.d.ts src/index.ts src/types.ts src/lib/auth.ts src/lib/availability.ts src/lib/dispatch.ts src/lib/export.ts src/lib/ics.ts src/lib/pricing.ts src/lib/receipt.ts src/lib/routing.ts src/lib/scheduling.ts tests/scheduling.test.ts tests/audit.test.ts tests/security.test.ts && node --test .test-dist/tests/scheduling.test.js .test-dist/tests/audit.test.js .test-dist/tests/security.test.js",
+    "check": "npm run typecheck && npm run check:js && npm test",
     "db:migrate:local": "wrangler d1 migrations apply blackslate-db --local",
     "db:migrate:remote": "wrangler d1 migrations apply blackslate-db --remote"
   },

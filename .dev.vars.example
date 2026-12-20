@@ -1,0 +1,19 @@
+# BlackSlate Transportation — Local Development Secrets Template
+# Copy this file to `.dev.vars` (git-ignored) before running `npm run dev`.
+# NEVER commit real credentials or production secrets to Git.
+
+# Required for Admin Portal authentication (fail-closed if omitted)
+ADMIN_PASSWORD=change-me-local-admin-password
+SESSION_SECRET=change-me-at-least-32-random-characters-for-hmac-signing
+
+# Optional — Email Dispatch via Resend (leave blank for safe local dry-run)
+RESEND_API_KEY=
+
+# Optional — SMS Dispatch via Twilio (leave blank for safe local dry-run)
+TWILIO_ACCOUNT_SID=
+TWILIO_AUTH_TOKEN=
+TWILIO_FROM_NUMBER=
+TWILIO_MESSAGING_SERVICE_SID=
+
+# Optional — Google Maps fallback (system defaults to free OSRM + Nominatim)
+GOOGLE_MAPS_API_KEY=

@@ -40,9 +40,10 @@
     };
   </script>
   <style>
+    /* Page-specific styles; shared design tokens, elevation, inputs, loaders & reduced-motion live in /bs-ui.css */
     html, body {
-      background-color: #FAF9F6;
-      color: #14171F;
+      background-color: #090B10;
+      color: #F1F5F9;
       -webkit-tap-highlight-color: transparent;
       overflow-x: clip;
     }
@@ -56,7 +57,8 @@
       background: linear-gradient(90deg, transparent 0%, rgba(200,169,106,0.75) 50%, transparent 100%);
       height: 1px;
       transform: scaleX(0);
-      transition: transform 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.15s;
+      transform-origin: center;
+      transition: transform 0.95s cubic-bezier(0.22, 1, 0.36, 1) 0.18s;
     }
     .is-visible .gold-rule, .gold-rule.is-visible {
       transform: scaleX(1);
@@ -67,70 +69,6 @@
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
       animation: goldTextDrift 7s ease-in-out infinite;
-    }
-
-    /* Shared loader & scrollbar styles are centralized in /bs-ui.css */
-
-    /* BlackSlate Executive Custom Dropdowns */
-    .bs-select-wrap { position: relative; }
-    .bs-select-menu {
-      animation: bsDropdownIn 0.16s cubic-bezier(0.22, 1, 0.36, 1) both;
-    }
-    @keyframes bsDropdownIn {
-      from { opacity: 0; transform: translateY(-4px) scale(0.985); }
-      to { opacity: 1; transform: translateY(0) scale(1); }
-    }
-
-    /* Sculptural Dark-Mode Elevation & Ambient Gold Shadows */
-    .bs-elev-card {
-      box-shadow:
-        0 24px 60px -14px rgba(0, 0, 0, 0.78),
-        0 10px 24px -8px rgba(0, 0, 0, 0.6),
-        inset 0 1px 0 rgba(255, 255, 255, 0.07);
-      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s ease, border-color 0.28s ease;
-    }
-    .bs-elev-card:hover {
-      box-shadow:
-        0 30px 72px -12px rgba(0, 0, 0, 0.88),
-        0 0 32px -10px rgba(200, 169, 106, 0.22),
-        inset 0 1px 0 rgba(227, 204, 154, 0.14);
-    }
-    .bs-elev-pill {
-      box-shadow:
-        0 14px 34px -10px rgba(0, 0, 0, 0.72),
-        0 4px 12px -4px rgba(0, 0, 0, 0.5),
-        inset 0 1px 0 rgba(255, 255, 255, 0.06);
-      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.24s ease, border-color 0.24s ease;
-    }
-    .bs-elev-pill:hover {
-      transform: translateY(-2px);
-      box-shadow:
-        0 22px 44px -10px rgba(0, 0, 0, 0.86),
-        0 0 26px -8px rgba(200, 169, 106, 0.26),
-        inset 0 1px 0 rgba(227, 204, 154, 0.14);
-    }
-    .bs-elev-luxe {
-      box-shadow:
-        0 32px 84px -14px rgba(0, 0, 0, 0.9),
-        0 0 46px -14px rgba(200, 169, 106, 0.28),
-        inset 0 1px 0 rgba(227, 204, 154, 0.18);
-    }
-    #bookingForm input[type="text"],
-    #bookingForm input[type="email"],
-    #bookingForm input[type="tel"],
-    #bookingForm input[type="number"],
-    #bookingForm textarea,
-    #bookingForm button[data-bs-select-for],
-    #bookingForm #pickupDatetimeBtn,
-    #bookingForm #returnDatetimeBtn,
-    #heroQuickForm input[type="text"],
-    #heroQuickForm button[data-bs-select-for] {
-      box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.45), 0 1px 0 rgba(255, 255, 255, 0.04);
-    }
-    #bookingForm input:focus,
-    #bookingForm textarea:focus,
-    #heroQuickForm input:focus {
-      box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.45), 0 0 0 3px rgba(200, 169, 106, 0.18);
     }
 
     /* Preloader Curtain */
@@ -167,7 +105,7 @@
     }
     .bs-map-dark .leaflet-control-attribution a { color: #C8A96A !important; }
 
-    /* Signature Executive Animations */
+    /* Hero & Scroll Reveal Animations */
     .hero-bg-drift {
       animation: heroKenBurns 24s ease-in-out infinite alternate;
       will-change: transform;
@@ -182,71 +120,11 @@
     .hero-enter-3 { animation-delay: 0.42s; }
     .hero-enter-4 { animation-delay: 0.54s; }
 
-    .btn-gold-sheen {
-      position: relative;
-      overflow: hidden;
-    }
-    .btn-gold-sheen::after {
-      content: '';
-      position: absolute;
-      inset: 0;
-      width: 45%;
-      background: linear-gradient(105deg, transparent 0%, rgba(255,255,255,0.28) 50%, transparent 100%);
-      transform: translateX(-160%) skewX(-18deg);
-      transition: transform 0.75s cubic-bezier(0.22, 1, 0.36, 1);
-      pointer-events: none;
-    }
-    .btn-gold-sheen:hover::after {
-      transform: translateX(320%) skewX(-18deg);
-    }
-
     .exec-card {
       transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.35s ease, border-color 0.35s ease;
     }
     .exec-card:hover {
       transform: translateY(-4px);
-    }
-
-    /* Center-Outward Gold Hairline Draw */
-    .gold-rule {
-      transform: scaleX(0);
-      transform-origin: center;
-      transition: transform 0.95s cubic-bezier(0.22, 1, 0.36, 1) 0.18s;
-    }
-    .reveal.is-visible .gold-rule {
-      transform: scaleX(1);
-    }
-
-    /* Silky Step 1 <-> Step 2 Transition & Fare Counter Pulse */
-    .bs-step-enter {
-      animation: bsStepSlideIn 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
-    }
-    @keyframes bsStepSlideIn {
-      from { opacity: 0; transform: translateY(10px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-    .bs-fare-pulse {
-      animation: bsFareGlow 0.55s cubic-bezier(0.22, 1, 0.36, 1);
-    }
-    @keyframes bsFareGlow {
-      0% { text-shadow: 0 0 0 rgba(227, 204, 154, 0); transform: scale(1); }
-      40% { text-shadow: 0 0 22px rgba(227, 204, 154, 0.65); transform: scale(1.03); }
-      100% { text-shadow: 0 0 0 rgba(227, 204, 154, 0); transform: scale(1); }
-    }
-
-    /* Interactive Route Pill Arrow Glide & Crest Breathing Halo */
-    .bs-elev-pill svg {
-      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
-    }
-    .bs-elev-pill:hover svg {
-      transform: translateX(2.5px);
-    }
-    .bs-crest-glow {
-      animation: bsCrestBreath 4.2s ease-in-out infinite;
-    }
-    @keyframes bsCrestBreath {
-      0%, 100% { filter: drop-shadow(0 0 10px rgba(200, 169, 106, 0.25)); }
-      50% { filter: drop-shadow(0 0 22px rgba(227, 204, 154, 0.55)); }
     }
 
     .reveal {
@@ -259,29 +137,6 @@
       transform: translateY(0);
     }
 
-    @media (prefers-reduced-motion: reduce) {
-      .hero-bg-drift, .hero-enter, .bs-crest-glow, .bs-step-enter, .bs-fare-pulse {
-        animation: none !important;
-        opacity: 1 !important;
-        transform: none !important;
-      }
-      .reveal, .gold-rule {
-        opacity: 1 !important;
-        transform: none !important;
-        transition: none !important;
-      }
-    }
-
-    @keyframes bsSpin { to { transform: rotate(360deg); } }
-    @keyframes bsSpinReverse { to { transform: rotate(-360deg); } }
-    @keyframes bsCardinalPulse {
-      0%, 100% { opacity: 0.45; transform: rotate(45deg) scale(0.85); }
-      50% { opacity: 1; transform: rotate(45deg) scale(1.15); }
-    }
-    @keyframes bsCoreBreath {
-      0%, 100% { opacity: 0.85; transform: scale(0.98); }
-      50% { opacity: 1; transform: scale(1.03); }
-    }
     @keyframes heroKenBurns {
       0% { transform: scale(1.01) translate3d(0, 0, 0); }
       100% { transform: scale(1.065) translate3d(-0.6%, -0.4%, 0); }
@@ -294,11 +149,6 @@
       50% { background-position: 100% 50%; }
     }
 
-    @media (prefers-reduced-motion: reduce) {
-      .reveal, .hero-enter { opacity: 1; transform: none; transition: none; animation: none; }
-      .hero-bg-drift, .gold-shimmer-text, .bs-compass-ring, .bs-compass-ring-inner, .bs-compass-cardinal, .bs-compass-core { animation: none; }
-      .gold-rule { transform: scaleX(1); transition: none; }
-    }
     .nav-scrolled {
       background-color: rgba(9, 11, 16, 0.90);
       backdrop-filter: blur(16px);
