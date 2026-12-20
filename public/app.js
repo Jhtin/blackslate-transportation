@@ -198,9 +198,16 @@
     const phone = state.config?.settings?.public_phone || '(615) 440-6254';
     const phoneHref = 'tel:' + phone.replace(/\D/g, '');
 
+    const pickupBtn = $('pickupDatetimeBtn');
+    const wasHidden = panel.classList.contains('hidden');
+
     if (!isBlocked) {
       // Keep the form uncluttered when the selected slot is open (modal already shows full schedule)
       panel.classList.add('hidden');
+      if (pickupBtn) {
+        pickupBtn.classList.remove('border-rose-400/75', 'bg-rose-950/25', 'border-amber-400/75', 'bg-amber-950/20');
+        pickupBtn.classList.add('border-white/15', 'bg-[#0B0E15]');
+      }
       if (detailEl) {
         detailEl.className = 'hidden';
         detailEl.textContent = '';
@@ -211,34 +218,49 @@
       }
     } else {
       panel.classList.remove('hidden');
-      // Executive Obsidian + Brushed Gold concierge notice (only shown if a conflict occurs)
-      panel.className =
-        'relative overflow-hidden rounded-2xl bg-obsidian text-white border border-gold/40 border-l-4 border-l-gold px-4 py-3.5 text-xs shadow-[0_12px_32px_rgba(9,11,16,0.18)] transition-all duration-300';
       if (tooSoon) {
-        badge.innerHTML = `<svg class="w-4 h-4 text-gold-light shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg><span class="text-white tracking-wide">${minHours}-Hour Advance Notice Required</span>`;
+        // High-contrast Amber warning for 2-hour notice guardrail
+        panel.className =
+          'relative overflow-hidden rounded-2xl bg-amber-950/55 text-white border border-amber-500/60 border-l-4 border-l-amber-400 px-4 py-3.5 text-xs shadow-[0_12px_32px_rgba(245,158,11,0.16)] transition-all duration-300';
+        if (pickupBtn) {
+          pickupBtn.classList.remove('border-white/15', 'bg-[#0B0E15]', 'border-rose-400/75', 'bg-rose-950/25');
+          pickupBtn.classList.add('border-amber-400/75', 'bg-amber-950/20');
+        }
+        badge.innerHTML = `<span class="w-7 h-7 rounded-lg bg-amber-500/20 border border-amber-400/45 text-amber-300 flex items-center justify-center shrink-0"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></span><span class="text-white text-[13px] font-semibold tracking-wide">${minHours}-Hour Advance Notice Required</span>`;
         if (fleetNote) {
-          fleetNote.textContent = 'Concierge Dispatch';
-          fleetNote.className = 'text-[10px] uppercase tracking-[0.16em] font-semibold text-gold-light';
+          fleetNote.textContent = 'Notice Required';
+          fleetNote.className = 'px-2.5 py-1 rounded-full bg-amber-500/20 border border-amber-400/45 text-[10px] uppercase tracking-[0.14em] font-bold text-amber-200';
         }
         if (detailEl) {
-          detailEl.innerHTML = `Online reservations require at least ${minHours} hours notice. For immediate dispatch, call <a href="${phoneHref}" class="text-gold-light font-semibold underline decoration-gold/50 underline-offset-2 hover:text-white">${escapeHtml(phone)}</a>.`;
-          detailEl.className = 'mt-1.5 text-[11px] leading-relaxed text-slate-300';
+          detailEl.innerHTML = `Online reservations require at least <span class="text-white font-semibold">${minHours} hours notice</span>. Pick a later time or call <a href="${phoneHref}" class="text-amber-200 font-semibold underline decoration-amber-400/70 underline-offset-2 hover:text-white">${escapeHtml(phone)}</a> for immediate dispatch.`;
+          detailEl.className = 'mt-2 text-xs leading-relaxed text-amber-100/90';
         }
       } else {
+        // High-contrast Crimson / Rose alert for reserved or blackout conflicts
         const rangeStr = formatTimeWindow(conflict.start_datetime, conflict.end_datetime);
         const heading = conflict.kind === 'blackout' ? 'Selected Window Unavailable' : 'Selected Window Reserved';
-        badge.innerHTML = `<svg class="w-4 h-4 text-gold-light shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="9" y1="14" x2="15" y2="20"/><line x1="15" y1="14" x2="9" y2="20"/></svg><span class="text-white tracking-wide">${heading}</span>`;
+        panel.className =
+          'relative overflow-hidden rounded-2xl bg-rose-950/60 text-white border border-rose-500/65 border-l-4 border-l-rose-400 px-4 py-3.5 text-xs shadow-[0_12px_32px_rgba(244,63,94,0.2)] transition-all duration-300';
+        if (pickupBtn) {
+          pickupBtn.classList.remove('border-white/15', 'bg-[#0B0E15]', 'border-amber-400/75', 'bg-amber-950/20');
+          pickupBtn.classList.add('border-rose-400/75', 'bg-rose-950/25');
+        }
+        badge.innerHTML = `<span class="w-7 h-7 rounded-lg bg-rose-500/20 border border-rose-400/45 text-rose-300 flex items-center justify-center shrink-0"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg></span><span class="text-white text-[13px] font-semibold tracking-wide">${heading}</span>`;
         if (fleetNote) {
           fleetNote.textContent = 'Select an Open Time';
-          fleetNote.className = 'text-[10px] uppercase tracking-[0.16em] font-semibold text-gold-light';
+          fleetNote.className = 'px-2.5 py-1 rounded-full bg-rose-500/20 border border-rose-400/50 text-[10px] uppercase tracking-[0.14em] font-bold text-rose-200';
         }
         if (detailEl) {
-          detailEl.innerHTML = `Our chauffeur is committed during <span class="text-gold-light font-semibold tabular-nums">${escapeHtml(rangeStr)}</span>. Please choose an open pickup time or call <a href="${phoneHref}" class="text-gold-light font-semibold underline decoration-gold/50 underline-offset-2 hover:text-white">${escapeHtml(phone)}</a>.`;
-          detailEl.className = 'mt-1.5 text-[11px] leading-relaxed text-slate-300';
+          detailEl.innerHTML = `Our chauffeur is committed during <span class="text-white font-semibold tabular-nums">${escapeHtml(rangeStr)}</span>. Please choose an open pickup time or call <a href="${phoneHref}" class="text-rose-200 font-semibold underline decoration-rose-400/70 underline-offset-2 hover:text-white">${escapeHtml(phone)}</a>.`;
+          detailEl.className = 'mt-2 text-xs leading-relaxed text-rose-100/90';
         }
       }
 
-      // Show anonymous busy windows on the same calendar day only when blocked
+      if (wasHidden && window.gsap && !prefersReducedMotion()) {
+        window.gsap.fromTo(panel, { opacity: 0, y: -6 }, { opacity: 1, y: 0, duration: 0.3, ease: 'power2.out', clearProps: 'transform,opacity' });
+      }
+
+      // Show anonymous busy windows on the same calendar day + 1-tap Choose Open Time shortcut
       const dayStart = new Date(chosenDate.getFullYear(), chosenDate.getMonth(), chosenDate.getDate(), 0, 0, 0, 0).getTime();
       const dayEnd = dayStart + 24 * 60 * 60 * 1000;
       const dayBusy = (state.config?.busy_slots || []).filter((slot) => {
@@ -247,46 +269,70 @@
         return Number.isFinite(s) && Number.isFinite(e) && s < dayEnd && e > dayStart;
       });
       if (daySlotsEl) {
-        if (dayBusy.length > 0) {
-          const dayStr = chosenDate.toLocaleDateString([], { month: 'short', day: 'numeric' });
-          const pills = dayBusy
-            .map(
-              (slot) =>
-                `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-white/10 border border-gold/30 text-gold-light font-medium tabular-nums">${escapeHtml(
-                  formatTimeWindow(slot.start_datetime, slot.end_datetime)
-                )}</span>`
-            )
-            .join('');
-          daySlotsEl.className = 'mt-2.5 pt-2.5 border-t border-white/10 flex flex-wrap items-center gap-1.5 text-[11px]';
-          daySlotsEl.innerHTML = `<span class="text-slate-400 font-medium">Reserved on ${escapeHtml(dayStr)}:</span>${pills}`;
-        } else {
-          daySlotsEl.className = 'hidden';
-          daySlotsEl.innerHTML = '';
-        }
+        const toneBorder = tooSoon ? 'border-amber-400/20' : 'border-rose-400/25';
+        const pillCls = tooSoon
+          ? 'bg-amber-500/20 border-amber-400/45 text-amber-100'
+          : 'bg-rose-500/20 border-rose-400/45 text-rose-100';
+        const btnCls = tooSoon
+          ? 'bg-amber-400 hover:bg-amber-300 text-obsidian'
+          : 'bg-rose-500 hover:bg-rose-400 text-white';
+        const dayStr = chosenDate.toLocaleDateString([], { month: 'short', day: 'numeric' });
+        const pills = dayBusy
+          .map(
+            (slot) =>
+              `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full border ${pillCls} font-semibold tabular-nums">${escapeHtml(
+                formatTimeWindow(slot.start_datetime, slot.end_datetime)
+              )}</span>`
+          )
+          .join('');
+        daySlotsEl.className = `mt-2.5 pt-2.5 border-t ${toneBorder} flex flex-wrap items-center justify-between gap-2 text-[11px]`;
+        daySlotsEl.innerHTML = `<div class="flex flex-wrap items-center gap-1.5">${
+          dayBusy.length > 0
+            ? `<span class="${tooSoon ? 'text-amber-200/80' : 'text-rose-200/80'} font-medium">Reserved on ${escapeHtml(dayStr)}:</span>${pills}`
+            : `<span class="${tooSoon ? 'text-amber-200/80' : 'text-rose-200/80'} font-medium">Pick another open time slot</span>`
+        }</div><button type="button" id="availabilityPickOpenBtn" class="px-3 py-1 rounded-full ${btnCls} font-bold text-[10px] uppercase tracking-[0.12em] transition shrink-0 cursor-pointer">Pick Open Time</button>`;
+        $('availabilityPickOpenBtn')?.addEventListener('click', () => openDtPicker('pickup'));
       }
     }
 
     // Return leg live availability hint
     const retHint = $('returnAvailabilityHint');
+    const retBtn = $('returnDatetimeBtn');
     if (retHint && $('roundTripCheck')?.checked && state.pricingMode !== 'hourly') {
       const retVal = $('returnDatetime')?.value || '';
       const retMs = retVal ? wallToMs(retVal) : Number.NaN;
       if (Number.isFinite(retMs)) {
         const retConflict = findBusyConflict(retMs, durMs);
         if (retConflict) {
-          retHint.textContent = `Return window reserved (${formatTimeWindow(retConflict.start_datetime, retConflict.end_datetime)}).`;
-          retHint.className = 'text-[11px] font-semibold text-gold-dark';
+          retHint.textContent = `⚠ Return window reserved (${formatTimeWindow(retConflict.start_datetime, retConflict.end_datetime)}). Pick another time.`;
+          retHint.className = 'mt-1.5 px-2.5 py-1.5 rounded-lg bg-rose-950/60 border border-rose-500/60 text-[11px] font-semibold text-rose-100';
           retHint.classList.remove('hidden');
+          if (retBtn) {
+            retBtn.classList.remove('border-white/15', 'bg-[#0B0E15]');
+            retBtn.classList.add('border-rose-400/75', 'bg-rose-950/25');
+          }
         } else {
           retHint.textContent = '✓ Return window available';
-          retHint.className = 'text-[11px] font-medium text-emerald-700';
+          retHint.className = 'mt-1 text-[11px] font-semibold text-emerald-300';
           retHint.classList.remove('hidden');
+          if (retBtn) {
+            retBtn.classList.remove('border-rose-400/75', 'bg-rose-950/25');
+            retBtn.classList.add('border-white/15', 'bg-[#0B0E15]');
+          }
         }
       } else {
         retHint.classList.add('hidden');
+        if (retBtn) {
+          retBtn.classList.remove('border-rose-400/75', 'bg-rose-950/25');
+          retBtn.classList.add('border-white/15', 'bg-[#0B0E15]');
+        }
       }
     } else if (retHint) {
       retHint.classList.add('hidden');
+      if (retBtn) {
+        retBtn.classList.remove('border-rose-400/75', 'bg-rose-950/25');
+        retBtn.classList.add('border-white/15', 'bg-[#0B0E15]');
+      }
     }
   }
 
@@ -443,8 +489,16 @@
       const panel = $('availabilityPanel');
       if (panel) {
         panel.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        panel.classList.add('ring-2', 'ring-gold');
-        setTimeout(() => panel.classList.remove('ring-2', 'ring-gold'), 1200);
+        const ringCls = panel.className.includes('amber') ? 'ring-amber-400' : 'ring-rose-400';
+        panel.classList.add('ring-2', ringCls);
+        setTimeout(() => panel.classList.remove('ring-2', ringCls), 1400);
+        if (window.gsap && !prefersReducedMotion()) {
+          window.gsap.fromTo(
+            panel,
+            { x: -5 },
+            { x: 0, duration: 0.42, ease: 'elastic.out(1.2, 0.35)', clearProps: 'transform' }
+          );
+        }
       }
       $('pickupDatetimeBtn')?.focus();
       return false;
@@ -2969,14 +3023,22 @@
       });
     }
 
-    // Quiet 1-line Live Availability Status (no heavy box)
+    // High-contrast Live Availability Status inside picker
     const statusText = $('dtStatusText');
     if (statusText) {
       if (isCurValid && curSlot) {
-        statusText.innerHTML = `<span class="inline-flex items-center gap-2 text-emerald-300 font-medium"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0"></span><span>${escapeHtml(curSlot.label)} is available</span></span>`;
+        statusText.innerHTML = `<span class="inline-flex items-center gap-2 text-emerald-300 font-medium"><span class="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span><span>${escapeHtml(curSlot.label)} is available</span></span>`;
       } else if (firstOpenSlot) {
-        const reason = curSlot?.isTooSoon ? 'Requires 2h notice' : 'Reserved';
-        statusText.innerHTML = `<span class="inline-flex items-center gap-2 text-amber-300/90"><span class="w-1.5 h-1.5 rounded-full bg-amber-400 shrink-0"></span><span>${reason} ·</span><button type="button" id="dtJumpOpenBtn" class="text-gold-light font-semibold underline decoration-gold/50 underline-offset-2 hover:text-white">Jump to ${escapeHtml(firstOpenSlot.label)}</button></span>`;
+        const isNotice = Boolean(curSlot?.isTooSoon);
+        const reason = isNotice ? 'Requires 2h notice' : 'Window reserved';
+        const wrapCls = isNotice
+          ? 'bg-amber-950/60 border-amber-400/55 text-amber-100'
+          : 'bg-rose-950/65 border-rose-400/60 text-rose-100';
+        const dotCls = isNotice ? 'bg-amber-400' : 'bg-rose-400';
+        const jumpCls = isNotice
+          ? 'bg-amber-400 hover:bg-amber-300 text-obsidian'
+          : 'bg-rose-500 hover:bg-rose-400 text-white';
+        statusText.innerHTML = `<span class="w-full inline-flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl border ${wrapCls} font-medium"><span class="inline-flex items-center gap-2"><span class="w-2 h-2 rounded-full ${dotCls} shrink-0"></span><span>${reason}</span></span><button type="button" id="dtJumpOpenBtn" class="px-2.5 py-0.5 rounded-full ${jumpCls} text-[11px] font-bold transition cursor-pointer">Jump to ${escapeHtml(firstOpenSlot.label)}</button></span>`;
         $('dtJumpOpenBtn')?.addEventListener('click', () => {
           const p = from24Hour(firstOpenSlot.h);
           dtState.meridiem = p.meridiem;
@@ -2986,7 +3048,7 @@
           renderDtTimeSlots(false, true);
         });
       } else {
-        statusText.innerHTML = `<span class="text-rose-300/90">No open times on this date. Pick another day.</span>`;
+        statusText.innerHTML = `<span class="w-full inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-rose-950/65 border border-rose-400/60 text-rose-100 font-medium"><span class="w-2 h-2 rounded-full bg-rose-400 shrink-0"></span><span>No open times on this date. Pick another day.</span></span>`;
       }
     }
 

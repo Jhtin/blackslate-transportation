@@ -707,12 +707,12 @@
             </div>
 
             <!-- Live Fleet Availability Concierge Bar (Zero-PII anonymous busy windows) -->
-            <div id="availabilityPanel" class="hidden relative overflow-hidden rounded-2xl border px-4 py-3 text-xs transition-all duration-300">
+            <div id="availabilityPanel" role="alert" aria-live="polite" class="hidden relative overflow-hidden rounded-2xl border px-4 py-3.5 text-xs transition-all duration-300">
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <div id="availabilityBadge" class="inline-flex items-center gap-2.5 font-semibold"></div>
-                <span id="availabilityFleetNote" class="text-[10px] uppercase tracking-[0.16em] font-semibold"></span>
+                <span id="availabilityFleetNote" class="text-[10px] uppercase tracking-[0.14em] font-bold"></span>
               </div>
-              <p id="availabilityDetail" class="hidden mt-1.5 text-[11px] leading-relaxed"></p>
+              <p id="availabilityDetail" class="hidden mt-2 text-xs leading-relaxed"></p>
               <div id="availabilityDaySlots" class="hidden mt-2.5 pt-2.5 flex flex-wrap items-center gap-1.5 text-[11px]"></div>
             </div>
 
@@ -763,7 +763,7 @@
               </select>
             </div>
 
-            <p id="step1Error" class="hidden text-xs text-alabaster bg-obsidian border border-gold/40 border-l-4 border-l-gold rounded-xl px-4 py-3 leading-relaxed shadow-md"></p>
+            <p id="step1Error" role="alert" class="hidden text-xs font-medium text-rose-100 bg-rose-950/65 border border-rose-500/60 border-l-4 border-l-rose-400 rounded-xl px-4 py-3 leading-relaxed shadow-[0_10px_28px_rgba(244,63,94,0.16)]"></p>
 
             <div class="pt-2 flex justify-end">
               <button type="button" id="nextStepBtn" class="btn-gold-sheen w-full sm:w-auto min-h-[48px] px-8 py-3.5 rounded-xl bg-gradient-to-r from-gold-light via-gold to-gold-dark hover:brightness-105 text-obsidian font-bold text-xs tracking-[0.16em] uppercase transition shadow-lg shadow-gold/25 inline-flex items-center justify-center gap-2">
@@ -823,7 +823,7 @@
               <textarea id="specialRequests" rows="2" placeholder="Child seat, extra stop, quiet cabin preference..." class="w-full px-4 py-3 rounded-xl bg-[#0B0E15] border border-white/15 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-gold transition resize-y"></textarea>
             </div>
 
-            <p id="bookingError" class="hidden text-xs text-alabaster bg-obsidian border border-gold/40 border-l-4 border-l-gold rounded-xl px-4 py-3 leading-relaxed shadow-md"></p>
+            <p id="bookingError" role="alert" class="hidden text-xs font-medium text-rose-100 bg-rose-950/65 border border-rose-500/60 border-l-4 border-l-rose-400 rounded-xl px-4 py-3 leading-relaxed shadow-[0_10px_28px_rgba(244,63,94,0.16)]"></p>
 
             <p class="text-[11px] text-slate-400 leading-relaxed">
               By requesting a reservation, you agree to our <a href="/terms" target="_blank" class="text-gold-light hover:underline">Terms &amp; Cancellation Policy</a> and <a href="/privacy" target="_blank" class="text-gold-light hover:underline">Privacy Policy</a>, and consent to receive transactional SMS &amp; email booking alerts (msg &amp; data rates may apply; reply STOP to opt out).
@@ -1330,9 +1330,9 @@
             </div>
           </div>
 
-          <!-- Quiet 1-Line Live Availability Status (No Heavy Box) -->
-          <div id="dtStatusStrip" class="flex items-center justify-between gap-2 text-xs px-1 min-h-[24px]">
-            <span id="dtStatusText" class="text-slate-300">Checking live availability...</span>
+          <!-- Live Availability Status -->
+          <div id="dtStatusStrip" class="flex items-center justify-between gap-2 text-xs min-h-[28px]">
+            <span id="dtStatusText" class="w-full text-slate-300">Checking live availability...</span>
           </div>
         </div>
       </div>
@@ -1392,7 +1392,7 @@
     </div>
   </div>
 
-  <script src="/bs-ui.js?v=20261221u"></script>
-  <script src="/app.js?v=20261221u"></script>
+  <script src="/bs-ui.js?v=20261221v"></script>
+  <script src="/app.js?v=20261221v"></script>
 </body>
 </html>
