@@ -3888,7 +3888,7 @@
                     <div id="tbAdjDropoffList" class="hidden absolute z-30 left-0 right-0 mt-1 rounded-xl bg-graphite border border-gold/35 shadow-2xl divide-y divide-white/5 overflow-hidden text-xs"></div>
                   </div>
                   <div class="flex flex-wrap items-center gap-2">
-                    <button type="button" id="tbAdjPinMapBtn" class="px-3 py-1.5 rounded-full bg-emerald-500/12 hover:bg-emerald-500/20 border border-emerald-400/35 text-emerald-200 text-[11px] font-semibold inline-flex items-center gap-1.5 transition">
+                    <button type="button" id="tbAdjPinMapBtn" class="px-3 py-1.5 rounded-full bg-emerald-500/15 hover:bg-emerald-500/20 border border-emerald-400/35 text-emerald-200 text-[11px] font-semibold inline-flex items-center gap-1.5 transition">
                       <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
                       <span>Pin on Map</span>
                     </button>
@@ -3951,7 +3951,7 @@
                   </button>
                 </div>
               </div>
-              <div id="tbAdjSavedBanner" class="hidden mt-2.5 px-3.5 py-2.5 rounded-xl bg-emerald-500/12 border border-emerald-400/35 text-emerald-200 flex flex-wrap items-center justify-between gap-2 text-xs"></div>
+              <div id="tbAdjSavedBanner" class="hidden mt-2.5 px-3.5 py-2.5 rounded-xl bg-emerald-500/15 border border-emerald-400/35 text-emerald-200 flex flex-wrap items-center justify-between gap-2 text-xs"></div>
             </div>`;
             })()
           : ''
@@ -4036,7 +4036,7 @@
         if (pinBtn) {
           pinBtn.className = enabled
             ? 'px-3 py-1.5 rounded-full bg-emerald-400 text-obsidian text-[11px] font-bold inline-flex items-center gap-1.5 shadow-md transition'
-            : 'px-3 py-1.5 rounded-full bg-emerald-500/12 hover:bg-emerald-500/20 border border-emerald-400/35 text-emerald-200 text-[11px] font-semibold inline-flex items-center gap-1.5 transition';
+            : 'px-3 py-1.5 rounded-full bg-emerald-500/15 hover:bg-emerald-500/20 border border-emerald-400/35 text-emerald-200 text-[11px] font-semibold inline-flex items-center gap-1.5 transition';
           const sp = pinBtn.querySelector('span');
           if (sp) sp.textContent = enabled ? 'Tap Map Below to Drop Pin...' : 'Pin on Map';
         }
@@ -4697,7 +4697,7 @@
       const active = btn.dataset.payMethod === ctSelectedPayMethod;
       btn.className = `ct-pay-btn min-h-[38px] px-3 py-2 rounded-xl border text-xs inline-flex items-center justify-center gap-1.5 transition ${
         active
-          ? 'bg-emerald-500/18 border-emerald-400/50 text-emerald-200 font-semibold'
+          ? 'bg-emerald-500/20 border-emerald-400/50 text-emerald-200 font-semibold'
           : 'bg-obsidian border-white/10 text-slate-300 hover:border-gold/40 hover:text-white font-medium'
       }`;
     });

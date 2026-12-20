@@ -14,7 +14,7 @@
   <link rel="preload" as="image" href="/assets/logo-gold-nsew.png" fetchpriority="high" />
   <link rel="preload" as="image" href="/assets/vip-skyline-hero.jpg" fetchpriority="high" />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/bs-ui.css?v=20261221y" />
+  <link rel="stylesheet" href="/bs-ui.css?v=20261221z" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" media="print" onload="this.media='all'" />
   <noscript><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" /></noscript>
   <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
@@ -492,14 +492,14 @@
   <!-- ===================================================================== -->
   <!-- SECTION 1: FLAGSHIP FLEET (Prioritized: What Vehicle Picks You Up)    -->
   <!-- ===================================================================== -->
-  <section id="fleet" class="relative z-10 bg-obsidian py-10 sm:py-22 lg:py-28">
+  <section id="fleet" class="relative z-10 bg-obsidian py-10 sm:py-20 lg:py-28">
     <div id="fleetContainer" class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8"></div>
   </section>
 
   <!-- ===================================================================== -->
   <!-- SECTION 2: FLAT BNA RATES & SERVICES (Prioritized: Transparent Pricing)-->
   <!-- ===================================================================== -->
-  <section id="bna-routes" class="bg-[#0D1119] py-10 sm:py-22 lg:py-28 border-y border-white/[0.06]">
+  <section id="bna-routes" class="bg-[#0D1119] py-10 sm:py-20 lg:py-28 border-y border-white/[0.06]">
     <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-14 items-start">
       <!-- Left: Clickable Flat BNA Zone Pills -->
       <div class="reveal lg:col-span-5 space-y-4 sm:space-y-6">
@@ -565,7 +565,7 @@
   <!-- ===================================================================== -->
   <!-- SECTION 3: CALM 2-STEP CONCIERGE RESERVATION ENGINE (#reserve)        -->
   <!-- ===================================================================== -->
-  <section id="reserve" class="bg-obsidian py-14 sm:py-22 lg:py-28">
+  <section id="reserve" class="bg-obsidian py-14 sm:py-20 lg:py-28">
     <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
       <div class="reveal flex flex-wrap items-end justify-between gap-3 mb-7 sm:mb-10">
         <div class="space-y-1.5">
@@ -1039,7 +1039,7 @@
   <!-- ===================================================================== -->
   <!-- SECTION 4: HOW IT WORKS (Minimalist 3-Step Rhythm)                    -->
   <!-- ===================================================================== -->
-  <section id="how-it-works" class="bg-[#0D1119] py-10 sm:py-22 lg:py-24 border-t border-white/[0.06]">
+  <section id="how-it-works" class="bg-[#0D1119] py-10 sm:py-20 lg:py-24 border-t border-white/[0.06]">
     <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6 sm:space-y-12">
       <div class="reveal text-left sm:text-center max-w-xl sm:mx-auto space-y-1.5 sm:space-y-2.5">
         <p class="text-[11px] font-semibold uppercase tracking-[0.26em] text-gold">The BlackSlate Experience</p>
@@ -1083,7 +1083,7 @@
   <!-- ===================================================================== -->
   <!-- SECTION 5: STANDARDS & DISPATCH (All-Obsidian Minimalist Split)       -->
   <!-- ===================================================================== -->
-  <section id="policies" class="bg-obsidian py-10 sm:py-22 lg:py-24 border-t border-white/[0.06]">
+  <section id="policies" class="bg-obsidian py-10 sm:py-20 lg:py-24 border-t border-white/[0.06]">
     <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-14 items-center">
       <!-- Left: Interactive Policy Accordion -->
       <div class="reveal lg:col-span-6 space-y-6">
@@ -1173,7 +1173,7 @@
   <!-- ===================================================================== -->
   <!-- SECTION 6: 6-HOUR RADIUS DESTINATIONS (Deep Midnight Slate Grid)      -->
   <!-- ===================================================================== -->
-  <section id="destinations" class="bg-[#0D1119] py-10 sm:py-22 lg:py-24 border-t border-white/[0.06]">
+  <section id="destinations" class="bg-[#0D1119] py-10 sm:py-20 lg:py-24 border-t border-white/[0.06]">
     <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-5 sm:space-y-10">
       <div class="reveal flex flex-wrap items-end justify-between gap-4">
         <div class="space-y-1.5">
@@ -1345,7 +1345,7 @@
         <div id="leafletMap" class="absolute inset-0 w-full h-full z-0"></div>
 
         <!-- Floating Prominent Pickup / Drop-off Selector Inside Map -->
-        <div class="absolute top-3 left-1/2 -translate-x-1/2 z-[450] inline-flex items-center gap-1 bg-obsidian/92 backdrop-blur-md p-1 rounded-full border border-gold/45 shadow-[0_12px_32px_rgba(0,0,0,0.65)] text-xs">
+        <div class="absolute top-3 left-1/2 -translate-x-1/2 z-[450] inline-flex items-center gap-1 bg-obsidian/90 backdrop-blur-md p-1 rounded-full border border-gold/45 shadow-[0_12px_32px_rgba(0,0,0,0.65)] text-xs">
           <button type="button" id="mapTargetPickup" class="px-3.5 sm:px-4 py-1.5 rounded-full bg-gold text-obsidian font-semibold inline-flex items-center gap-1.5 shadow-sm transition whitespace-nowrap">
             <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
             <span>Pickup</span>
@@ -1357,7 +1357,7 @@
         </div>
 
         <!-- Floating Inside-Map Utility Stack (My Location · Theme · Reset Pins) -->
-        <div class="absolute top-3 right-3 z-[450] flex flex-col items-center bg-obsidian/92 backdrop-blur-md rounded-2xl border border-white/15 shadow-[0_12px_32px_rgba(0,0,0,0.65)] divide-y divide-white/10 overflow-hidden">
+        <div class="absolute top-3 right-3 z-[450] flex flex-col items-center bg-obsidian/90 backdrop-blur-md rounded-2xl border border-white/15 shadow-[0_12px_32px_rgba(0,0,0,0.65)] divide-y divide-white/10 overflow-hidden">
           <button type="button" id="useMyLocationBtn" title="Use My Current GPS Location" aria-label="Use My Current GPS Location" class="w-9 h-9 sm:w-10 sm:h-10 text-gold-light hover:bg-gold/15 flex items-center justify-center transition">
             <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><line x1="2" x2="5" y1="12" y2="12"/><line x1="19" x2="22" y1="12" y2="12"/><line x1="12" x2="12" y1="2" y2="5"/><line x1="12" x2="12" y1="19" y2="22"/><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/></svg>
           </button>
@@ -1525,7 +1525,7 @@
     </div>
   </div>
 
-  <script src="/bs-ui.js?v=20261221y"></script>
-  <script src="/app.js?v=20261221y"></script>
+  <script src="/bs-ui.js?v=20261221z"></script>
+  <script src="/app.js?v=20261221z"></script>
 </body>
 </html>

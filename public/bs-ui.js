@@ -420,11 +420,11 @@
 
   const ACTION_VARIANTS = {
     gold: 'bg-gold hover:bg-gold-light text-obsidian font-semibold shadow-sm shadow-gold/15',
-    goldOutline: 'bg-gold/12 hover:bg-gold/22 border border-gold/40 text-gold-light font-semibold',
+    goldOutline: 'bg-gold/15 hover:bg-gold/25 border border-gold/40 text-gold-light font-semibold',
     neutral: 'bg-obsidian hover:bg-white/[0.06] border border-white/15 hover:border-gold/50 text-slate-200 hover:text-white font-medium',
     emerald: 'bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/35 text-emerald-300 font-semibold',
     blue: 'bg-blue-500/15 hover:bg-blue-500/25 border border-blue-400/35 text-blue-300 font-semibold',
-    danger: 'bg-red-500/10 hover:bg-red-500/22 border border-red-400/30 text-red-300 font-medium',
+    danger: 'bg-red-500/10 hover:bg-red-500/20 border border-red-400/30 text-red-300 font-medium',
   };
 
   function actionBtn({
