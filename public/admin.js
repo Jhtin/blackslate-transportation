@@ -3831,7 +3831,13 @@
 
       ${
         b.status !== 'cancelled'
-          ? `<div class="pt-3 border-t border-white/[0.07]">
+          ? (() => {
+              const hrRate = Number(mbPricingCache?.hourly_rate || 65);
+              const fmtChipPrice = (mins) => {
+                const v = Math.round((mins / 60) * hrRate * 100) / 100;
+                return Number.isInteger(v) ? `+$${v}` : `+$${v.toFixed(2)}`;
+              };
+              return `<div class="pt-3 border-t border-white/[0.07]">
               <button type="button" id="tbAdjustToggleBtn" aria-expanded="false" class="w-full py-2 px-3 rounded-xl bg-white/[0.04] hover:bg-gold/10 border border-white/10 hover:border-gold/35 flex items-center justify-between gap-2 text-left transition">
                 <span class="inline-flex items-center gap-2 text-xs font-semibold text-gold-light">
                   <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
@@ -3841,63 +3847,79 @@
               </button>
 
               <div id="tbAdjustPanel" class="hidden mt-3 p-3.5 rounded-2xl bg-graphite/90 border border-gold/25 space-y-3.5">
+                <!-- Step 1: 1-Tap Extra Time Chips (Shows Price Directly, Tap Again to Unselect) -->
                 <div class="space-y-1.5">
-                  <p class="text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-400">Add Extra Time / Wait Time</p>
-                  <div class="grid grid-cols-5 gap-1.5">
+                  <div class="flex items-center justify-between gap-2">
+                    <p class="text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-400">Add Extra Time</p>
+                    <span class="text-[10px] text-slate-500">Tap again to clear</span>
+                  </div>
+                  <div class="grid grid-cols-4 gap-2">
                     ${[
-                      { m: 0, lbl: 'None' },
-                      { m: 15, lbl: '+15m' },
-                      { m: 30, lbl: '+30m' },
-                      { m: 60, lbl: '+1 hr' },
-                      { m: 120, lbl: '+2 hr' },
+                      { m: 15, lbl: '+15 min' },
+                      { m: 30, lbl: '+30 min' },
+                      { m: 60, lbl: '+1 hour' },
+                      { m: 120, lbl: '+2 hours' },
                     ]
                       .map(
                         (opt) =>
-                          `<button type="button" data-extra-min="${opt.m}" class="tb-adj-min-btn min-h-[34px] px-2 py-1.5 rounded-xl border text-[11px] font-semibold transition ${opt.m === 0 ? 'bg-gold/20 border-gold/50 text-gold-light' : 'bg-obsidian border-white/10 text-slate-300 hover:border-gold/40 hover:text-white'}">${opt.lbl}</button>`
+                          `<button type="button" data-extra-min="${opt.m}" class="tb-adj-min-btn py-2 px-2 rounded-xl border bg-obsidian border-white/10 hover:border-gold/40 text-center transition">
+                            <span class="block text-xs font-semibold text-white leading-tight">${opt.lbl}</span>
+                            <span class="block text-[10px] text-gold-light/85 tabular-nums mt-0.5">${fmtChipPrice(opt.m)}</span>
+                          </button>`
                       )
                       .join('')}
                   </div>
                 </div>
 
-                <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
-                  <div class="sm:col-span-8 relative space-y-1">
-                    <label for="tbAdjDropoff" class="block text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-400">New Drop-off / Added Stop (Optional)</label>
-                    <input type="text" id="tbAdjDropoff" autocomplete="off" placeholder="Leave blank to keep current drop-off" class="w-full px-3 py-2 rounded-xl bg-obsidian border border-white/15 text-white text-xs placeholder-slate-500 focus:outline-none focus:border-gold" />
-                    <div id="tbAdjDropoffList" class="hidden absolute z-30 left-0 right-0 mt-1 rounded-xl bg-graphite border border-gold/35 shadow-2xl divide-y divide-white/5 overflow-hidden text-xs"></div>
-                  </div>
-                  <div class="sm:col-span-4 space-y-1">
-                    <label for="tbAdjMiles" class="block text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-400">Extra Miles</label>
-                    <input type="number" id="tbAdjMiles" min="0" max="480" step="0.5" placeholder="Auto (OSRM)" class="w-full px-3 py-2 rounded-xl bg-obsidian border border-white/15 text-white text-xs placeholder-slate-500 tabular-nums focus:outline-none focus:border-gold" />
+                <!-- Step 2: Single Clean New Drop-off Address Field (Auto-Calculates Distance) -->
+                <div class="relative space-y-1">
+                  <label for="tbAdjDropoff" class="block text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-400">New Drop-off Address <span class="text-slate-500 normal-case font-normal">(Optional)</span></label>
+                  <input type="text" id="tbAdjDropoff" autocomplete="off" placeholder="Search new destination or leave blank..." class="w-full min-h-[40px] px-3.5 py-2 rounded-xl bg-obsidian border border-white/15 text-white text-xs placeholder-slate-500 focus:outline-none focus:border-gold" />
+                  <div id="tbAdjDropoffList" class="hidden absolute z-30 left-0 right-0 mt-1 rounded-xl bg-graphite border border-gold/35 shadow-2xl divide-y divide-white/5 overflow-hidden text-xs"></div>
+                </div>
+
+                <!-- Step 3: Optional Custom Fee / Comp / Note (Collapsed by Default!) -->
+                <div class="space-y-2">
+                  <button type="button" id="tbAdjCustomToggle" aria-expanded="false" class="inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-400 hover:text-gold-light transition">
+                    <svg id="tbAdjCustomChev" class="w-3.5 h-3.5 transition-transform duration-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+                    <span>Customize price, comp ($0), or add note</span>
+                  </button>
+                  <div id="tbAdjCustomPanel" class="hidden p-3 rounded-xl bg-obsidian/70 border border-white/[0.08] space-y-2.5">
+                    <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end">
+                      <div class="sm:col-span-5 space-y-1">
+                        <label for="tbAdjFee" class="block text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-400">Custom Added Fee ($)</label>
+                        <div class="flex items-center gap-1.5">
+                          <input type="number" id="tbAdjFee" step="0.5" placeholder="Auto" class="w-full px-3 py-2 rounded-xl bg-obsidian border border-gold/40 text-gold-light font-semibold text-xs tabular-nums focus:outline-none focus:border-gold" />
+                          <button type="button" id="tbAdjCompBtn" title="Waive extra fee for VIP" class="px-2.5 py-2 rounded-xl bg-white/[0.05] hover:bg-emerald-500/20 border border-white/10 hover:border-emerald-400/40 text-[10px] font-semibold text-slate-300 hover:text-emerald-200 shrink-0 transition">Comp $0</button>
+                        </div>
+                      </div>
+                      <div class="sm:col-span-3 space-y-1">
+                        <label for="tbAdjMiles" class="block text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-400">Extra Miles</label>
+                        <input type="number" id="tbAdjMiles" min="0" max="480" step="0.5" placeholder="Auto" class="w-full px-3 py-2 rounded-xl bg-obsidian border border-white/15 text-white text-xs placeholder-slate-500 tabular-nums focus:outline-none focus:border-gold" />
+                      </div>
+                      <div class="sm:col-span-4 space-y-1">
+                        <label for="tbAdjNote" class="block text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-400">Receipt Note</label>
+                        <input type="text" id="tbAdjNote" maxlength="200" placeholder="e.g., Added stop" class="w-full px-3 py-2 rounded-xl bg-obsidian border border-white/15 text-white text-xs placeholder-slate-500 focus:outline-none focus:border-gold" />
+                      </div>
+                    </div>
                   </div>
                 </div>
 
-                <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
-                  <div class="sm:col-span-5 space-y-1">
-                    <label for="tbAdjFee" class="block text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-400">Added Fee ($) <span class="text-slate-500 normal-case">· $0 to comp</span></label>
-                    <input type="number" id="tbAdjFee" step="0.5" placeholder="Auto rate" class="w-full px-3 py-2 rounded-xl bg-obsidian border border-gold/40 text-gold-light font-semibold text-xs tabular-nums focus:outline-none focus:border-gold" />
-                  </div>
-                  <div class="sm:col-span-7 space-y-1">
-                    <label for="tbAdjNote" class="block text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-400">Receipt Note (Optional)</label>
-                    <input type="text" id="tbAdjNote" maxlength="200" placeholder="e.g., Client extended +1 hr / Rerouted to Franklin" class="w-full px-3 py-2 rounded-xl bg-obsidian border border-white/15 text-white text-xs placeholder-slate-500 focus:outline-none focus:border-gold" />
-                  </div>
-                </div>
-
-                <!-- Live Fare & Next-Pickup Conflict Check -->
+                <!-- Automatic Live Total & Next-Pickup Safety Check -->
                 <div id="tbAdjPreview" class="hidden rounded-xl p-3 border text-xs space-y-1.5"></div>
                 <p id="tbAdjError" class="hidden text-xs text-red-300 bg-red-500/10 border border-red-400/35 rounded-xl px-3 py-2"></p>
 
-                <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
-                  <button type="button" id="tbAdjCheckBtn" class="px-3.5 py-2 rounded-full bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 text-slate-200 font-medium text-[11px] transition">
-                    Check Rate &amp; Next Pickup
-                  </button>
-                  <button type="button" id="tbAdjApplyBtn" class="btn-gold-sheen px-5 py-2 rounded-full bg-gradient-to-r from-gold-light via-gold to-gold-dark text-obsidian font-semibold text-xs inline-flex items-center gap-1.5 shadow-md transition">
+                <!-- Single Clean Action Bar -->
+                <div class="flex items-center justify-end gap-2 pt-0.5">
+                  <button type="button" id="tbAdjApplyBtn" disabled class="btn-gold-sheen w-full sm:w-auto min-h-[42px] px-5 py-2 rounded-full bg-gradient-to-r from-gold-light via-gold to-gold-dark text-obsidian font-semibold text-xs inline-flex items-center justify-center gap-1.5 shadow-md disabled:opacity-40 disabled:cursor-not-allowed transition">
                     <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
-                    <span>Apply Trip Update</span>
+                    <span>Save Trip Update</span>
                   </button>
                 </div>
               </div>
               <div id="tbAdjSavedBanner" class="hidden mt-2.5 px-3.5 py-2.5 rounded-xl bg-emerald-500/12 border border-emerald-400/35 text-emerald-200 flex flex-wrap items-center justify-between gap-2 text-xs"></div>
-            </div>`
+            </div>`;
+            })()
           : ''
       }
     `;
@@ -3954,6 +3976,19 @@
         chev?.classList.toggle('rotate-180', open);
       });
 
+      $('tbAdjCustomToggle')?.addEventListener('click', () => {
+        const panel = $('tbAdjCustomPanel');
+        const chev = $('tbAdjCustomChev');
+        const open = panel.classList.toggle('hidden') === false;
+        $('tbAdjCustomToggle')?.setAttribute('aria-expanded', open ? 'true' : 'false');
+        chev?.classList.toggle('rotate-90', open);
+      });
+
+      $('tbAdjCompBtn')?.addEventListener('click', () => {
+        if ($('tbAdjFee')) $('tbAdjFee').value = '0';
+        runAdjPreview();
+      });
+
       const buildAdjPayload = (dryRun) => {
         const dropVal = ($('tbAdjDropoff')?.value || '').trim();
         const milesVal = ($('tbAdjMiles')?.value || '').trim();
@@ -3975,19 +4010,23 @@
         const payload = buildAdjPayload(true);
         const errEl = $('tbAdjError');
         const prevEl = $('tbAdjPreview');
+        const applyBtn = $('tbAdjApplyBtn');
+        const feeInput = $('tbAdjFee');
         if (errEl) errEl.classList.add('hidden');
-        if (
-          payload.extra_minutes === 0 &&
-          !payload.new_dropoff_address &&
-          !(payload.extra_miles > 0) &&
-          payload.fee_override === null
-        ) {
+        const hasChange =
+          payload.extra_minutes > 0 ||
+          Boolean(payload.new_dropoff_address) ||
+          Boolean(payload.extra_miles && payload.extra_miles > 0) ||
+          payload.fee_override !== null;
+        if (applyBtn) applyBtn.disabled = !hasChange;
+        if (!hasChange) {
+          if (feeInput) feeInput.placeholder = 'Auto';
           prevEl?.classList.add('hidden');
           return;
         }
         if (prevEl) {
           prevEl.className = 'rounded-xl p-3 border border-white/10 bg-obsidian/80 text-slate-300 text-xs';
-          prevEl.textContent = 'Checking rate & next pickup schedule...';
+          prevEl.textContent = 'Calculating new total & checking your next pickup...';
           prevEl.classList.remove('hidden');
         }
         const res = await api(`/api/admin/bookings/${b.id}/adjust`, {
@@ -3997,15 +4036,18 @@
         if (!res.ok) {
           prevEl?.classList.add('hidden');
           if (errEl) {
-            errEl.textContent = res.error || 'Could not calculate adjustment.';
+            errEl.textContent = res.error || 'Could not calculate update.';
             errEl.classList.remove('hidden');
           }
           return;
         }
         const p = res.preview;
-        const feeInput = $('tbAdjFee');
         if (feeInput && feeInput.value.trim() === '') {
           feeInput.placeholder = `Auto: +$${p.suggested_amount.toFixed(2)}`;
+        }
+        if (p.route_warning && $('tbAdjCustomPanel')?.classList.contains('hidden')) {
+          $('tbAdjCustomPanel').classList.remove('hidden');
+          $('tbAdjCustomChev')?.classList.add('rotate-90');
         }
         const newEndShort =
           window.BlackSlateUI?.formatNashville(p.new_end_datetime, { hour: 'numeric', minute: '2-digit' }) ||
@@ -4016,7 +4058,7 @@
             </div>`
           : `<div class="mt-1 flex items-center gap-1.5 text-emerald-300 font-medium">
               <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="20 6 9 17 4 12"/></svg>
-              <span>Schedule clear — no conflict with your next pickup</span>
+              <span>No conflict with your next pickup</span>
             </div>`;
         if (prevEl) {
           prevEl.className = `rounded-xl p-3 border text-xs space-y-1 ${
@@ -4026,8 +4068,8 @@
           }`;
           prevEl.innerHTML = `
             <div class="flex flex-wrap items-center justify-between gap-2">
-              <span>New End: <strong class="text-white tabular-nums">${esc(newEndShort)} CT</strong>${p.extra_miles > 0 ? ` · <span class="text-gold-light">+${p.extra_miles} mi</span>` : ''}</span>
-              <span class="tabular-nums">Added: <strong class="text-gold-light">${p.applied_amount < 0 ? '-' : '+'}$${Math.abs(p.applied_amount).toFixed(2)}</strong> → <strong class="text-white text-sm">$${p.new_total.toFixed(2)}</strong></span>
+              <span>Ends <strong class="text-white tabular-nums">${esc(newEndShort)} CT</strong>${p.extra_miles > 0 ? ` · <span class="text-gold-light">+${p.extra_miles} mi</span>` : ''}</span>
+              <span class="tabular-nums"><strong class="text-gold-light">${p.applied_amount < 0 ? '-' : '+'}$${Math.abs(p.applied_amount).toFixed(2)}</strong> → <strong class="text-white text-sm">New Total $${p.new_total.toFixed(2)}</strong></span>
             </div>
             ${p.route_warning ? `<p class="text-[11px] text-amber-300">${esc(p.route_warning)}</p>` : ''}
             ${conflictBox}
@@ -4042,13 +4084,15 @@
 
       document.querySelectorAll('.tb-adj-min-btn').forEach((btn) => {
         btn.addEventListener('click', () => {
-          adjExtraMin = Number(btn.dataset.extraMin || 0);
+          const mins = Number(btn.dataset.extraMin || 0);
+          // Tap an already-selected chip to unselect it back to 0 cleanly
+          adjExtraMin = adjExtraMin === mins ? 0 : mins;
           document.querySelectorAll('.tb-adj-min-btn').forEach((x) => {
             const active = Number(x.dataset.extraMin || 0) === adjExtraMin;
-            x.className = `tb-adj-min-btn min-h-[34px] px-2 py-1.5 rounded-xl border text-[11px] font-semibold transition ${
+            x.className = `tb-adj-min-btn py-2 px-2 rounded-xl border text-center transition ${
               active
-                ? 'bg-gold/20 border-gold/50 text-gold-light'
-                : 'bg-obsidian border-white/10 text-slate-300 hover:border-gold/40 hover:text-white'
+                ? 'bg-gold/20 border-gold/55 shadow-[0_0_12px_rgba(200,169,106,0.18)]'
+                : 'bg-obsidian border-white/10 hover:border-gold/40'
             }`;
           });
           runAdjPreview();
@@ -4105,7 +4149,6 @@
 
       $('tbAdjMiles')?.addEventListener('input', scheduleAdjPreview);
       $('tbAdjFee')?.addEventListener('input', scheduleAdjPreview);
-      $('tbAdjCheckBtn')?.addEventListener('click', runAdjPreview);
 
       $('tbAdjApplyBtn')?.addEventListener('click', async () => {
         const applyBtn = $('tbAdjApplyBtn');
