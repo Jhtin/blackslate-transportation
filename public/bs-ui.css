@@ -339,3 +339,9 @@
     transition: none !important;
   }
 }
+
+/* WCAG 2.1 Level AA Keyboard Focus Ring (Brushed Gold) */
+:focus-visible {
+  outline: 2px solid #E3CC9A;
+  outline-offset: 2px;
+}

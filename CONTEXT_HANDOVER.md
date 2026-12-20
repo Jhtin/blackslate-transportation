@@ -162,4 +162,16 @@ npx.cmd wrangler dev --port 8787 --local
 - [ ] **Production Secrets Verification:** Confirm `ADMIN_PASSWORD`, `SESSION_SECRET`, `RESEND_API_KEY`, `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM_NUMBER` are all set in Cloudflare Worker Variables & Secrets (`npx.cmd wrangler secret put ...`).
 - [ ] **Client Mockup Review:** Send live preview link & review message to Kyle for bio, domain, luggage count, and design sign-off.
 - [ ] **Custom `.com` Domain & Resend DNS:** Purchase Kyle's chosen `.com` (e.g., Hostinger or Cloudflare Registrar), attach Custom Domain in Cloudflare Workers Settings, update `APP_URL` & `RESEND_FROM_EMAIL` in `wrangler.jsonc`, and verify SPF/DKIM in Resend.
-- [ ] **Twilio A2P 10DLC Registration:** Submit US 10DLC brand & campaign registration for live SMS delivery.
+- [ ] **Twilio A2P 10DLC Registration:** Submit US 10DLC brand & campaign registration for live SMS delivery using the live `/privacy` page and booking-form SMS consent disclosure.
+
+### ⚠️ PRE-LAUNCH U.S. LEGAL, TWILIO 10DLC & ADA REMINDER (MUST REMIND USER BEFORE LAUNCH!)
+> **Agent Rule:** Before taking BlackSlate live on Kyle's custom `.com` domain, **always remind the user** to verify these 4 legal items with Kyle:
+1. **Kyle's Final Business Mailing Address:** Add Kyle's official business mailing/PO Box address to `public/privacy.html` (`/privacy`) and `public/terms.html` (`/terms`) (and to any future marketing emails if CAN-SPAM ever applies).
+2. **Client Legal Approval:** Have Kyle review and approve the drafted `/privacy` (Privacy Policy + Data Access/Deletion process + Twilio 10DLC non-sharing clause) and `/terms` (Terms of Service, 24h Free Cancellation, 15m/45m Wait Time, Pay In-Person) before launch.
+3. **Final Domain & Contact Sync:** Update `BlackSlate615@icloud.com` / domain references in `/privacy` and `/terms` if Kyle switches to a branded domain email (e.g., `concierge@BlackSlateNashville.com`).
+4. **Already Implemented in Codebase (Dec 21, 2026):**
+   - Public `/privacy` (`public/privacy.html`) with Twilio A2P 10DLC mobile non-sharing clause, GPC respect, zero ad-tracking disclosure, and data deletion contact.
+   - Public `/terms` (`public/terms.html`) with upfront pricing, 24h cancellation, wait-time, and transactional SMS terms.
+   - Booking-form SMS opt-in + Terms/Privacy disclosure right above `Request Reservation · Pay Later`.
+   - Footer links to `/privacy` and `/terms`.
+   - WCAG 2.1 AA basics: Skip-to-reservation link, visible Brushed Gold `:focus-visible` keyboard outlines, `Escape`-to-close modals, alt text, labeled form controls, and improved footer contrast (`text-slate-400`).

@@ -2523,6 +2523,14 @@
     if (e.target === $('dtPickerModal')) $('dtPickerModal').classList.add('hidden');
   });
 
+  // WCAG 2.1 Keyboard Accessibility: Escape closes any open modal or mobile drawer
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    $('dtPickerModal')?.classList.add('hidden');
+    $('mapModal')?.classList.add('hidden');
+    $('mobileMenu')?.classList.add('hidden');
+  });
+
   $('dtCalPrevBtn')?.addEventListener('click', () => {
     const now = new Date();
     const prev = new Date(dtState.viewYear, dtState.viewMonth - 1, 1);

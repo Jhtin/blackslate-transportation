@@ -309,6 +309,7 @@
   </style>
 </head>
 <body class="font-sans antialiased bg-obsidian text-slate-100 overflow-x-clip selection:bg-gold/30 selection:text-white">
+  <a href="#reserve" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[120] focus:px-4 focus:py-2 focus:rounded-xl focus:bg-gold focus:text-obsidian focus:font-semibold focus:text-xs">Skip to reservation form</a>
 
   <!-- Signature BlackSlate Compass Emblem CSS Preloader -->
   <div id="bsPreloader" aria-hidden="true" class="fixed inset-0 z-[100] bg-obsidian flex flex-col items-center justify-center gap-6">
@@ -926,7 +927,11 @@
 
             <p id="bookingError" class="hidden text-xs text-alabaster bg-obsidian border border-gold/40 border-l-4 border-l-gold rounded-xl px-4 py-3 leading-relaxed shadow-md"></p>
 
-            <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
+            <p class="text-[11px] text-slate-400 leading-relaxed">
+              By requesting a reservation, you agree to our <a href="/terms" target="_blank" class="text-gold-light hover:underline">Terms &amp; Cancellation Policy</a> and <a href="/privacy" target="_blank" class="text-gold-light hover:underline">Privacy Policy</a>, and consent to receive transactional SMS &amp; email booking alerts (msg &amp; data rates may apply; reply STOP to opt out).
+            </p>
+
+            <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
               <button type="button" id="backStepBtn2" class="min-h-[48px] px-5 py-3 rounded-xl border border-white/15 hover:border-gold/50 text-slate-300 hover:text-white font-semibold text-xs tracking-wider uppercase transition">
                 ← Back
               </button>
@@ -1255,8 +1260,12 @@
         </ul>
       </div>
     </div>
-    <div class="border-t border-white/10 py-5 text-center text-[11px] text-slate-500 tracking-wide">
-      © 2026 BlackSlate Transportation · Nashville, Tennessee · All rights reserved.
+    <div class="border-t border-white/10 py-5 px-4 text-center text-[11px] text-slate-400 tracking-wide flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5">
+      <span>© 2026 BlackSlate Transportation · Nashville, Tennessee · All rights reserved.</span>
+      <span class="hidden sm:inline text-slate-600">·</span>
+      <a href="/privacy" class="hover:text-gold-light transition">Privacy Policy</a>
+      <span class="text-slate-600">·</span>
+      <a href="/terms" class="hover:text-gold-light transition">Terms &amp; Cancellation</a>
     </div>
   </footer>
 

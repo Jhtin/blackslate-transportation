@@ -2509,6 +2509,16 @@ async function handleRequest(
         return env.ASSETS.fetch(new Request(trackUrl, request));
       }
 
+      if (pathname === '/privacy' || pathname === '/privacy/') {
+        const privUrl = new URL('/privacy.html', request.url);
+        return env.ASSETS.fetch(new Request(privUrl, request));
+      }
+
+      if (pathname === '/terms' || pathname === '/terms/') {
+        const termsUrl = new URL('/terms.html', request.url);
+        return env.ASSETS.fetch(new Request(termsUrl, request));
+      }
+
       return env.ASSETS.fetch(request);
     } catch (err) {
       console.error(
