@@ -194,12 +194,14 @@ async function getDrivers(db: D1Database, onlyActive = false): Promise<DriverRec
 
 async function getUpcomingConfirmedBookingsFull(db: D1Database): Promise<BookingRecord[]> {
   try {
+    const cutoffIso = new Date(Date.now() - 48 * 60 * 60 * 1000).toISOString();
     const res = await db
       .prepare(
         `SELECT * FROM bookings
-         WHERE status = 'confirmed' AND pickup_datetime >= datetime('now', '-2 days')
+         WHERE status = 'confirmed' AND pickup_datetime >= ?
          ORDER BY pickup_datetime ASC`
       )
+      .bind(cutoffIso)
       .all<BookingRecord>();
     return res.results || [];
   } catch {
@@ -316,8 +318,10 @@ async function getVoucherByCode(db: D1Database, code?: string | null): Promise<V
 
 async function getUpcomingBlackouts(db: D1Database): Promise<BlackoutSlot[]> {
   try {
+    const cutoffIso = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
     const res = await db
-      .prepare(`SELECT * FROM blackout_slots WHERE end_datetime >= datetime('now', '-1 day') ORDER BY start_datetime ASC`)
+      .prepare(`SELECT * FROM blackout_slots WHERE end_datetime >= ? ORDER BY start_datetime ASC`)
+      .bind(cutoffIso)
       .all<BlackoutSlot>();
     return res.results || [];
   } catch {
@@ -335,13 +339,15 @@ async function getUpcomingConfirmedBookings(
   >
 > {
   try {
+    const cutoffIso = new Date(Date.now() - 48 * 60 * 60 * 1000).toISOString();
     const res = await db
       .prepare(
         `SELECT pickup_datetime, estimated_end_datetime, pricing_mode, duration_hours, distance_miles
          FROM bookings
-         WHERE status = 'confirmed' AND pickup_datetime >= datetime('now', '-2 days')
+         WHERE status = 'confirmed' AND pickup_datetime >= ?
          ORDER BY pickup_datetime ASC`
       )
+      .bind(cutoffIso)
       .all<
         Pick<BookingRecord, 'pickup_datetime' | 'pricing_mode' | 'duration_hours' | 'distance_miles'> & {
           estimated_end_datetime?: string | null;
@@ -356,10 +362,11 @@ async function getUpcomingConfirmedBookings(
 function matchesContact(booking: BookingRecord, contact: string): boolean {
   const cleaned = contact.trim().toLowerCase();
   if (!cleaned) return false;
-  if (booking.customer_email.trim().toLowerCase() === cleaned) return true;
+  const storedEmail = (booking.customer_email || '').trim().toLowerCase();
+  if (storedEmail.length > 0 && storedEmail === cleaned) return true;
   const inputDigits = cleaned.replace(/\D/g, '');
-  const phoneDigits = booking.customer_phone.replace(/\D/g, '');
-  if (inputDigits.length >= 4 && phoneDigits.endsWith(inputDigits.slice(-4))) return true;
+  const phoneDigits = (booking.customer_phone || '').replace(/\D/g, '');
+  if (inputDigits.length >= 4 && phoneDigits.length >= 4 && phoneDigits.endsWith(inputDigits.slice(-4))) return true;
   return false;
 }
 
@@ -1501,9 +1508,11 @@ async function handleRequest(
             ).first(),
             env.DB.prepare(
               `SELECT * FROM bookings
-               WHERE status IN ('pending', 'confirmed') AND pickup_datetime >= datetime('now', '-2 hours')
+               WHERE status IN ('pending', 'confirmed') AND pickup_datetime >= ?
                ORDER BY pickup_datetime ASC LIMIT 1`
-            ).first<BookingRecord>(),
+            )
+              .bind(new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString())
+              .first<BookingRecord>(),
             getDailyDispatchSentCount(env.DB, 'sms'),
             getDailyDispatchSentCount(env.DB, 'email'),
           ]);
@@ -1746,7 +1755,7 @@ async function handleRequest(
               Math.max(1, Number(body.passengers || 1)),
               Math.max(0, Number(body.luggage || 0)),
               body.customer_name.trim(),
-              body.customer_email?.trim() || settings.public_email,
+              body.customer_email?.trim() || '',
               body.customer_phone?.trim() || 'Phone Booking',
               total,
               total,
@@ -2285,11 +2294,26 @@ async function handleRequest(
 
         if (driverIdMatch && method === 'DELETE') {
           const id = Number(driverIdMatch[1]);
+          const targetDriver = await env.DB.prepare('SELECT id, active FROM drivers WHERE id = ?')
+            .bind(id)
+            .first<{ id: number; active: number }>();
+          if (!targetDriver) return json({ ok: false, error: 'Driver not found.' }, 404);
+          const activeDriversCount = await env.DB.prepare('SELECT COUNT(*) AS cnt FROM drivers WHERE active = 1').first<{ cnt: number }>();
+          if (targetDriver.active === 1 && Number(activeDriversCount?.cnt || 0) <= 1) {
+            return json(
+              {
+                ok: false,
+                error: 'Cannot delete the only active chauffeur. Add another active chauffeur first.',
+              },
+              409
+            );
+          }
+          const upcomingCutoff = new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString();
           const upcoming = await env.DB.prepare(
             `SELECT COUNT(*) AS cnt FROM bookings
-             WHERE driver_id = ? AND status IN ('pending', 'confirmed') AND pickup_datetime >= datetime('now', '-2 hours')`
+             WHERE driver_id = ? AND status IN ('pending', 'confirmed') AND pickup_datetime >= ?`
           )
-            .bind(id)
+            .bind(id, upcomingCutoff)
             .first<{ cnt: number }>();
           if (Number(upcoming?.cnt || 0) > 0) {
             return json(
@@ -2444,11 +2468,12 @@ async function handleRequest(
               409
             );
           }
+          const upcomingCutoff = new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString();
           const upcoming = await env.DB.prepare(
             `SELECT COUNT(*) AS cnt FROM bookings
-             WHERE vehicle_id = ? AND status IN ('pending', 'confirmed') AND pickup_datetime >= datetime('now', '-2 hours')`
+             WHERE vehicle_id = ? AND status IN ('pending', 'confirmed') AND pickup_datetime >= ?`
           )
-            .bind(id)
+            .bind(id, upcomingCutoff)
             .first<{ cnt: number }>();
           if (Number(upcoming?.cnt || 0) > 0) {
             return json(

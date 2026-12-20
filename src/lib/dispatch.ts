@@ -398,26 +398,28 @@ export async function dispatchBookingNotifications(
       driverRes.detail
     );
 
-    // 2. Confirmation Email + .ics to Client (Free Resend tier; avoids burning rider SMS on pending request)
-    const clientRes = await sendResendEmail(
-      env,
-      booking.customer_email,
-      `BlackSlate Transportation — Reservation Request ${booking.reference_code}`,
-      buildBookingEmailHtml(booking, settings, false, appUrl),
-      icsContent,
-      icsFilename,
-      false
-    );
-    await recordDispatchLog(
-      env.DB,
-      booking.id,
-      booking.reference_code,
-      'email',
-      booking.customer_email,
-      'resend',
-      clientRes.status,
-      clientRes.detail
-    );
+    // 2. Confirmation Email + .ics to Client (Free Resend tier; skip if manual phone booking has no client email)
+    if (booking.customer_email && booking.customer_email.includes('@')) {
+      const clientRes = await sendResendEmail(
+        env,
+        booking.customer_email,
+        `BlackSlate Transportation — Reservation Request ${booking.reference_code}`,
+        buildBookingEmailHtml(booking, settings, false, appUrl),
+        icsContent,
+        icsFilename,
+        false
+      );
+      await recordDispatchLog(
+        env.DB,
+        booking.id,
+        booking.reference_code,
+        'email',
+        booking.customer_email,
+        'resend',
+        clientRes.status,
+        clientRes.detail
+      );
+    }
 
     emailStatus = driverRes.status;
   }

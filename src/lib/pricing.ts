@@ -141,6 +141,12 @@ export function calculateEstimate(
     if (!Number.isFinite(miles) || miles <= 0) {
       return { ok: false, error: 'Please enter the estimated trip distance in miles.' };
     }
+    if (miles > MAX_P2P_ROAD_MILES) {
+      return {
+        ok: false,
+        error: `Online Point-to-Point bookings cover trips up to ${MAX_P2P_ROAD_MILES} miles (~6-hour radius from Nashville). For long-distance charters, please call (615) 440-6254.`,
+      };
+    }
     const base = roundMoney(pricing.p2p_base_fare);
     const mileageCost = roundMoney(miles * pricing.p2p_per_mile);
     const rawTotal = roundMoney(base + mileageCost);

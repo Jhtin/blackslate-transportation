@@ -1566,8 +1566,13 @@
   $('calcDistanceBtn')?.addEventListener('click', async () => {
     const origin = $('pickupAddress').value.trim();
     const destination = $('dropoffAddress').value.trim();
+    const errEl = $('step1Error');
+    if (errEl) errEl.classList.add('hidden');
     if (!origin || !destination) {
-      alert('Please enter both Pickup and Drop-off addresses first.');
+      if (errEl) {
+        errEl.textContent = 'Please enter both Pickup and Drop-off addresses first.';
+        errEl.classList.remove('hidden');
+      }
       return;
     }
     const btn = $('calcDistanceBtn');
@@ -1583,8 +1588,14 @@
       if (data.ok) {
         $('distanceMiles').value = data.miles;
         refreshEstimate();
-      } else {
-        alert(data.error || 'Could not calculate distance.');
+      } else if (errEl) {
+        errEl.textContent = data.error || 'Could not calculate road distance automatically.';
+        errEl.classList.remove('hidden');
+      }
+    } catch {
+      if (errEl) {
+        errEl.textContent = 'Could not reach the distance service. Please try again or enter estimated miles.';
+        errEl.classList.remove('hidden');
       }
     } finally {
       btn.disabled = false;
@@ -2133,7 +2144,7 @@
 
   $('useMyLocationBtn')?.addEventListener('click', () => {
     if (!navigator.geolocation) {
-      alert('Geolocation is not supported on this device.');
+      if ($('mapStatusPill')) $('mapStatusPill').textContent = 'GPS unavailable on this device — tap map instead';
       return;
     }
     navigator.geolocation.getCurrentPosition(
@@ -2148,7 +2159,9 @@
         mapInstance?.setView([latitude, longitude], 15);
         placePin(activePinTarget, latitude, longitude);
       },
-      () => alert('Could not access GPS location. Tap directly on the map instead.')
+      () => {
+        if ($('mapStatusPill')) $('mapStatusPill').textContent = 'Location permission declined — tap directly on map';
+      }
     );
   });
 

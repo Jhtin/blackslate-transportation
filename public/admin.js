@@ -3864,14 +3864,20 @@
 
     // 2. PASSENGER & 1-TAP DRIVER CONTACT CARD (Grab / Uber Rider Row)
     const phoneClean = (b.customer_phone || '').replace(/\D/g, '');
-    const enRouteSms = buildQuickSmsHref(
-      b.customer_phone,
-      `Hello ${b.customer_name}, this is Kyle with BlackSlate Transportation. I am en route in the 2025 Black Chevrolet Suburban for your pickup (${b.reference_code}).`
-    );
-    const arrivedSms = buildQuickSmsHref(
-      b.customer_phone,
-      `Hello ${b.customer_name}, this is Kyle with BlackSlate Transportation. I have arrived at your pickup location (${b.reference_code}).`
-    );
+    const hasPhone = phoneClean.length >= 7;
+    const hasEmail = Boolean((b.customer_email || '').trim());
+    const enRouteSms = hasPhone
+      ? buildQuickSmsHref(
+          b.customer_phone,
+          `Hello ${b.customer_name}, this is Kyle with BlackSlate Transportation. I am en route in the 2025 Black Chevrolet Suburban for your pickup (${b.reference_code}).`
+        )
+      : '';
+    const arrivedSms = hasPhone
+      ? buildQuickSmsHref(
+          b.customer_phone,
+          `Hello ${b.customer_name}, this is Kyle with BlackSlate Transportation. I have arrived at your pickup location (${b.reference_code}).`
+        )
+      : '';
 
     $('tbPassengerCard').innerHTML = `
       <div class="flex items-center justify-between gap-3">
@@ -3882,7 +3888,7 @@
           <div class="min-w-0">
             <p class="text-sm sm:text-base font-semibold text-white truncate">${esc(b.customer_name)}</p>
             <div class="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[11px] text-slate-400 mt-0.5">
-              <span class="tabular-nums">${esc(b.customer_phone)}</span>
+              <span class="tabular-nums">${esc(b.customer_phone || 'No phone')}</span>
               <span class="text-white/15">·</span>
               <span class="inline-flex items-center gap-1 text-slate-300 tabular-nums">
                 <svg class="w-3 h-3 text-gold/80" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
@@ -3903,23 +3909,30 @@
             </div>
           </div>
         </div>
-        <a href="tel:${esc(phoneClean)}" title="Call Passenger" class="min-h-[40px] px-4 py-2 rounded-full bg-white/[0.06] hover:bg-gold/20 border border-white/15 hover:border-gold/50 text-white hover:text-gold-light font-semibold text-xs inline-flex items-center gap-1.5 shrink-0 transition">
-          <svg class="w-4 h-4 text-gold-light" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
-          <span>Call</span>
-        </a>
+        ${
+          hasPhone
+            ? `<a href="tel:${esc(phoneClean)}" title="Call Passenger" class="min-h-[40px] px-4 py-2 rounded-full bg-white/[0.06] hover:bg-gold/20 border border-white/15 hover:border-gold/50 text-white hover:text-gold-light font-semibold text-xs inline-flex items-center gap-1.5 shrink-0 transition">
+                <svg class="w-4 h-4 text-gold-light" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                <span>Call</span>
+              </a>`
+            : ''
+        }
       </div>
 
-      <!-- 1-Tap Driver Quick Texts -->
-      <div class="grid grid-cols-2 gap-2 pt-2.5 border-t border-white/[0.06]">
-        <a href="${esc(enRouteSms)}" class="min-h-[38px] px-3 py-2 rounded-xl bg-white/[0.04] hover:bg-gold/15 border border-white/10 hover:border-gold/40 text-gold-light font-medium text-xs inline-flex items-center justify-center gap-1.5 transition">
-          <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg>
-          <span>Text: On My Way</span>
-        </a>
-        <a href="${esc(arrivedSms)}" class="min-h-[38px] px-3 py-2 rounded-xl bg-white/[0.04] hover:bg-emerald-500/15 border border-white/10 hover:border-emerald-400/40 text-emerald-300 font-medium text-xs inline-flex items-center justify-center gap-1.5 transition">
-          <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
-          <span>Text: I've Arrived</span>
-        </a>
-      </div>
+      ${
+        hasPhone
+          ? `<div class="grid grid-cols-2 gap-2 pt-2.5 border-t border-white/[0.06]">
+              <a href="${esc(enRouteSms)}" class="min-h-[38px] px-3 py-2 rounded-xl bg-white/[0.04] hover:bg-gold/15 border border-white/10 hover:border-gold/40 text-gold-light font-medium text-xs inline-flex items-center justify-center gap-1.5 transition">
+                <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg>
+                <span>Text: On My Way</span>
+              </a>
+              <a href="${esc(arrivedSms)}" class="min-h-[38px] px-3 py-2 rounded-xl bg-white/[0.04] hover:bg-emerald-500/15 border border-white/10 hover:border-emerald-400/40 text-emerald-300 font-medium text-xs inline-flex items-center justify-center gap-1.5 transition">
+                <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                <span>Text: I've Arrived</span>
+              </a>
+            </div>`
+          : ''
+      }
     `;
 
     // 3. VIP / SPECIAL REQUESTS ALERT
@@ -3951,7 +3964,7 @@
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-slate-300">
           <div><span class="text-[10px] uppercase tracking-wider text-slate-500 block">Chauffeur</span><span class="font-medium text-white">${esc(b.driver_name || 'Unassigned')}</span></div>
           <div><span class="text-[10px] uppercase tracking-wider text-slate-500 block">Vehicle</span><span class="font-medium text-white">${esc(b.vehicle_name)}</span></div>
-          <div><span class="text-[10px] uppercase tracking-wider text-slate-500 block">Client Email</span><a href="mailto:${esc(b.customer_email)}" class="text-gold-light hover:underline break-all">${esc(b.customer_email)}</a></div>
+          <div><span class="text-[10px] uppercase tracking-wider text-slate-500 block">Client Email</span>${hasEmail ? `<a href="mailto:${esc(b.customer_email)}" class="text-gold-light hover:underline break-all">${esc(b.customer_email)}</a>` : '<span class="text-slate-500">Not provided</span>'}</div>
           <div><span class="text-[10px] uppercase tracking-wider text-slate-500 block">Schedule Check</span><span class="font-medium ${schedTone}">${esc(schedLabel)}</span></div>
         </div>
         ${

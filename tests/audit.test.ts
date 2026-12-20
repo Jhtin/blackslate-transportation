@@ -225,6 +225,13 @@ function createMockDb(initial?: {
         const id = Number(params[0]);
         return { cnt: state.drivers.filter((d) => d.active === 1 && d.id !== id).length } as unknown as T;
       }
+      if (q.startsWith('SELECT COUNT(*) AS cnt FROM drivers WHERE active = 1')) {
+        return { cnt: state.drivers.filter((d) => d.active === 1).length } as unknown as T;
+      }
+      if (q.startsWith('SELECT id, active FROM drivers WHERE id = ?')) {
+        const id = Number(params[0]);
+        return (state.drivers.find((d) => d.id === id) || null) as unknown as T;
+      }
       if (q.includes('FROM admin_login_attempts WHERE ip = ?')) {
         const ip = String(params[0]);
         return (state.loginAttempts.get(ip) || null) as unknown as T;
@@ -1168,4 +1175,78 @@ test('18. PUT /api/admin/fleet/:id and /drivers/:id block hiding/disabling the s
     ctx
   );
   assert.equal(disableDrv.status, 409);
+
+  const deleteDrv = await worker.fetch(
+    new Request('https://blackslate.test/api/admin/drivers/1', {
+      method: 'DELETE',
+      headers,
+    }),
+    env,
+    ctx
+  );
+  assert.equal(deleteDrv.status, 409);
+});
+
+test('19. Distance estimator enforces 480-mile service radius (parity with /api/bookings)', () => {
+  const overRadius = calculateEstimate(
+    {
+      service_type: 'point_to_point',
+      pricing_mode: 'distance',
+      distance_miles: 550,
+    },
+    BASE_PRICING,
+    [BASE_ZONE],
+    null,
+    null
+  );
+  assert.equal(overRadius.ok, false);
+
+  const inRadius = calculateEstimate(
+    {
+      service_type: 'point_to_point',
+      pricing_mode: 'distance',
+      distance_miles: 200,
+    },
+    BASE_PRICING,
+    [BASE_ZONE],
+    null,
+    null
+  );
+  assert.equal(inRadius.ok, true);
+});
+
+test('20. Manual phone booking with blank email cannot be verified via public_email and still verifies via last-4 phone', async () => {
+  const phoneOnlyBk = makeBooking({
+    id: 77,
+    reference_code: 'BS-PHONE77',
+    customer_email: '',
+    customer_phone: '(615) 555-3210',
+  });
+  const { db } = createMockDb({ bookings: [phoneOnlyBk] });
+  const env = makeMockEnv(db);
+  const ctx = makeMockCtx();
+
+  // Attempt to look up with Kyle's public website email must be rejected
+  const hijack = await worker.fetch(
+    new Request('https://blackslate.test/api/bookings/lookup', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ reference_code: 'BS-PHONE77', contact: BASE_SETTINGS.public_email }),
+    }),
+    env,
+    ctx
+  );
+  assert.equal(hijack.status, 404);
+
+  // Legitimate rider verifying with last 4 phone digits succeeds
+  const valid = await worker.fetch(
+    new Request('https://blackslate.test/api/bookings/lookup', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ reference_code: 'BS-PHONE77', contact: '3210' }),
+    }),
+    env,
+    ctx
+  );
+  assert.equal(valid.status, 200);
 });
