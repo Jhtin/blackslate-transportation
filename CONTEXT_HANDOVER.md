@@ -1,6 +1,6 @@
 # BlackSlate Transportation — Context & Turnover Notes
 
-**Last Updated:** December 20, 2026  
+**Last Updated:** December 21, 2026 (`f34f757`)  
 **Live Production URL:** https://blackslate-transportation.builtbyjstin.workers.dev  
 **Live Admin Portal:** https://blackslate-transportation.builtbyjstin.workers.dev/admin  
 **Live Rider Status Lookup:** https://blackslate-transportation.builtbyjstin.workers.dev/track  
@@ -27,15 +27,13 @@ git pull origin main
 # 2. Install dependencies
 npm.cmd install
 
-# 3. Create local dev secrets file (.dev.vars — gitignored)
-@"
-ADMIN_PASSWORD=blackslate-admin-2026
-SESSION_SECRET=local-dev-session-secret-change-in-prod
-"@ | Out-File -Encoding utf8 .dev.vars
+# 3. Copy local dev secrets template (.dev.vars — gitignored)
+Copy-Item .dev.vars.example .dev.vars
+# Edit .dev.vars with your local ADMIN_PASSWORD & SESSION_SECRET
 
-# 4. Apply all 6 local D1 migrations, run tests & start local server
+# 4. Apply all 7 local D1 migrations, run full CI quality gate & start local server
 npm.cmd run db:migrate:local
-npm.cmd test
+npm.cmd run check
 npx.cmd wrangler dev --port 8787 --local
 ```
 
@@ -71,8 +69,9 @@ npx.cmd wrangler dev --port 8787 --local
 
 ### Tech Stack
 - **Runtime:** Cloudflare Workers (TypeScript, `compatibility_date: "2026-12-15"`, Workers Logs + Traces enabled)
-- **Database:** Cloudflare D1 (`DB` binding, `blackslate-db`, migrations `0001_init.sql` through `0006_phase3_security.sql`)
-- **Static Assets & Security Headers:** Cloudflare Workers Assets (`./public` bound to `ASSETS`) + `public/_headers` (CSP allowing `tile.openstreetmap.org` & `*.tile.openstreetmap.org`, HSTS, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy`) + PWA manifest (`public/manifest.json`)
+- **Database:** Cloudflare D1 (`DB` binding, `blackslate-db`, migrations `0001_init.sql` through `0007_perf_indexes.sql`)
+- **Static Assets & Security Headers:** Cloudflare Workers Assets (`./public` bound to `ASSETS`) + `public/_headers` (CSP allowing `tile.openstreetmap.org` & `*.tile.openstreetmap.org`, HSTS, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy`, immutable `/assets/*` caching, and `max-age=0, must-revalidate` on `.js`/`.css` to prevent stale HTML/JS mismatches) + PWA manifest (`public/manifest.json`)
+- **Automated CI Quality Gate:** `.github/workflows/ci.yml` + `npm run check` (`tsc --noEmit`, `node --check` on all frontend JS, **32/32 tests** across `scheduling`, `audit`, `security`) + `npm run build:dry-run` (`wrangler deploy --dry-run`)
 - **Email & Calendar Dispatch:** Resend REST API (`dry_run` mode when unconfigured; logged in `dispatch_logs`) with HTML-escaped templates, auto-generated RFC 5545 `.ics` attachment, verified `/api/bookings/:ref/ics?verify=<email-or-last4>` (admin session bypass), and printable corporate PDF receipt `/api/bookings/:ref/receipt`
 - **SMS Dispatch:** Twilio REST API (`dry_run` mode when unconfigured) for driver dispatch alerts, rider confirmations, and optional Admin Confirm/Cancel alerts + native `sms:` quick-text buttons (`En Route`, `Arrived`)
 - **Maps, Autocomplete & Smart Routing (\$0/mo):** Keyless Leaflet + OpenStreetMap tiles (CSS dark theme) + Photon Nashville-biased autocomplete + Nominatim geocoding + OSRM real road mileage & drive-time routing (with `User-Agent` header + configurable `operational_buffer_minutes` and `traffic_safety_multiplier`)
@@ -88,6 +87,9 @@ npx.cmd wrangler dev --port 8787 --local
   - `0004_smart_scheduling.sql` — `drivers` table (independent chauffeur resource tracking), scheduling/routing evaluation columns on `bookings` (`driver_id`, `driver_name`, `estimated_end_datetime`, `scheduling_status`, `scheduling_evaluation_json`, `scheduling_evaluated_at`, `route_*`), and `operational_buffer_minutes` / `traffic_safety_multiplier` on `pricing_config`
   - `0005_audit_hardening.sql` — `admin_login_attempts` table (persistent D1 IP rate limiting) and `bookings.voucher_restored` flag (exactly-once voucher restoration on cancellation)
   - `0006_phase3_security.sql` — `revoked_sessions` table (server-side session revocation on logout) and `public_rate_limits` table (persistent customer lookup/verification rate limiting)
+  - `0007_perf_indexes.sql` — 6 composite D1 indexes on `bookings`, `blackout_slots`, `vouchers`, and `dispatch_logs` for high-traffic read performance
+- `.github/workflows/ci.yml`, `.dev.vars.example`, `.editorconfig` — SDLC CI pipeline, secret template, and cross-OS formatting rules
+- `public/privacy.html` & `public/terms.html` — U.S. legal Privacy Policy (with Twilio 10DLC non-sharing & GPC respect) and Terms of Service pages (`/privacy`, `/terms`)
 - `public/_headers` — Cloudflare Workers Assets security headers (CSP, HSTS, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy`)
 - `src/index.ts` — Public API (`/api/config`, `/api/availability`, `/api/estimate`, `/api/distance`, `/api/bookings`, `/api/bookings/:ref/ics`, `/api/bookings/:ref/receipt`, `/api/bookings/lookup`, `/api/contact.vcf`), Admin Auth (`/api/admin/login`, `/logout`, `/me`), and Protected Admin CRUD (`/api/admin/overview`, `/bookings`, `/bookings/:id/validate-schedule`, `/bookings/export.csv`, `/drivers`, `/blackouts`, `/fleet`, `/pricing`, `/zones`, `/vouchers`, `/settings`, `/dispatch-logs`), wrapped with `withSecurityHeaders()`, `64 KiB` body cap, `verifySameOrigin()` CSRF protection, and safe Fleet/Driver deletion guards
 - `src/types.ts` — Typed DB/API interfaces (`export type AppEnv = Env;` backed by `worker-configuration.d.ts`)
@@ -108,7 +110,7 @@ npx.cmd wrangler dev --port 8787 --local
 - `public/business-card.html` — Print-ready **Single-Sided 3.5"×2" Business Card** combining the BlackSlate brand header, Kyle's name/contact with Lucide stroke icons, and live Direct Booking QR code (vehicle info removed per client feedback `89eccf2`) (`/business-card`)
 - `deliverables/PHASE1_BRAND_DELIVERABLES.md` — 3 Executive Bio options, `.com` domain ideas, and ready-to-send client review message
 - `OUT_OF_SCOPE_LOG.md` — Living log of all 15 complimentary value-add upgrades & future paid upsell roadmap
-- `public/assets/` — `logo.png` (transparent compass monogram), `vip-skyline-hero.jpg` (active full-screen hero), `suburban-studio-profile.jpg`, `suburban-hero.jpg`, `suburban-interior.jpg`, `suburban-bna-curbside.jpg`
+- `public/assets/` — `logo-gold-nsew.png` & `logo.png` (approved Champagne Gold `N·S·E·W` compass emblem used site-wide, in preloader, receipts, and PWA icons), `logo-white-nsew.png` (alternate white proof on `/business-card`), `vip-skyline-hero.jpg` (active full-screen hero), `suburban-hero.jpg`, `suburban-interior.jpg`, `suburban-bna-curbside.jpg`
 
 ---
 
@@ -142,7 +144,7 @@ npx.cmd wrangler dev --port 8787 --local
 ### Brand & UX Rules (Finalized Preferences)
 1. **Unified Palette — All-Obsidian Midnight & Brushed Gold:** Base Obsidian (`#090B10`), Midnight Slate (`#0D1119`), Graphite (`#11151E`), Ivory/White text, and Brushed Gold (`#C8A96A` / `#E3CC9A`). No Light/Dark toggle.
 2. **Shadows & Motion Preferences:** Keep sculptural dark elevation shadows (`.bs-elev-card`, `.bs-elev-luxe`, `.bs-elev-pill`), seamless hero opacity fade (never downward `translate3d` parallax that clips sections below), staggered reveals, rolling fare/KPI counters, and `.btn-gold-sheen`. **Do NOT re-add mouse-reactive gold spotlight** (removed per user preference).
-3. **Custom Executive Controls:** All `<select>` dropdowns use `BlackSlateUI.enhanceSelects()` (Obsidian & Gold menus); Date & Time uses the Concierge 24-Hr Timeline + Frameless Hairline Ledger modal (`Morning`, `Afternoon`, `Evening`, `Overnight`) with disabled grayed-out booked slots.
+3. **Custom Executive Controls:** All `<select>` dropdowns use `BlackSlateUI.enhanceSelects()` (auto-expanding `min-w-full w-max` Obsidian & Gold menus with viewport edge flipping and zero text truncation); Date & Time uses the **Executive 2-Tap Clock Grid** (`AM/PM` + `1–12` Hours + `:00/:15/:30/:45` pills + 1-line live availability status); Chauffeur Standards accordion is frameless hairline rows with zero boxy backgrounds.
 4. **Executive Icon Language:** Prefer crisp Lucide-style stroke icons (`1.8`–`2` stroke-width with `title`/`aria-label`) over text-heavy utility buttons.
 5. **Concise Copy & Mobile Rhythm:** Keep copy scannable (collapsed Policies & FAQ by default, 4-tile Fleet specs, horizontal mobile Experience swipe strip, 2-col mobile Regional/Services grids, sticky mobile bottom bars & bottom-sheet modals).
 6. **Out-of-Scope Tracking:** Always log any new feature beyond Phase 1 (`Ref 0F80FC91`) in `OUT_OF_SCOPE_LOG.md`.
@@ -152,10 +154,10 @@ npx.cmd wrangler dev --port 8787 --local
 ## 4. Production Launch & Remaining Phase 1 Checklist
 
 ### Completed Live Infrastructure
-- [x] **Remote D1 Database & Migrations:** `blackslate-db` (`0aa0d184-8033-4013-b1e0-7984e280dfb9`, region `ENAM`) created and all 6 migrations (`0001`–`0006`) applied locally and remotely.
-- [x] **Live Cloudflare Worker Deployed:** `https://blackslate-transportation.builtbyjstin.workers.dev` (Admin: `/admin`, Rider Lookup: `/track`, Business Card: `/business-card`).
-- [x] **GitHub Auto-Deploy Connected:** `Jhtin/blackslate-transportation` (`main` → Production, non-production branches → Preview).
-- [x] **Phase 2 + Phase 3 Security Hardening & UX Polish Complete (`999c615`):** Independent Driver + Vehicle road-routing validation, D1 session revocation, CSRF `verifySameOrigin()`, IP-spoof-resistant + global login lockout, public lookup/verify rate limiting & anti-enumeration, CSV formula guard, full CSP/HSTS security headers (`public/_headers` + `withSecurityHeaders()`), upgraded Date & Time modal, gliding customer booking wizard + live itinerary card, safe Fleet deletion & reusable Lucide `actionBtn` system, right-handed iPhone Admin Dashboard, and **32/32 passing automated tests** (`npm.cmd test`).
+- [x] **Remote D1 Database & Migrations:** `blackslate-db` (`0aa0d184-8033-4013-b1e0-7984e280dfb9`, region `ENAM`) created and all 7 migrations (`0001`–`0007`) applied locally and remotely.
+- [x] **Live Cloudflare Worker Deployed:** `https://blackslate-transportation.builtbyjstin.workers.dev` (Admin: `/admin`, Rider Lookup: `/track`, Business Card: `/business-card`, Legal: `/privacy` & `/terms`).
+- [x] **GitHub Auto-Deploy & CI Connected:** `Jhtin/blackslate-transportation` (`main` → Production, `dev` → Preview, `.github/workflows/ci.yml` quality gate).
+- [x] **Phase 2 + Phase 3 Security, Performance, SDLC & Executive UX Polish Complete (`f34f757`):** Independent Driver + Vehicle road-routing validation, D1 session revocation, CSRF `verifySameOrigin()`, IP-spoof-resistant + global login lockout, public lookup/verify rate limiting, Cloudflare Edge Cache (`caches.default`) + 6 D1 indexes, `max-age=0, must-revalidate` JS/CSS cache policy, Champagne Gold `N·S·E·W` logo & gold compass loader site-wide, Executive 2-Tap Clock Grid, non-truncating auto-expanding dropdowns, 1-Tap Business Card Code (`1-Use`) generator + full promo editing, upgraded Admin Direct Dispatch modal (Photon autocomplete + collapsible inline Leaflet Pin-on-Map + OSRM auto-fare + GPS persistence + `Save as Pending` fallback), accurate `Maps & Routing: Live (OSRM)` badge, U.S. legal pages + WCAG 2.1 AA focus/keyboard polish, and **32/32 passing automated tests** (`npm.cmd run check`).
 - [x] **Brand Deliverables Drafted:** 3 Executive Bio options + `.com` domain shortlist ready in `deliverables/PHASE1_BRAND_DELIVERABLES.md` + 5 single-sided business card design options in `/business-card`.
 
 ### Remaining Items Before Client Handoff
