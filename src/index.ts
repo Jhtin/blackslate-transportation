@@ -1907,16 +1907,19 @@ async function handleRequest(
           return json({ ok: true, scheduling: evaluation });
         }
 
-        // --- LIVE IN-TRIP EXTENSION, OVERTIME & DROP-OFF REROUTE ---
+        // --- LIVE IN-TRIP EXTENSION, OVERTIME & DROP-OFF REROUTE (Service-Aware + Driver GPS) ---
         const bookingAdjustMatch = pathname.match(/^\/api\/admin\/bookings\/(\d+)\/adjust$/);
         if (bookingAdjustMatch && method === 'POST') {
           const id = Number(bookingAdjustMatch[1]);
           const body = await parseJsonBody<{
             dry_run?: boolean;
             extra_minutes?: number;
+            reroute_mode?: 'replace' | 'extra_stop';
             new_dropoff_address?: string | null;
             new_dropoff_lat?: number | null;
             new_dropoff_lng?: number | null;
+            driver_lat?: number | null;
+            driver_lng?: number | null;
             extra_miles?: number | null;
             fee_override?: number | null;
             note?: string | null;
@@ -1960,6 +1963,8 @@ async function handleRequest(
           const dropoffChanged = Boolean(
             newDropoffTrimmed && newDropoffTrimmed.toLowerCase() !== (existing.dropoff_address || '').trim().toLowerCase()
           );
+          const rerouteMode: 'replace' | 'extra_stop' = body.reroute_mode === 'extra_stop' ? 'extra_stop' : 'replace';
+          const isHourly = existing.pricing_mode === 'hourly';
 
           if (cleanExtraMin === 0 && !dropoffChanged && !(rawExtraMiles && rawExtraMiles > 0) && rawOverride === null) {
             return json({ ok: false, error: 'Add extra time, enter a new drop-off/extra miles, or enter an adjustment amount.' }, 400);
@@ -1979,38 +1984,88 @@ async function handleRequest(
           let addedRouteMins = addedMiles > 0 ? Math.round(addedMiles * 2) : 0;
           let routeWarning: string | null = null;
 
-          const nextDropoffAddr = dropoffChanged ? newDropoffTrimmed : existing.dropoff_address;
           const sanitizeCoord = (v: unknown, min: number, max: number): number | null => {
             if (v === null || v === undefined || v === '') return null;
             const n = Number(v);
             return Number.isFinite(n) && n >= min && n <= max ? n : null;
           };
+          const nextDropoffAddr = dropoffChanged ? newDropoffTrimmed : existing.dropoff_address;
           const nextDropoffLat = dropoffChanged ? sanitizeCoord(body.new_dropoff_lat, -90, 90) : existing.dropoff_lat;
           const nextDropoffLng = dropoffChanged ? sanitizeCoord(body.new_dropoff_lng, -180, 180) : existing.dropoff_lng;
+          const driverLat = sanitizeCoord(body.driver_lat, -90, 90);
+          const driverLng = sanitizeCoord(body.driver_lng, -180, 180);
+          const hasDriverGps = driverLat !== null && driverLng !== null;
 
           if (dropoffChanged && rawExtraMiles === null) {
-            const fromLoc =
+            const pickupLoc = { address: existing.pickup_address, lat: existing.pickup_lat, lng: existing.pickup_lng };
+            const oldDropLoc =
               existing.dropoff_address || existing.dropoff_lat != null
                 ? { address: existing.dropoff_address, lat: existing.dropoff_lat, lng: existing.dropoff_lng }
-                : { address: existing.pickup_address, lat: existing.pickup_lat, lng: existing.pickup_lng };
-            const toLoc = { address: nextDropoffAddr, lat: nextDropoffLat, lng: nextDropoffLng };
+                : pickupLoc;
+            const newDropLoc = { address: nextDropoffAddr, lat: nextDropoffLat, lng: nextDropoffLng };
             try {
-              const rt = await routeEstimator(fromLoc, toLoc);
-              if (rt.ok && typeof rt.distance_miles === 'number' && typeof rt.duration_minutes === 'number') {
-                addedMiles = Math.round(rt.distance_miles * 10) / 10;
-                addedRouteMins = Math.max(0, Math.round(rt.duration_minutes));
+              if (rerouteMode === 'extra_stop') {
+                // Extra stop: completes Stop 1 (old dropoff) AND drives to Stop 2 (new dropoff)
+                const rt = await routeEstimator(oldDropLoc, newDropLoc);
+                if (rt.ok && typeof rt.distance_miles === 'number' && typeof rt.duration_minutes === 'number') {
+                  addedMiles = Math.round(rt.distance_miles * 10) / 10;
+                  addedRouteMins = Math.max(0, Math.round(rt.duration_minutes));
+                } else {
+                  addedRouteMins = 15;
+                  routeWarning = 'Live road mileage unavailable — enter extra miles or a custom fee if needed.';
+                }
               } else {
-                addedRouteMins = 15;
-                routeWarning = 'Live road mileage unavailable — enter extra miles or an exact fee if needed.';
+                // Replace drop-off: calculate fair delta vs original booked trip (supports mid-ride Driver GPS!)
+                let origMiles = Number(existing.distance_miles || existing.route_distance_miles || 0);
+                let origMins = Number(existing.route_duration_minutes || 0);
+                if (origMiles <= 0 && existing.dropoff_address) {
+                  const origRt = await routeEstimator(pickupLoc, oldDropLoc);
+                  if (origRt.ok && typeof origRt.distance_miles === 'number') {
+                    origMiles = origRt.distance_miles;
+                    origMins = Number(origRt.duration_minutes || 0);
+                  }
+                }
+
+                if (hasDriverGps) {
+                  const driverLoc = { address: null, lat: driverLat, lng: driverLng };
+                  const [leg1, leg2] = await Promise.all([
+                    routeEstimator(pickupLoc, driverLoc),
+                    routeEstimator(driverLoc, newDropLoc),
+                  ]);
+                  if (
+                    leg1.ok &&
+                    leg2.ok &&
+                    typeof leg1.distance_miles === 'number' &&
+                    typeof leg2.distance_miles === 'number'
+                  ) {
+                    const totalDrivenMiles = leg1.distance_miles + leg2.distance_miles;
+                    const totalDrivenMins = Number(leg1.duration_minutes || 0) + Number(leg2.duration_minutes || 0);
+                    addedMiles = Math.max(0, Math.round((totalDrivenMiles - origMiles) * 10) / 10);
+                    addedRouteMins = Math.max(0, Math.round(totalDrivenMins - origMins));
+                  } else {
+                    addedRouteMins = 15;
+                    routeWarning = 'Live road mileage unavailable — enter extra miles or a custom fee if needed.';
+                  }
+                } else {
+                  const directRt = await routeEstimator(pickupLoc, newDropLoc);
+                  if (directRt.ok && typeof directRt.distance_miles === 'number') {
+                    addedMiles = Math.max(0, Math.round((directRt.distance_miles - origMiles) * 10) / 10);
+                    addedRouteMins = Math.max(0, Math.round(Number(directRt.duration_minutes || 0) - origMins));
+                  } else {
+                    addedRouteMins = 15;
+                    routeWarning = 'Live road mileage unavailable — enter extra miles or a custom fee if needed.';
+                  }
+                }
               }
             } catch {
               addedRouteMins = 15;
-              routeWarning = 'Live road mileage unavailable — enter extra miles or an exact fee if needed.';
+              routeWarning = 'Live road mileage unavailable — enter extra miles or a custom fee if needed.';
             }
           }
 
+          // Service-aware pricing: Hourly charters include stops/reroutes inside booked hours ($0 mileage fee unless overtime or explicit fee_override)
           const timeFee = cleanExtraMin > 0 ? Math.round((cleanExtraMin / 60) * pricing.hourly_rate * 100) / 100 : 0;
-          const mileageFee = addedMiles > 0 ? Math.round(addedMiles * pricing.p2p_per_mile * 100) / 100 : 0;
+          const mileageFee = !isHourly && addedMiles > 0 ? Math.round(addedMiles * pricing.p2p_per_mile * 100) / 100 : 0;
           const suggestedAmount = Math.round((timeFee + mileageFee) * 100) / 100;
           const appliedAmount = rawOverride !== null ? Math.round(rawOverride * 100) / 100 : suggestedAmount;
 
@@ -2018,13 +2073,14 @@ async function handleRequest(
           const currentEndMs = existing.estimated_end_datetime
             ? new Date(existing.estimated_end_datetime).getTime()
             : pickupMs + estimateTripDurationMinutes(existing) * 60 * 1000;
-          const totalAddedMins = cleanExtraMin + addedRouteMins;
+          // On hourly charters, route changes within booked hours do NOT extend end time unless overtime minutes were added
+          const totalAddedMins = cleanExtraMin + (isHourly ? 0 : addedRouteMins);
           const newEndIso = new Date(currentEndMs + totalAddedMins * 60 * 1000).toISOString();
 
           const newDurationHours =
             existing.duration_hours !== null && existing.duration_hours !== undefined
               ? Math.round((Number(existing.duration_hours) + cleanExtraMin / 60) * 100) / 100
-              : existing.pricing_mode === 'hourly' && cleanExtraMin > 0
+              : isHourly && cleanExtraMin > 0
                 ? Math.round((cleanExtraMin / 60) * 100) / 100
                 : existing.duration_hours;
           const newDistanceMiles =
@@ -2066,9 +2122,15 @@ async function handleRequest(
                   : 'custom';
 
           const defaultNoteParts: string[] = [];
-          if (cleanExtraMin > 0) defaultNoteParts.push(`+${cleanExtraMin} min extra time`);
-          if (dropoffChanged && nextDropoffAddr) defaultNoteParts.push(`Drop-off updated to ${nextDropoffAddr}`);
-          if (addedMiles > 0) defaultNoteParts.push(`+${addedMiles} mi added distance`);
+          if (cleanExtraMin > 0) defaultNoteParts.push(`+${cleanExtraMin} min ${isHourly ? 'charter overtime' : 'extra wait time'}`);
+          if (dropoffChanged && nextDropoffAddr) {
+            defaultNoteParts.push(
+              rerouteMode === 'extra_stop'
+                ? `Added stop → ${nextDropoffAddr}`
+                : `Drop-off changed to ${nextDropoffAddr}`
+            );
+          }
+          if (!isHourly && addedMiles > 0) defaultNoteParts.push(`+${addedMiles} mi`);
           if (!defaultNoteParts.length) defaultNoteParts.push('In-trip fare adjustment');
           const cleanNote = (body.note?.trim() || defaultNoteParts.join(' · ')).slice(0, 240);
 
@@ -2084,8 +2146,11 @@ async function handleRequest(
           };
 
           const preview = {
+            is_hourly: isHourly,
+            reroute_mode: rerouteMode,
+            used_driver_gps: hasDriverGps,
             extra_minutes: cleanExtraMin,
-            added_route_minutes: addedRouteMins,
+            added_route_minutes: isHourly ? 0 : addedRouteMins,
             extra_miles: addedMiles,
             time_fee: timeFee,
             mileage_fee: mileageFee,

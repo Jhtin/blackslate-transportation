@@ -3624,6 +3624,8 @@
   // =========================================================================
   let tbMap = null;
   let tbLayerGroup = null;
+  let tbPreviewLayerGroup = null;
+  let tbPinClickCallback = null;
   const tbGeoCache = new Map();
 
   async function geocodeForBrief(address) {
@@ -3832,34 +3834,33 @@
       ${
         b.status !== 'cancelled'
           ? (() => {
+              const isHourly = b.pricing_mode === 'hourly';
               const hrRate = Number(mbPricingCache?.hourly_rate || 65);
               const fmtChipPrice = (mins) => {
                 const v = Math.round((mins / 60) * hrRate * 100) / 100;
                 return Number.isInteger(v) ? `+$${v}` : `+$${v.toFixed(2)}`;
               };
-              return `<div class="pt-3 border-t border-white/[0.07]">
-              <button type="button" id="tbAdjustToggleBtn" aria-expanded="false" class="w-full py-2 px-3 rounded-xl bg-white/[0.04] hover:bg-gold/10 border border-white/10 hover:border-gold/35 flex items-center justify-between gap-2 text-left transition">
-                <span class="inline-flex items-center gap-2 text-xs font-semibold text-gold-light">
-                  <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-                  <span>Extend Time / Change Drop-off</span>
-                </span>
-                <svg id="tbAdjustChevron" class="w-4 h-4 text-slate-400 shrink-0 transition-transform duration-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
-              </button>
+              const timeOpts = isHourly
+                ? [
+                    { m: 15, lbl: '+15 min' },
+                    { m: 30, lbl: '+30 min' },
+                    { m: 60, lbl: '+1 hour' },
+                    { m: 120, lbl: '+2 hours' },
+                  ]
+                : [
+                    { m: 15, lbl: '+15 min' },
+                    { m: 30, lbl: '+30 min' },
+                    { m: 60, lbl: '+1 hour' },
+                  ];
 
-              <div id="tbAdjustPanel" class="hidden mt-3 p-3.5 rounded-2xl bg-graphite/90 border border-gold/25 space-y-3.5">
-                <!-- Step 1: 1-Tap Extra Time Chips (Shows Price Directly, Tap Again to Unselect) -->
+              const timeSectionHtml = `
                 <div class="space-y-1.5">
                   <div class="flex items-center justify-between gap-2">
-                    <p class="text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-400">Add Extra Time</p>
+                    <p class="text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-400">${isHourly ? 'Extend Charter Time' : 'Extra Wait Time <span class="text-slate-500 normal-case font-normal">(After free wait)</span>'}</p>
                     <span class="text-[10px] text-slate-500">Tap again to clear</span>
                   </div>
-                  <div class="grid grid-cols-4 gap-2">
-                    ${[
-                      { m: 15, lbl: '+15 min' },
-                      { m: 30, lbl: '+30 min' },
-                      { m: 60, lbl: '+1 hour' },
-                      { m: 120, lbl: '+2 hours' },
-                    ]
+                  <div class="grid ${isHourly ? 'grid-cols-4' : 'grid-cols-3'} gap-2">
+                    ${timeOpts
                       .map(
                         (opt) =>
                           `<button type="button" data-extra-min="${opt.m}" class="tb-adj-min-btn py-2 px-2 rounded-xl border bg-obsidian border-white/10 hover:border-gold/40 text-center transition">
@@ -3869,38 +3870,79 @@
                       )
                       .join('')}
                   </div>
-                </div>
+                </div>`;
 
-                <!-- Step 2: Single Clean New Drop-off Address Field (Auto-Calculates Distance) -->
-                <div class="relative space-y-1">
-                  <label for="tbAdjDropoff" class="block text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-400">New Drop-off Address <span class="text-slate-500 normal-case font-normal">(Optional)</span></label>
-                  <input type="text" id="tbAdjDropoff" autocomplete="off" placeholder="Search new destination or leave blank..." class="w-full min-h-[40px] px-3.5 py-2 rounded-xl bg-obsidian border border-white/15 text-white text-xs placeholder-slate-500 focus:outline-none focus:border-gold" />
-                  <div id="tbAdjDropoffList" class="hidden absolute z-30 left-0 right-0 mt-1 rounded-xl bg-graphite border border-gold/35 shadow-2xl divide-y divide-white/5 overflow-hidden text-xs"></div>
-                </div>
+              const routeSectionHtml = `
+                <div class="space-y-2">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <label for="tbAdjDropoff" class="text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-400">
+                      ${isHourly ? 'Update Drop-off <span class="text-emerald-300/90 normal-case font-normal">(Included in hourly)</span>' : 'Change Drop-off / Add Stop'}
+                    </label>
+                    ${
+                      !isHourly
+                        ? `<div class="inline-flex items-center p-0.5 rounded-full bg-obsidian border border-white/10 text-[10px]">
+                            <button type="button" data-reroute-mode="replace" class="tb-reroute-mode-btn px-2.5 py-0.5 rounded-full bg-gold/20 text-gold-light font-semibold transition">Replace</button>
+                            <button type="button" data-reroute-mode="extra_stop" class="tb-reroute-mode-btn px-2.5 py-0.5 rounded-full text-slate-400 hover:text-white font-medium transition">Add Stop</button>
+                          </div>`
+                        : ''
+                    }
+                  </div>
+                  <div class="relative">
+                    <input type="text" id="tbAdjDropoff" autocomplete="off" placeholder="Search new address or tap Pin on Map..." class="w-full min-h-[40px] px-3.5 py-2 rounded-xl bg-obsidian border border-white/15 text-white text-xs placeholder-slate-500 focus:outline-none focus:border-gold" />
+                    <div id="tbAdjDropoffList" class="hidden absolute z-30 left-0 right-0 mt-1 rounded-xl bg-graphite border border-gold/35 shadow-2xl divide-y divide-white/5 overflow-hidden text-xs"></div>
+                  </div>
+                  <div class="flex flex-wrap items-center gap-2">
+                    <button type="button" id="tbAdjPinMapBtn" class="px-3 py-1.5 rounded-full bg-emerald-500/12 hover:bg-emerald-500/20 border border-emerald-400/35 text-emerald-200 text-[11px] font-semibold inline-flex items-center gap-1.5 transition">
+                      <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+                      <span>Pin on Map</span>
+                    </button>
+                    ${
+                      !isHourly
+                        ? `<button type="button" id="tbAdjUseGpsBtn" title="Measure mid-ride reroute from your current GPS location" class="px-3 py-1.5 rounded-full bg-white/[0.05] hover:bg-sky-500/15 border border-white/12 hover:border-sky-400/40 text-slate-300 hover:text-sky-200 text-[11px] font-medium inline-flex items-center gap-1.5 transition">
+                            <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3"/><path d="M12 19v3"/><path d="M2 12h3"/><path d="M19 12h3"/></svg>
+                            <span>From My GPS</span>
+                          </button>`
+                        : ''
+                    }
+                    <span id="tbAdjPinHint" class="hidden text-[11px] text-emerald-300"></span>
+                  </div>
+                </div>`;
 
-                <!-- Step 3: Optional Custom Fee / Comp / Note (Collapsed by Default!) -->
+              return `<div class="pt-3 border-t border-white/[0.07]">
+              <button type="button" id="tbAdjustToggleBtn" aria-expanded="false" class="w-full py-2 px-3 rounded-xl bg-white/[0.04] hover:bg-gold/10 border border-white/10 hover:border-gold/35 flex items-center justify-between gap-2 text-left transition">
+                <span class="inline-flex items-center gap-2 text-xs font-semibold text-gold-light">
+                  <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                  <span>${isHourly ? 'Extend Charter / Update Drop-off' : 'Change Drop-off / Add Wait Time'}</span>
+                </span>
+                <svg id="tbAdjustChevron" class="w-4 h-4 text-slate-400 shrink-0 transition-transform duration-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+              </button>
+
+              <div id="tbAdjustPanel" class="hidden mt-3 p-3.5 rounded-2xl bg-graphite/90 border border-gold/25 space-y-3.5">
+                ${isHourly ? `${timeSectionHtml}${routeSectionHtml}` : `${routeSectionHtml}${timeSectionHtml}`}
+
+                <!-- Optional Custom Fee / Comp / Note (Collapsed by Default, Clean Unclipped Layout) -->
                 <div class="space-y-2">
                   <button type="button" id="tbAdjCustomToggle" aria-expanded="false" class="inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-400 hover:text-gold-light transition">
                     <svg id="tbAdjCustomChev" class="w-3.5 h-3.5 transition-transform duration-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
                     <span>Customize price, comp ($0), or add note</span>
                   </button>
                   <div id="tbAdjCustomPanel" class="hidden p-3 rounded-xl bg-obsidian/70 border border-white/[0.08] space-y-2.5">
-                    <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end">
-                      <div class="sm:col-span-5 space-y-1">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      <div class="space-y-1">
                         <label for="tbAdjFee" class="block text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-400">Custom Added Fee ($)</label>
                         <div class="flex items-center gap-1.5">
-                          <input type="number" id="tbAdjFee" step="0.5" placeholder="Auto" class="w-full px-3 py-2 rounded-xl bg-obsidian border border-gold/40 text-gold-light font-semibold text-xs tabular-nums focus:outline-none focus:border-gold" />
-                          <button type="button" id="tbAdjCompBtn" title="Waive extra fee for VIP" class="px-2.5 py-2 rounded-xl bg-white/[0.05] hover:bg-emerald-500/20 border border-white/10 hover:border-emerald-400/40 text-[10px] font-semibold text-slate-300 hover:text-emerald-200 shrink-0 transition">Comp $0</button>
+                          <input type="number" id="tbAdjFee" step="0.5" placeholder="Auto" class="min-w-0 flex-1 px-3 py-2 rounded-xl bg-obsidian border border-gold/40 text-gold-light font-semibold text-xs tabular-nums focus:outline-none focus:border-gold" />
+                          <button type="button" id="tbAdjCompBtn" title="Waive extra fee for VIP" class="px-3 py-2 rounded-xl bg-white/[0.05] hover:bg-emerald-500/20 border border-white/10 hover:border-emerald-400/40 text-[11px] font-semibold text-slate-300 hover:text-emerald-200 shrink-0 transition">Comp $0</button>
                         </div>
                       </div>
-                      <div class="sm:col-span-3 space-y-1">
-                        <label for="tbAdjMiles" class="block text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-400">Extra Miles</label>
+                      <div class="space-y-1">
+                        <label for="tbAdjMiles" class="block text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-400">Manual Extra Miles</label>
                         <input type="number" id="tbAdjMiles" min="0" max="480" step="0.5" placeholder="Auto" class="w-full px-3 py-2 rounded-xl bg-obsidian border border-white/15 text-white text-xs placeholder-slate-500 tabular-nums focus:outline-none focus:border-gold" />
                       </div>
-                      <div class="sm:col-span-4 space-y-1">
-                        <label for="tbAdjNote" class="block text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-400">Receipt Note</label>
-                        <input type="text" id="tbAdjNote" maxlength="200" placeholder="e.g., Added stop" class="w-full px-3 py-2 rounded-xl bg-obsidian border border-white/15 text-white text-xs placeholder-slate-500 focus:outline-none focus:border-gold" />
-                      </div>
+                    </div>
+                    <div class="space-y-1">
+                      <label for="tbAdjNote" class="block text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-400">Receipt Note (Optional)</label>
+                      <input type="text" id="tbAdjNote" maxlength="200" placeholder="e.g., Added stop at The Gulch" class="w-full px-3 py-2 rounded-xl bg-obsidian border border-white/15 text-white text-xs placeholder-slate-500 focus:outline-none focus:border-gold" />
                     </div>
                   </div>
                 </div>
@@ -3960,13 +4002,143 @@
     wireCopyBtn('tbCopyPickupBtn', b.pickup_address || '', 'Pickup');
     if (b.dropoff_address) wireCopyBtn('tbCopyDropoffBtn', b.dropoff_address, 'Drop-off');
 
-    // Wire Live In-Trip Extension & Reroute Drawer
+    // Wire Live In-Trip Extension & Reroute Drawer (Service-Aware + Pin on Map + Driver GPS + Race-Safe)
+    tbPinClickCallback = null;
     if (b.status !== 'cancelled') {
       let adjExtraMin = 0;
+      let adjRerouteMode = 'replace';
       let adjDropoffLat = null;
       let adjDropoffLng = null;
+      let adjDriverLat = null;
+      let adjDriverLng = null;
+      let adjPinMode = false;
+      let adjReqSeq = 0;
       let adjDropoffTimer = null;
       let adjPreviewTimer = null;
+
+      const renderAdjMapOverlays = () => {
+        if (!window.L || !tbPreviewLayerGroup) return;
+        tbPreviewLayerGroup.clearLayers();
+        if (adjDriverLat != null && adjDriverLng != null) {
+          window.L.marker([adjDriverLat, adjDriverLng], { icon: makePinIcon('●', '#38BDF8', '#090B10') })
+            .bindPopup('<strong>Your Current Location (GPS)</strong>')
+            .addTo(tbPreviewLayerGroup);
+        }
+        if (adjDropoffLat != null && adjDropoffLng != null) {
+          window.L.marker([adjDropoffLat, adjDropoffLng], { icon: makePinIcon('B2', '#34D399', '#090B10') })
+            .bindPopup(`<strong>New Drop-off</strong><br/>${esc(($('tbAdjDropoff')?.value || '').trim() || 'Pinned destination')}`)
+            .addTo(tbPreviewLayerGroup);
+        }
+      };
+
+      const setPinMode = (enabled) => {
+        adjPinMode = enabled;
+        const mapBox = $('tbMapCanvas')?.parentElement;
+        const pinBtn = $('tbAdjPinMapBtn');
+        if (mapBox) {
+          mapBox.classList.toggle('ring-2', enabled);
+          mapBox.classList.toggle('ring-emerald-400', enabled);
+        }
+        if (pinBtn) {
+          pinBtn.className = enabled
+            ? 'px-3 py-1.5 rounded-full bg-emerald-400 text-obsidian text-[11px] font-bold inline-flex items-center gap-1.5 shadow-md transition'
+            : 'px-3 py-1.5 rounded-full bg-emerald-500/12 hover:bg-emerald-500/20 border border-emerald-400/35 text-emerald-200 text-[11px] font-semibold inline-flex items-center gap-1.5 transition';
+          const sp = pinBtn.querySelector('span');
+          if (sp) sp.textContent = enabled ? 'Tap Map Below to Drop Pin...' : 'Pin on Map';
+        }
+        if (enabled) {
+          if ($('tbMapStats')) $('tbMapStats').innerHTML = '<strong class="text-emerald-300">Tap anywhere on map</strong> to set new Drop-off';
+          $('tbMapCanvas')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+      };
+
+      tbPinClickCallback = async (latlng) => {
+        if (!adjPinMode) return;
+        const lat = Number(latlng.lat.toFixed(6));
+        const lng = Number(latlng.lng.toFixed(6));
+        adjDropoffLat = lat;
+        adjDropoffLng = lng;
+        setPinMode(false);
+        const dropInput = $('tbAdjDropoff');
+        if (dropInput) dropInput.value = 'Resolving pinned address...';
+        renderAdjMapOverlays();
+        let addrLabel = `${lat.toFixed(4)}, ${lng.toFixed(4)}`;
+        try {
+          const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}`);
+          if (r.ok) {
+            const d = await r.json();
+            if (d?.display_name) {
+              addrLabel = d.display_name.split(',').slice(0, 3).join(',').trim();
+            }
+          }
+        } catch {}
+        if (dropInput) dropInput.value = addrLabel;
+        if ($('tbAdjPinHint')) {
+          $('tbAdjPinHint').textContent = 'Pinned on map ✓';
+          $('tbAdjPinHint').classList.remove('hidden');
+        }
+        renderAdjMapOverlays();
+        $('tbAdjustPanel')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        runAdjPreview();
+      };
+
+      $('tbAdjPinMapBtn')?.addEventListener('click', () => {
+        setPinMode(!adjPinMode);
+      });
+
+      $('tbAdjUseGpsBtn')?.addEventListener('click', () => {
+        const gpsBtn = $('tbAdjUseGpsBtn');
+        if (adjDriverLat != null && adjDriverLng != null) {
+          adjDriverLat = null;
+          adjDriverLng = null;
+          if (gpsBtn) {
+            gpsBtn.className = 'px-3 py-1.5 rounded-full bg-white/[0.05] hover:bg-sky-500/15 border border-white/12 hover:border-sky-400/40 text-slate-300 hover:text-sky-200 text-[11px] font-medium inline-flex items-center gap-1.5 transition';
+            const sp = gpsBtn.querySelector('span');
+            if (sp) sp.textContent = 'From My GPS';
+          }
+          renderAdjMapOverlays();
+          runAdjPreview();
+          return;
+        }
+        if (!navigator.geolocation) {
+          toast('GPS is not supported on this device', true);
+          return;
+        }
+        const sp = gpsBtn?.querySelector('span');
+        if (sp) sp.textContent = 'Locating...';
+        navigator.geolocation.getCurrentPosition(
+          (pos) => {
+            adjDriverLat = Number(pos.coords.latitude.toFixed(6));
+            adjDriverLng = Number(pos.coords.longitude.toFixed(6));
+            if (gpsBtn) {
+              gpsBtn.className = 'px-3 py-1.5 rounded-full bg-sky-500/20 border border-sky-400/50 text-sky-200 text-[11px] font-semibold inline-flex items-center gap-1.5 transition';
+              if (sp) sp.textContent = 'Using My GPS ✓';
+            }
+            renderAdjMapOverlays();
+            if (tbMap) tbMap.panTo([adjDriverLat, adjDriverLng]);
+            toast('Current driver GPS captured for reroute math');
+            runAdjPreview();
+          },
+          () => {
+            if (sp) sp.textContent = 'From My GPS';
+            toast('Location permission declined — calculating from original pickup instead', true);
+          },
+          { enableHighAccuracy: true, timeout: 8000 }
+        );
+      });
+
+      document.querySelectorAll('.tb-reroute-mode-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          adjRerouteMode = btn.dataset.rerouteMode === 'extra_stop' ? 'extra_stop' : 'replace';
+          document.querySelectorAll('.tb-reroute-mode-btn').forEach((x) => {
+            const active = x.dataset.rerouteMode === adjRerouteMode;
+            x.className = active
+              ? 'tb-reroute-mode-btn px-2.5 py-0.5 rounded-full bg-gold/20 text-gold-light font-semibold transition'
+              : 'tb-reroute-mode-btn px-2.5 py-0.5 rounded-full text-slate-400 hover:text-white font-medium transition';
+          });
+          runAdjPreview();
+        });
+      });
 
       $('tbAdjustToggleBtn')?.addEventListener('click', () => {
         const panel = $('tbAdjustPanel');
@@ -3974,6 +4146,7 @@
         const open = panel.classList.toggle('hidden') === false;
         $('tbAdjustToggleBtn')?.setAttribute('aria-expanded', open ? 'true' : 'false');
         chev?.classList.toggle('rotate-180', open);
+        if (!open) setPinMode(false);
       });
 
       $('tbAdjCustomToggle')?.addEventListener('click', () => {
@@ -3997,9 +4170,12 @@
         return {
           dry_run: dryRun,
           extra_minutes: adjExtraMin,
+          reroute_mode: adjRerouteMode,
           new_dropoff_address: dropVal || null,
           new_dropoff_lat: dropVal ? adjDropoffLat : null,
           new_dropoff_lng: dropVal ? adjDropoffLng : null,
+          driver_lat: adjDriverLat,
+          driver_lng: adjDriverLng,
           extra_miles: milesVal !== '' ? Number(milesVal) : null,
           fee_override: feeVal !== '' ? Number(feeVal) : null,
           note: noteVal || null,
@@ -4007,6 +4183,7 @@
       };
 
       const runAdjPreview = async () => {
+        const reqId = ++adjReqSeq;
         const payload = buildAdjPayload(true);
         const errEl = $('tbAdjError');
         const prevEl = $('tbAdjPreview');
@@ -4033,6 +4210,8 @@
           method: 'POST',
           body: JSON.stringify(payload),
         });
+        // Discard stale in-flight preview responses (prevents race condition when unselecting chips!)
+        if (reqId !== adjReqSeq) return;
         if (!res.ok) {
           prevEl?.classList.add('hidden');
           if (errEl) {
@@ -4043,7 +4222,7 @@
         }
         const p = res.preview;
         if (feeInput && feeInput.value.trim() === '') {
-          feeInput.placeholder = `Auto: +$${p.suggested_amount.toFixed(2)}`;
+          feeInput.placeholder = p.suggested_amount > 0 ? `+$${p.suggested_amount.toFixed(2)}` : '$0.00';
         }
         if (p.route_warning && $('tbAdjCustomPanel')?.classList.contains('hidden')) {
           $('tbAdjCustomPanel').classList.remove('hidden');
@@ -4052,6 +4231,11 @@
         const newEndShort =
           window.BlackSlateUI?.formatNashville(p.new_end_datetime, { hour: 'numeric', minute: '2-digit' }) ||
           fmtDate(p.new_end_datetime);
+        const metaNote = p.is_hourly && p.extra_minutes === 0 && payload.new_dropoff_address
+          ? ' · <span class="text-emerald-300">Included in hourly</span>'
+          : p.extra_miles > 0
+            ? ` · <span class="text-gold-light">+${p.extra_miles} mi${p.used_driver_gps ? ' (via GPS)' : ''}</span>`
+            : '';
         const conflictBox = p.has_conflict
           ? `<div class="mt-1.5 px-2.5 py-2 rounded-lg bg-amber-500/15 border border-amber-400/45 text-amber-200 leading-snug">
               <strong class="text-amber-300">Next Pickup Heads-Up:</strong> ${esc(p.conflict_summary)}
@@ -4068,7 +4252,7 @@
           }`;
           prevEl.innerHTML = `
             <div class="flex flex-wrap items-center justify-between gap-2">
-              <span>Ends <strong class="text-white tabular-nums">${esc(newEndShort)} CT</strong>${p.extra_miles > 0 ? ` · <span class="text-gold-light">+${p.extra_miles} mi</span>` : ''}</span>
+              <span>Ends <strong class="text-white tabular-nums">${esc(newEndShort)} CT</strong>${metaNote}</span>
               <span class="tabular-nums"><strong class="text-gold-light">${p.applied_amount < 0 ? '-' : '+'}$${Math.abs(p.applied_amount).toFixed(2)}</strong> → <strong class="text-white text-sm">New Total $${p.new_total.toFixed(2)}</strong></span>
             </div>
             ${p.route_warning ? `<p class="text-[11px] text-amber-300">${esc(p.route_warning)}</p>` : ''}
@@ -4085,13 +4269,12 @@
       document.querySelectorAll('.tb-adj-min-btn').forEach((btn) => {
         btn.addEventListener('click', () => {
           const mins = Number(btn.dataset.extraMin || 0);
-          // Tap an already-selected chip to unselect it back to 0 cleanly
           adjExtraMin = adjExtraMin === mins ? 0 : mins;
           document.querySelectorAll('.tb-adj-min-btn').forEach((x) => {
             const active = Number(x.dataset.extraMin || 0) === adjExtraMin;
             x.className = `tb-adj-min-btn py-2 px-2 rounded-xl border text-center transition ${
               active
-                ? 'bg-gold/20 border-gold/55 shadow-[0_0_12px_rgba(200,169,106,0.18)]'
+                ? 'bg-gold/20 border-gold/60 shadow-[0_0_14px_rgba(200,169,106,0.22)]'
                 : 'bg-obsidian border-white/10 hover:border-gold/40'
             }`;
           });
@@ -4140,6 +4323,7 @@
                 adjDropoffLat = Number(optBtn.dataset.lat);
                 adjDropoffLng = Number(optBtn.dataset.lng);
                 dropList.classList.add('hidden');
+                renderAdjMapOverlays();
                 runAdjPreview();
               });
             });
@@ -4406,8 +4590,13 @@
           attribution: '&copy; OpenStreetMap',
         }).addTo(tbMap);
         tbLayerGroup = window.L.layerGroup().addTo(tbMap);
+        tbPreviewLayerGroup = window.L.layerGroup().addTo(tbMap);
+        tbMap.on('click', (e) => {
+          if (tbPinClickCallback) tbPinClickCallback(e.latlng);
+        });
       }
       tbLayerGroup.clearLayers();
+      tbPreviewLayerGroup?.clearLayers();
       setTimeout(() => tbMap.invalidateSize(), 120);
 
       const pPt =

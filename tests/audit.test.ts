@@ -1323,7 +1323,7 @@ test('21. POST /api/admin/bookings/:id/adjust handles overtime, reroute miles, n
   assert.equal(previewJson.preview.has_conflict, true);
   assert.equal(state.bookings[0].estimated_total, 130, 'Dry run must not mutate DB');
 
-  // 2. Apply +30 min overtime + reroute to Franklin (+10 mi) -> $32.50 + $30.00 = +$62.50 (new total $192.50)
+  // 2. Apply +30 min overtime + reroute to Franklin on HOURLY charter -> $32.50 overtime ONLY ($0 mileage fee on hourly!) -> $162.50
   const applyRes = await worker.fetch(
     new Request('https://blackslate.test/api/admin/bookings/81/adjust', {
       method: 'POST',
@@ -1339,15 +1339,73 @@ test('21. POST /api/admin/bookings/:id/adjust handles overtime, reroute miles, n
     ctx
   );
   assert.equal(applyRes.status, 200);
-  const applyJson = (await applyRes.json()) as { ok: boolean; booking: BookingRecord };
+  const applyJson = (await applyRes.json()) as {
+    ok: boolean;
+    booking: BookingRecord;
+    preview: { is_hourly: boolean; mileage_fee: number; time_fee: number };
+  };
+  assert.equal(applyJson.preview.is_hourly, true);
+  assert.equal(applyJson.preview.mileage_fee, 0, 'Hourly charter reroute must not double-charge mileage');
+  assert.equal(applyJson.preview.time_fee, 32.5);
   assert.equal(applyJson.booking.dropoff_address, 'Franklin, TN');
-  assert.equal(applyJson.booking.adjustment_amount, 62.5);
-  assert.equal(applyJson.booking.estimated_total, 192.5);
+  assert.equal(applyJson.booking.adjustment_amount, 32.5);
+  assert.equal(applyJson.booking.estimated_total, 162.5);
 
   // 3. Verify Corporate Receipt HTML itemizes the in-trip adjustment & new total
   const receiptHtml = renderCorporateReceiptHtml(applyJson.booking, BASE_SETTINGS);
   assert.ok(receiptHtml.includes('In-Trip Adjustment'));
   assert.ok(receiptHtml.includes('Client added +30m &amp; changed drop-off to Franklin'));
-  assert.ok(receiptHtml.includes('+$62.50'));
-  assert.ok(receiptHtml.includes('$192.50'));
+  assert.ok(receiptHtml.includes('+$32.50'));
+  assert.ok(receiptHtml.includes('$162.50'));
+});
+
+test('22. Point-to-Point reroute charges mileage fairly (replace vs extra_stop + extra wait time)', async () => {
+  const p2pTrip = makeBooking({
+    id: 91,
+    reference_code: 'BS-P2P91',
+    status: 'confirmed',
+    service_type: 'point_to_point',
+    pricing_mode: 'distance',
+    distance_miles: 10,
+    pickup_datetime: '2026-12-29T18:00:00.000Z',
+    estimated_end_datetime: '2026-12-29T18:45:00.000Z',
+    pickup_address: 'Nashville International Airport (BNA)',
+    dropoff_address: 'Downtown Nashville, TN',
+    subtotal: 55,
+    discount_amount: 0,
+    estimated_total: 55,
+  });
+
+  const { db } = createMockDb({ bookings: [p2pTrip] });
+  const env = makeMockEnv(db, { ADMIN_PASSWORD: 'secret', SESSION_SECRET: 'secret-session-key' });
+  const cookie = (await createSessionCookie(env, true)).split(';')[0];
+  const ctx = makeMockCtx();
+  const headers = { 'Content-Type': 'application/json', Cookie: cookie, Origin: 'https://blackslate.test' };
+
+  // P2P reroute with +10 added miles + 15 min extra wait -> $30.00 mileage + $16.25 wait = +$46.25 -> $101.25
+  const res = await worker.fetch(
+    new Request('https://blackslate.test/api/admin/bookings/91/adjust', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        reroute_mode: 'extra_stop',
+        new_dropoff_address: 'Franklin, TN',
+        extra_miles: 10,
+        extra_minutes: 15,
+      }),
+    }),
+    env,
+    ctx
+  );
+  assert.equal(res.status, 200);
+  const body = (await res.json()) as {
+    ok: boolean;
+    booking: BookingRecord;
+    preview: { is_hourly: boolean; reroute_mode: string; mileage_fee: number; time_fee: number };
+  };
+  assert.equal(body.preview.is_hourly, false);
+  assert.equal(body.preview.reroute_mode, 'extra_stop');
+  assert.equal(body.preview.mileage_fee, 30);
+  assert.equal(body.preview.time_fee, 16.25);
+  assert.equal(body.booking.estimated_total, 101.25);
 });
