@@ -324,17 +324,19 @@
       }
     }
 
-    const badge = (label, ok) =>
+    const badge = (label, ok, statusText = null) =>
       `<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border ${
         ok
           ? 'bg-emerald-500/15 border-emerald-400/40 text-emerald-300'
           : 'bg-amber-500/15 border-amber-400/40 text-amber-300'
-      }"><span class="w-1.5 h-1.5 rounded-full ${ok ? 'bg-emerald-400' : 'bg-amber-400'}"></span>${label}: ${ok ? 'Live' : 'Dry-Run'}</span>`;
+      }"><span class="w-1.5 h-1.5 rounded-full ${ok ? 'bg-emerald-400' : 'bg-amber-400'}"></span>${label}: ${statusText || (ok ? 'Live' : 'Dry-Run')}</span>`;
 
     $('integrationBadges').innerHTML = [
       badge('Resend Email/.ics', data.integrations?.resend_configured),
       badge('Twilio SMS', data.integrations?.twilio_configured),
-      badge('Google Maps', data.integrations?.google_maps_configured),
+      data.integrations?.google_maps_configured
+        ? badge('Google Maps', true, 'Live')
+        : badge('Maps & Routing', true, 'Live (OSRM)'),
     ].join('');
 
     // Charts
