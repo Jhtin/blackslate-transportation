@@ -39,6 +39,7 @@
     html, body { background-color: #090B10; color: #F3F4F6; overflow-x: clip; }
     input, select, textarea { font-size: 16px !important; color-scheme: dark; max-width: 100%; }
     .tabular-nums { font-variant-numeric: tabular-nums; }
+    .admin-map-dark .leaflet-container { background: #090B10 !important; }
     .admin-map-dark .leaflet-tile-pane {
       filter: invert(100%) hue-rotate(180deg) brightness(92%) contrast(94%) saturate(80%);
     }
@@ -808,7 +809,7 @@
         <div class="space-y-2.5">
           <div class="relative rounded-2xl overflow-hidden border border-white/10 bg-obsidian admin-map-dark">
             <div id="tbMapCanvas" class="w-full h-56 sm:h-72 z-0"></div>
-            <div id="tbMapStats" class="absolute top-3 left-3 z-[400] px-3 py-1.5 rounded-xl bg-obsidian/90 backdrop-blur-md border border-gold/35 text-[11px] text-slate-200 shadow-lg">
+            <div id="tbMapStats" class="absolute top-3 right-3 z-[400] px-3 py-1.5 rounded-xl bg-obsidian/90 backdrop-blur-md border border-gold/35 text-[11px] text-slate-200 shadow-lg">
               Loading live route map...
             </div>
             <div class="absolute bottom-3 left-3 z-[400] flex items-center gap-2 text-[10px] bg-obsidian/85 backdrop-blur-md border border-white/10 px-2.5 py-1 rounded-lg">

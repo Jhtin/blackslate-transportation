@@ -2058,6 +2058,7 @@
                 weight: 4,
                 opacity: 0.92,
               }).addTo(tbLayerGroup);
+              tbMap.invalidateSize();
               tbMap.fitBounds(line.getBounds(), { padding: [36, 36] });
               const miles = (rt.distance / 1609.344).toFixed(1);
               const mins = Math.round(rt.duration / 60);
