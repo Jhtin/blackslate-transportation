@@ -1637,18 +1637,19 @@
     const BNA_LABEL = 'Nashville International Airport (BNA)';
     const pickup = $('pickupAddress');
     const dropoff = $('dropoffAddress');
-    const pickupMapBtn = document.querySelector('[data-open-map="pickup"]');
-    const dropoffMapBtn = document.querySelector('[data-open-map="dropoff"]');
+    const mapBtn = document.querySelector('.open-map-btn');
     const styleWrap = $('airportPickupStyle')?.closest('div');
     const zone = (state.config?.flat_zones || []).find((z) => Number(z.id) === Number(state.flatZoneId));
 
-    // Reset lock styling first
+    // Reset lock styling first (keep the single Pin on Map button always visible!)
     [pickup, dropoff].forEach((el) => {
       el.readOnly = false;
       el.classList.remove('opacity-70', 'cursor-not-allowed', 'bg-obsidian/80');
     });
-    pickupMapBtn?.classList.remove('hidden');
-    dropoffMapBtn?.classList.remove('hidden');
+    if (mapBtn) {
+      mapBtn.classList.remove('hidden');
+      mapBtn.dataset.openMap = 'pickup';
+    }
 
     if (!isFlat) {
       pickup.placeholder = 'e.g., 807 Clark Pl, Nashville or Hotel';
@@ -1665,7 +1666,8 @@
       pickup.readOnly = true;
       pickup.classList.add('opacity-70', 'cursor-not-allowed', 'bg-obsidian/80');
       state.pins.pickup = { lat: BNA_ANCHOR.lat, lng: BNA_ANCHOR.lng };
-      pickupMapBtn?.classList.add('hidden');
+      // Smart target: open Map directly on Drop-off since Pickup is locked to BNA
+      if (mapBtn) mapBtn.dataset.openMap = 'dropoff';
 
       dropoff.placeholder = zoneHint;
       if (dropoff.value === BNA_LABEL) dropoff.value = '';
@@ -1676,7 +1678,8 @@
       dropoff.readOnly = true;
       dropoff.classList.add('opacity-70', 'cursor-not-allowed', 'bg-obsidian/80');
       state.pins.dropoff = { lat: BNA_ANCHOR.lat, lng: BNA_ANCHOR.lng };
-      dropoffMapBtn?.classList.add('hidden');
+      // Smart target: open Map directly on Pickup since Drop-off is locked to BNA
+      if (mapBtn) mapBtn.dataset.openMap = 'pickup';
 
       pickup.placeholder = zoneHint;
       if (pickup.value === BNA_LABEL) pickup.value = '';
