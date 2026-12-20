@@ -22,7 +22,7 @@ Built on **Cloudflare Workers + D1 (SQLite)** with **OSRM + Nominatim** road rou
 │       ├── receipt.ts        # Branded printable HTML receipt renderer
 │       ├── routing.ts        # OSRM/Nominatim road distance, duration & radius checks
 │       └── scheduling.ts     # Travel-time feasibility & conflict resolution engine
-├── migrations/               # Ordered D1 SQL migrations (0001_init.sql .. 0007_perf_indexes.sql)
+├── migrations/               # Ordered D1 SQL migrations (0001_init.sql .. 0008_trip_adjustments.sql)
 ├── public/
 │   ├── index.html            # Public booking site & interactive fare estimator
 │   ├── admin.html            # Executive Admin & Dispatch Command Center
@@ -86,10 +86,10 @@ Built on **Cloudflare Workers + D1 (SQLite)** with **OSRM + Nominatim** road rou
    Every push and pull request to `main` or `dev` runs `.github/workflows/ci.yml`:
    - `npm run typecheck` (`tsc --strict --noEmit`)
    - `npm run check:js` (`node --check` on all frontend JS modules)
-   - `npm test` (32 automated unit, scheduling, audit, and security tests)
+   - `npm test` (43 automated unit, scheduling, audit, and security tests)
    - `npm run build:dry-run` (`wrangler deploy --dry-run`)
 3. **Database Migration Discipline**
-   - Migrations in `migrations/` are append-only and numbered sequentially (`0008_...sql`).
+   - Migrations in `migrations/` are append-only and numbered sequentially (`0009_...sql`).
    - Always test locally with `npm run db:migrate:local` first.
    - **Critical:** Apply new migrations to remote D1 (`npm run db:migrate:remote`) **before** merging/deploying Worker code that depends on the new schema.
 4. **Secrets Management**
