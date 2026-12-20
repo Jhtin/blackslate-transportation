@@ -3665,122 +3665,264 @@
     });
   }
 
+  function getPreferredNavApp() {
+    try {
+      const saved = localStorage.getItem('bs_nav_app');
+      if (saved === 'apple' || saved === 'google') return saved;
+    } catch {}
+    return /iPhone|iPad|iPod|Macintosh/i.test(navigator.userAgent || '') ? 'apple' : 'google';
+  }
+
+  function buildStopNavUrl(app, destinationQuery) {
+    const q = encodeURIComponent(destinationQuery || '');
+    return app === 'apple'
+      ? `https://maps.apple.com/?daddr=${q}&dirflg=d`
+      : `https://www.google.com/maps/dir/?api=1&destination=${q}&travelmode=driving`;
+  }
+
+  function buildFullRouteNavUrl(app, originQuery, destinationQuery) {
+    if (!destinationQuery) return buildStopNavUrl(app, originQuery);
+    const o = encodeURIComponent(originQuery || '');
+    const d = encodeURIComponent(destinationQuery || '');
+    return app === 'apple'
+      ? `https://maps.apple.com/?saddr=${o}&daddr=${d}&dirflg=d`
+      : `https://www.google.com/maps/dir/?api=1&origin=${o}&destination=${d}&travelmode=driving`;
+  }
+
+  function driverInitials(name) {
+    const parts = String(name || 'VIP').trim().split(/\s+/).filter(Boolean);
+    if (!parts.length) return 'V';
+    if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+    return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+  }
+
   async function openTripBriefModal(b) {
     $('tbRef').textContent = b.reference_code;
     const stBadge = $('tbStatusBadge');
     stBadge.textContent = b.status;
     stBadge.className = `px-2.5 py-0.5 rounded-full border text-[10px] uppercase tracking-wider font-semibold ${statusBadgeCls(b.status)}`;
     $('tbServiceBadge').textContent = (b.service_type || '').replace(/_/g, ' ');
-    $('tbTitle').textContent = `${b.customer_name} · ${fmtDate(b.pickup_datetime)}`;
+    $('tbTitle').textContent = fmtDate(b.pickup_datetime);
+    const endEl = $('tbEndTime');
+    if (b.estimated_end_datetime) {
+      const endShort =
+        window.BlackSlateUI?.formatNashville(b.estimated_end_datetime, { hour: 'numeric', minute: '2-digit' }) ||
+        fmtDate(b.estimated_end_datetime);
+      endEl.textContent = `→ ${endShort}${b.duration_hours ? ` (${b.duration_hours}h)` : ''}`;
+      endEl.classList.remove('hidden');
+    } else {
+      endEl.classList.add('hidden');
+    }
+
+    // Live countdown pill for active upcoming trips
+    const cdEl = $('tbCountdownBadge');
+    const diffMin = Math.round((new Date(b.pickup_datetime).getTime() - Date.now()) / 60000);
+    if (b.status !== 'completed' && b.status !== 'cancelled' && Number.isFinite(diffMin)) {
+      cdEl.textContent =
+        diffMin <= 0
+          ? 'Now / Active'
+          : diffMin < 60
+            ? `In ${diffMin}m`
+            : diffMin < 24 * 60
+              ? `In ${Math.floor(diffMin / 60)}h ${diffMin % 60}m`
+              : `In ${Math.round(diffMin / (24 * 60))}d`;
+      cdEl.classList.remove('hidden');
+    } else {
+      cdEl.classList.add('hidden');
+    }
+
     $('tbTotal').textContent = money(b.estimated_total);
-    $('tbReceiptLink').href = `/api/bookings/${encodeURIComponent(b.reference_code)}/receipt`;
-    $('tbIcsLink').href = `/api/bookings/${encodeURIComponent(b.reference_code)}/ics`;
+    $('tbPayNote').textContent = b.status === 'completed' ? 'Settled In-Person' : 'Pay In-Person';
 
     const pickupQuery =
       b.pickup_lat != null && b.pickup_lng != null ? `${b.pickup_lat},${b.pickup_lng}` : b.pickup_address || '';
     const dropoffQuery =
       b.dropoff_lat != null && b.dropoff_lng != null ? `${b.dropoff_lat},${b.dropoff_lng}` : b.dropoff_address || '';
+    const receiptUrl = `/api/bookings/${encodeURIComponent(b.reference_code)}/receipt`;
+    const icsUrl = `/api/bookings/${encodeURIComponent(b.reference_code)}/ics`;
+    let navApp = getPreferredNavApp();
 
-    const gmapsPickupUrl = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(pickupQuery)}&travelmode=driving`;
-    const gmapsFullUrl = dropoffQuery
-      ? `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(pickupQuery)}&destination=${encodeURIComponent(dropoffQuery)}&travelmode=driving`
-      : gmapsPickupUrl;
-    const appleMapsUrl = dropoffQuery
-      ? `https://maps.apple.com/?saddr=${encodeURIComponent(pickupQuery)}&daddr=${encodeURIComponent(dropoffQuery)}&dirflg=d`
-      : `https://maps.apple.com/?daddr=${encodeURIComponent(pickupQuery)}&dirflg=d`;
+    const copyBtnSvg = `<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>`;
+    const checkSvg = `<svg class="w-3.5 h-3.5 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`;
+    const navArrowSvg = `<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>`;
 
-    $('tbNavLinks').innerHTML = `
-      <a href="${esc(gmapsPickupUrl)}" target="_blank" class="px-3.5 py-2 rounded-xl bg-gold/15 hover:bg-gold/25 border border-gold/40 text-gold-light font-semibold inline-flex items-center gap-1.5 transition">
-        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>
-        <span>Pickup</span>
-      </a>
-      <a href="${esc(gmapsFullUrl)}" target="_blank" class="px-3.5 py-2 rounded-xl bg-obsidian border border-white/15 hover:border-gold/50 text-white font-medium inline-flex items-center gap-1.5 transition">
-        <svg class="w-3.5 h-3.5 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/></svg>
-        <span>Google Maps</span>
-      </a>
-      <a href="${esc(appleMapsUrl)}" target="_blank" class="px-3.5 py-2 rounded-xl bg-obsidian border border-white/15 hover:border-gold/50 text-slate-200 font-medium inline-flex items-center gap-1.5 transition">
-        <svg class="w-3.5 h-3.5 text-gold-light" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>
-        <span>Apple Maps</span>
-      </a>
-    `;
+    const updateNavAppLinks = () => {
+      const pLink = $('tbGoPickupBtn');
+      const dLink = $('tbGoDropoffBtn');
+      const fullLink = $('tbFullRouteLink');
+      if (pLink) pLink.href = buildStopNavUrl(navApp, pickupQuery);
+      if (dLink && dropoffQuery) dLink.href = buildStopNavUrl(navApp, dropoffQuery);
+      if (fullLink) fullLink.href = buildFullRouteNavUrl(navApp, pickupQuery, dropoffQuery);
+      document.querySelectorAll('.tb-nav-provider').forEach((btn) => {
+        const active = btn.dataset.navApp === navApp;
+        btn.className = active
+          ? 'tb-nav-provider px-2.5 py-1 rounded-full bg-gold/20 text-gold-light font-semibold transition'
+          : 'tb-nav-provider px-2.5 py-1 rounded-full text-slate-400 hover:text-white font-medium transition';
+      });
+    };
 
-    const ico = (path, cls = 'text-gold/90') =>
-      `<svg class="w-3.5 h-3.5 ${cls} shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${path}</svg>`;
-
-    const schedTone =
-      b.scheduling_status === 'AVAILABLE'
-        ? 'text-emerald-300'
-        : b.scheduling_status === 'ALTERNATIVE_AVAILABLE'
-          ? 'text-gold-light'
-          : 'text-amber-300';
-
-    $('tbInfoGrid').innerHTML = `
-      <div class="p-4 rounded-2xl bg-obsidian/80 border border-white/[0.08] space-y-2.5">
-        <p class="text-[10px] font-semibold uppercase tracking-[0.18em] text-gold">Passenger</p>
-        <p class="text-sm font-semibold text-white">${esc(b.customer_name)}</p>
-        <div class="space-y-2 text-slate-300">
-          <a href="tel:${esc(b.customer_phone.replace(/\D/g, ''))}" class="flex items-center gap-2 text-gold-light hover:underline tabular-nums">
-            ${ico('<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>')}
-            <span>${esc(b.customer_phone)}</span>
-          </a>
-          <a href="mailto:${esc(b.customer_email)}" class="flex items-center gap-2 text-slate-400 hover:text-white truncate">
-            ${ico('<rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>')}
-            <span class="truncate">${esc(b.customer_email)}</span>
-          </a>
-          <div class="flex items-center gap-3 pt-1.5 border-t border-white/[0.07]">
-            <span class="inline-flex items-center gap-1.5 text-white font-medium">${ico('<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/>')}${b.passengers}</span>
-            <span class="inline-flex items-center gap-1.5 text-white font-medium">${ico('<rect width="20" height="14" x="2" y="7" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/>')}${b.luggage}</span>
-            ${b.flight_number ? `<span class="inline-flex items-center gap-1.5 text-gold-light font-medium">${ico('<path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/>')}${esc(b.flight_number)}</span>` : ''}
-          </div>
+    // 1. HERO ROUTE CARD — Addresses immediately visible at the top (Grab / Uber style)
+    $('tbRouteCard').innerHTML = `
+      <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-white/[0.07]">
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="text-[10px] font-semibold uppercase tracking-[0.2em] text-gold">Trip Route</span>
+          <span id="tbRouteMeta" class="text-[11px] text-slate-400 tabular-nums">Resolving route...</span>
+        </div>
+        <div class="inline-flex items-center p-0.5 rounded-full bg-graphite border border-white/10 text-[10px]">
+          <button type="button" data-nav-app="apple" class="tb-nav-provider">Apple Maps</button>
+          <button type="button" data-nav-app="google" class="tb-nav-provider">Google Maps</button>
         </div>
       </div>
 
-      <div class="p-4 rounded-2xl bg-obsidian/80 border border-white/[0.08] space-y-2.5">
-        <p class="text-[10px] font-semibold uppercase tracking-[0.18em] text-gold">Route &amp; Time</p>
-        <div class="space-y-2 text-slate-300">
-          <div class="flex items-start gap-2">
-            ${ico('<rect width="18" height="18" x="3" y="4" rx="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/>')}
-            <div>
-              <p class="font-semibold text-white tabular-nums">${esc(fmtDate(b.pickup_datetime))}</p>
-              ${b.estimated_end_datetime ? `<p class="text-[11px] text-slate-400 tabular-nums">→ ${esc(fmtDate(b.estimated_end_datetime))}${b.duration_hours ? ` (${b.duration_hours}h)` : ''}</p>` : ''}
+      <div class="space-y-3.5">
+        <!-- STOP A: PICKUP -->
+        <div class="flex items-start gap-3">
+          <div class="flex flex-col items-center pt-1 shrink-0 self-stretch">
+            <span class="w-6 h-6 rounded-full bg-gold text-obsidian text-[11px] font-bold flex items-center justify-center shadow-[0_0_12px_rgba(200,169,106,0.45)]">A</span>
+            <span class="w-0.5 flex-1 min-h-[22px] my-1 bg-gradient-to-b from-gold/70 via-white/20 to-emerald-400/70 rounded-full"></span>
+          </div>
+          <div class="min-w-0 flex-1 flex items-start justify-between gap-2.5">
+            <div class="min-w-0">
+              <p class="text-[10px] font-semibold uppercase tracking-[0.16em] text-gold-light">Pickup</p>
+              <p class="text-sm sm:text-base font-semibold text-white leading-snug mt-0.5 break-words">${esc(b.pickup_address)}</p>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0 pt-0.5">
+              <button type="button" id="tbCopyPickupBtn" title="Copy Pickup Address" aria-label="Copy Pickup Address" class="w-9 h-9 rounded-full bg-white/[0.05] hover:bg-white/[0.12] border border-white/10 text-slate-300 hover:text-white flex items-center justify-center transition">
+                ${copyBtnSvg}
+              </button>
+              <a id="tbGoPickupBtn" href="${esc(buildStopNavUrl(navApp, pickupQuery))}" target="_blank" rel="noopener" class="min-h-[36px] px-3.5 py-1.5 rounded-full bg-gradient-to-r from-gold-light via-gold to-gold-dark text-obsidian font-semibold text-xs inline-flex items-center gap-1.5 shadow-md shadow-gold/20 active:scale-95 transition">
+                ${navArrowSvg}
+                <span>Go</span>
+              </a>
             </div>
           </div>
-          <div class="flex items-start gap-2 pt-1.5 border-t border-white/[0.07]">
-            ${ico('<path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/>', 'text-gold-light')}
-            <span class="text-white leading-snug">${esc(b.pickup_address)}</span>
-          </div>
-          <div class="flex items-start gap-2">
-            ${ico('<path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" x2="4" y1="22" y2="15"/>', 'text-emerald-400')}
-            <span class="text-slate-200 leading-snug">${esc(b.dropoff_address || 'As-directed standby')}</span>
-          </div>
         </div>
-      </div>
 
-      <div class="p-4 rounded-2xl bg-obsidian/80 border border-white/[0.08] space-y-2.5">
-        <p class="text-[10px] font-semibold uppercase tracking-[0.18em] text-gold">Dispatch</p>
-        <div class="space-y-2 text-slate-300">
-          <div class="flex items-center gap-2">
-            ${ico('<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>')}
-            <span class="font-semibold text-white">${esc(b.driver_name || 'Unassigned')}</span>
+        <!-- STOP B: DROP-OFF -->
+        <div class="flex items-start gap-3">
+          <div class="flex flex-col items-center pt-0.5 shrink-0">
+            <span class="w-6 h-6 rounded-full bg-emerald-400 text-obsidian text-[11px] font-bold flex items-center justify-center shadow-[0_0_12px_rgba(52,211,153,0.4)]">B</span>
           </div>
-          <div class="flex items-center gap-2">
-            ${ico('<path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><path d="M9 17h6"/><circle cx="17" cy="17" r="2"/>')}
-            <span class="truncate">${esc(b.vehicle_name)}</span>
+          <div class="min-w-0 flex-1 flex items-start justify-between gap-2.5">
+            <div class="min-w-0">
+              <p class="text-[10px] font-semibold uppercase tracking-[0.16em] text-emerald-300">Drop-off</p>
+              <p class="text-sm sm:text-base font-semibold ${b.dropoff_address ? 'text-slate-100' : 'text-slate-400 italic'} leading-snug mt-0.5 break-words">${esc(b.dropoff_address || 'As-directed / Hourly standby')}</p>
+            </div>
+            ${
+              dropoffQuery
+                ? `<div class="flex items-center gap-1.5 shrink-0 pt-0.5">
+                    <button type="button" id="tbCopyDropoffBtn" title="Copy Drop-off Address" aria-label="Copy Drop-off Address" class="w-9 h-9 rounded-full bg-white/[0.05] hover:bg-white/[0.12] border border-white/10 text-slate-300 hover:text-white flex items-center justify-center transition">
+                      ${copyBtnSvg}
+                    </button>
+                    <a id="tbGoDropoffBtn" href="${esc(buildStopNavUrl(navApp, dropoffQuery))}" target="_blank" rel="noopener" class="min-h-[36px] px-3.5 py-1.5 rounded-full bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/45 text-emerald-200 font-semibold text-xs inline-flex items-center gap-1.5 active:scale-95 transition">
+                      ${navArrowSvg}
+                      <span>Go</span>
+                    </a>
+                  </div>`
+                : ''
+            }
           </div>
-          <div class="flex items-center gap-2">
-            ${ico('<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/><path d="m9 12 2 2 4-4"/>', schedTone)}
-            <span class="font-medium ${schedTone}">${esc((b.scheduling_status || 'UNVERIFIED').replace(/_/g, ' '))}</span>
-          </div>
-          <div class="flex items-center gap-2 pt-1.5 border-t border-white/[0.07]">
-            ${ico('<rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/>')}
-            <span class="text-white tabular-nums">${money(b.estimated_total)}</span>
-            <span class="text-slate-400 text-[11px]">· Pay In-Person</span>
-          </div>
-          ${b.admin_notes ? `<div class="flex items-start gap-2 text-[11px] text-slate-400">${ico('<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>', 'text-slate-500')}<span class="leading-snug">${esc(b.admin_notes)}</span></div>` : ''}
         </div>
       </div>
     `;
 
+    $('tbMapOverlayLink').innerHTML = `
+      <a id="tbFullRouteLink" href="${esc(buildFullRouteNavUrl(navApp, pickupQuery, dropoffQuery))}" target="_blank" rel="noopener" class="px-3 py-1 rounded-full bg-obsidian/90 hover:bg-obsidian border border-gold/40 text-gold-light text-[10px] font-semibold inline-flex items-center gap-1 shadow-lg transition">
+        ${navArrowSvg}
+        <span>Full Route</span>
+      </a>
+    `;
+
+    updateNavAppLinks();
+    document.querySelectorAll('.tb-nav-provider').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        navApp = btn.dataset.navApp;
+        try {
+          localStorage.setItem('bs_nav_app', navApp);
+        } catch {}
+        updateNavAppLinks();
+      });
+    });
+
+    const wireCopyBtn = (btnId, text, label) => {
+      $(btnId)?.addEventListener('click', async () => {
+        try {
+          await navigator.clipboard?.writeText(text);
+          const el = $(btnId);
+          if (el) {
+            el.innerHTML = checkSvg;
+            setTimeout(() => {
+              el.innerHTML = copyBtnSvg;
+            }, 1500);
+          }
+          toast(`${label} address copied`);
+        } catch {}
+      });
+    };
+    wireCopyBtn('tbCopyPickupBtn', b.pickup_address || '', 'Pickup');
+    if (b.dropoff_address) wireCopyBtn('tbCopyDropoffBtn', b.dropoff_address, 'Drop-off');
+
+    // 2. PASSENGER & 1-TAP DRIVER CONTACT CARD (Grab / Uber Rider Row)
+    const phoneClean = (b.customer_phone || '').replace(/\D/g, '');
+    const enRouteSms = buildQuickSmsHref(
+      b.customer_phone,
+      `Hello ${b.customer_name}, this is Kyle with BlackSlate Transportation. I am en route in the 2025 Black Chevrolet Suburban for your pickup (${b.reference_code}).`
+    );
+    const arrivedSms = buildQuickSmsHref(
+      b.customer_phone,
+      `Hello ${b.customer_name}, this is Kyle with BlackSlate Transportation. I have arrived at your pickup location (${b.reference_code}).`
+    );
+
+    $('tbPassengerCard').innerHTML = `
+      <div class="flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-11 h-11 rounded-full bg-gold/15 border border-gold/40 text-gold-light font-semibold text-sm flex items-center justify-center shrink-0">
+            ${esc(driverInitials(b.customer_name))}
+          </div>
+          <div class="min-w-0">
+            <p class="text-sm sm:text-base font-semibold text-white truncate">${esc(b.customer_name)}</p>
+            <div class="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[11px] text-slate-400 mt-0.5">
+              <span class="tabular-nums">${esc(b.customer_phone)}</span>
+              <span class="text-white/15">·</span>
+              <span class="inline-flex items-center gap-1 text-slate-300 tabular-nums">
+                <svg class="w-3 h-3 text-gold/80" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+                ${b.passengers} pax
+              </span>
+              <span class="inline-flex items-center gap-1 text-slate-300 tabular-nums">
+                <svg class="w-3 h-3 text-gold/80" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="20" height="14" x="2" y="7" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
+                ${b.luggage} ${Number(b.luggage) === 1 ? 'bag' : 'bags'}
+              </span>
+              ${
+                b.flight_number
+                  ? `<span class="inline-flex items-center gap-1 text-gold-light font-semibold">
+                      <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></svg>
+                      ${esc(b.flight_number)}
+                    </span>`
+                  : ''
+              }
+            </div>
+          </div>
+        </div>
+        <a href="tel:${esc(phoneClean)}" title="Call Passenger" class="min-h-[40px] px-4 py-2 rounded-full bg-white/[0.06] hover:bg-gold/20 border border-white/15 hover:border-gold/50 text-white hover:text-gold-light font-semibold text-xs inline-flex items-center gap-1.5 shrink-0 transition">
+          <svg class="w-4 h-4 text-gold-light" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+          <span>Call</span>
+        </a>
+      </div>
+
+      <!-- 1-Tap Driver Quick Texts -->
+      <div class="grid grid-cols-2 gap-2 pt-2.5 border-t border-white/[0.06]">
+        <a href="${esc(enRouteSms)}" class="min-h-[38px] px-3 py-2 rounded-xl bg-white/[0.04] hover:bg-gold/15 border border-white/10 hover:border-gold/40 text-gold-light font-medium text-xs inline-flex items-center justify-center gap-1.5 transition">
+          <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg>
+          <span>Text: On My Way</span>
+        </a>
+        <a href="${esc(arrivedSms)}" class="min-h-[38px] px-3 py-2 rounded-xl bg-white/[0.04] hover:bg-emerald-500/15 border border-white/10 hover:border-emerald-400/40 text-emerald-300 font-medium text-xs inline-flex items-center justify-center gap-1.5 transition">
+          <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+          <span>Text: I've Arrived</span>
+        </a>
+      </div>
+    `;
+
+    // 3. VIP / SPECIAL REQUESTS ALERT
     if (b.special_requests && b.special_requests.trim()) {
       $('tbSpecialText').textContent = b.special_requests;
       $('tbSpecialWrap').classList.remove('hidden');
@@ -3788,35 +3930,86 @@
       $('tbSpecialWrap').classList.add('hidden');
     }
 
-    $('tbQuickActions').innerHTML = `
-      <div class="flex flex-wrap items-center gap-2">
-        <a href="tel:${esc(b.customer_phone.replace(/\D/g, ''))}" class="px-3.5 py-2 rounded-xl bg-obsidian border border-white/15 hover:border-gold/50 text-white font-semibold inline-flex items-center gap-1.5 transition">
-          <svg class="w-3.5 h-3.5 text-gold-light" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
-          <span>Call</span>
-        </a>
-        <a href="${esc(buildQuickSmsHref(b.customer_phone, `Hello ${b.customer_name}, this is Kyle with BlackSlate Transportation. I am en route in the 2025 Black Chevrolet Suburban for your pickup (${b.reference_code}).`))}" class="px-3.5 py-2 rounded-xl bg-obsidian border border-gold/35 hover:bg-gold/15 text-gold-light font-medium inline-flex items-center gap-1.5 transition">
-          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg>
-          <span>En Route</span>
-        </a>
-        <a href="${esc(buildQuickSmsHref(b.customer_phone, `Hello ${b.customer_name}, this is Kyle with BlackSlate Transportation. I have arrived at your pickup location (${b.reference_code}).`))}" class="px-3.5 py-2 rounded-xl bg-obsidian border border-emerald-400/35 hover:bg-emerald-500/15 text-emerald-300 font-medium inline-flex items-center gap-1.5 transition">
-          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
-          <span>Arrived</span>
-        </a>
-      </div>
-      <div class="flex flex-wrap items-center gap-2">
+    // 4. COLLAPSIBLE TRIP & DISPATCH DETAILS (Collapsed by Default)
+    const schedLabel = (b.scheduling_status || 'UNVERIFIED').replace(/_/g, ' ');
+    const schedTone =
+      b.scheduling_status === 'AVAILABLE'
+        ? 'text-emerald-300'
+        : b.scheduling_status === 'ALTERNATIVE_AVAILABLE'
+          ? 'text-gold-light'
+          : 'text-amber-300';
+
+    $('tbDetailsWrap').innerHTML = `
+      <button type="button" id="tbDetailsToggleBtn" aria-expanded="false" class="w-full px-4 py-3 flex items-center justify-between gap-2 text-left hover:bg-white/[0.03] transition">
+        <div class="min-w-0 flex flex-wrap items-center gap-x-2 gap-y-0.5">
+          <span class="text-xs font-semibold text-slate-200">Trip Details &amp; Docs</span>
+          <span class="text-[11px] text-slate-400 truncate">${esc(b.driver_name || 'Unassigned')} · ${esc(b.vehicle_name)} · <span class="${schedTone}">${esc(schedLabel)}</span></span>
+        </div>
+        <svg id="tbDetailsChevron" class="w-4 h-4 text-gold-light shrink-0 transition-transform duration-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+      </button>
+      <div id="tbDetailsPanel" class="hidden px-4 pb-4 pt-2.5 border-t border-white/[0.07] space-y-3 text-xs">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-slate-300">
+          <div><span class="text-[10px] uppercase tracking-wider text-slate-500 block">Chauffeur</span><span class="font-medium text-white">${esc(b.driver_name || 'Unassigned')}</span></div>
+          <div><span class="text-[10px] uppercase tracking-wider text-slate-500 block">Vehicle</span><span class="font-medium text-white">${esc(b.vehicle_name)}</span></div>
+          <div><span class="text-[10px] uppercase tracking-wider text-slate-500 block">Client Email</span><a href="mailto:${esc(b.customer_email)}" class="text-gold-light hover:underline break-all">${esc(b.customer_email)}</a></div>
+          <div><span class="text-[10px] uppercase tracking-wider text-slate-500 block">Schedule Check</span><span class="font-medium ${schedTone}">${esc(schedLabel)}</span></div>
+        </div>
         ${
-          b.status === 'confirmed'
-            ? `<button type="button" id="tbCompleteRideBtn" class="px-4 py-2 rounded-xl bg-blue-500/20 hover:bg-blue-500/30 border border-blue-400/40 text-blue-200 font-semibold inline-flex items-center gap-1.5 transition">
-                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
-                <span>Complete Ride</span>
-              </button>`
+          b.admin_notes
+            ? `<div class="pt-2 border-t border-white/[0.06] text-[11px] text-slate-400"><span class="uppercase tracking-wider text-[10px] text-slate-500 mr-1.5">Admin Note:</span>${esc(b.admin_notes)}</div>`
             : ''
         }
-        <button type="button" id="tbOpenDispatchBtn" class="px-4 py-2 rounded-xl bg-gold hover:bg-gold-light text-obsidian font-semibold inline-flex items-center gap-1.5 transition">
-          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="21" x2="14" y1="4" y2="4"/><line x1="10" x2="3" y1="4" y2="4"/><line x1="21" x2="12" y1="12" y2="12"/><line x1="8" x2="3" y1="12" y2="12"/><line x1="21" x2="16" y1="20" y2="20"/><line x1="12" x2="3" y1="20" y2="20"/><line x1="14" x2="14" y1="2" y2="6"/><line x1="8" x2="8" y1="10" y2="14"/><line x1="16" x2="16" y1="18" y2="22"/></svg>
-          <span>${b.status === 'completed' || b.status === 'cancelled' ? 'Reopen / Dispatch' : 'Dispatch'}</span>
-        </button>
+        <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-white/[0.06]">
+          <a href="${esc(receiptUrl)}" target="_blank" class="px-3.5 py-2 rounded-full bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 text-slate-200 font-medium inline-flex items-center gap-1.5 transition">
+            <svg class="w-3.5 h-3.5 text-gold-light" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M14 8H8"/><path d="M16 12H8"/><path d="M13 16H8"/></svg>
+            <span>Receipt</span>
+          </a>
+          <a href="${esc(icsUrl)}" class="px-3.5 py-2 rounded-full bg-white/[0.05] hover:bg-gold/15 border border-gold/35 text-gold-light font-medium inline-flex items-center gap-1.5 transition">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect width="18" height="18" x="3" y="4" rx="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>
+            <span>Calendar (.ics)</span>
+          </a>
+        </div>
       </div>
+    `;
+
+    $('tbDetailsToggleBtn')?.addEventListener('click', () => {
+      const panel = $('tbDetailsPanel');
+      const chev = $('tbDetailsChevron');
+      const open = panel.classList.toggle('hidden') === false;
+      $('tbDetailsToggleBtn').setAttribute('aria-expanded', open ? 'true' : 'false');
+      chev?.classList.toggle('rotate-180', open);
+    });
+
+    // 5. STICKY BOTTOM ACTION BAR (Clean 2-Button Grab / Uber Hierarchy)
+    const primaryCta =
+      b.status === 'confirmed'
+        ? `<button type="button" id="tbCompleteRideBtn" class="btn-gold-sheen flex-1 sm:flex-none min-h-[44px] px-6 py-2.5 rounded-full bg-gradient-to-r from-emerald-400 to-emerald-500 text-obsidian font-semibold text-xs inline-flex items-center justify-center gap-2 shadow-lg shadow-emerald-500/20 active:scale-[0.98] transition">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+            <span>Complete Ride</span>
+          </button>`
+        : b.status === 'pending'
+          ? `<button type="button" id="tbPrimaryDispatchBtn" class="btn-gold-sheen flex-1 sm:flex-none min-h-[44px] px-6 py-2.5 rounded-full bg-gradient-to-r from-gold-light via-gold to-gold-dark text-obsidian font-semibold text-xs inline-flex items-center justify-center gap-2 shadow-lg shadow-gold/20 active:scale-[0.98] transition">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+              <span>Validate &amp; Confirm</span>
+            </button>`
+          : `<button type="button" id="tbPrimaryDispatchBtn" class="btn-gold-sheen flex-1 sm:flex-none min-h-[44px] px-6 py-2.5 rounded-full bg-gradient-to-r from-gold-light via-gold to-gold-dark text-obsidian font-semibold text-xs inline-flex items-center justify-center gap-2 shadow-lg shadow-gold/20 active:scale-[0.98] transition">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+              <span>Reopen / Edit</span>
+            </button>`;
+
+    $('tbQuickActions').innerHTML = `
+      ${
+        b.status === 'confirmed'
+          ? `<button type="button" id="tbOpenDispatchBtn" class="min-h-[44px] px-4 py-2.5 rounded-full bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 text-slate-200 font-medium text-xs inline-flex items-center gap-1.5 transition">
+              <svg class="w-3.5 h-3.5 text-gold-light" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="21" x2="14" y1="4" y2="4"/><line x1="10" x2="3" y1="4" y2="4"/><line x1="21" x2="12" y1="12" y2="12"/><line x1="8" x2="3" y1="12" y2="12"/><line x1="21" x2="16" y1="20" y2="20"/><line x1="12" x2="3" y1="20" y2="20"/><line x1="14" x2="14" y1="2" y2="6"/><line x1="8" x2="8" y1="10" y2="14"/><line x1="16" x2="16" y1="18" y2="22"/></svg>
+              <span>Edit / Dispatch</span>
+            </button>`
+          : `<a href="${esc(receiptUrl)}" target="_blank" class="min-h-[44px] px-4 py-2.5 rounded-full bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 text-slate-200 font-medium text-xs inline-flex items-center gap-1.5 transition">
+              <svg class="w-3.5 h-3.5 text-gold-light" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M14 8H8"/><path d="M16 12H8"/><path d="M13 16H8"/></svg>
+              <span>Receipt</span>
+            </a>`
+      }
+      ${primaryCta}
     `;
 
     $('tbCompleteRideBtn')?.addEventListener('click', async () => {
@@ -3843,13 +4036,15 @@
       }
     });
 
-    $('tbOpenDispatchBtn')?.addEventListener('click', () => {
+    const openDispatchFromBrief = () => {
       $('tripBriefModal').classList.add('hidden');
       openDispatchModal(b);
-    });
+    };
+    $('tbOpenDispatchBtn')?.addEventListener('click', openDispatchFromBrief);
+    $('tbPrimaryDispatchBtn')?.addEventListener('click', openDispatchFromBrief);
 
     $('tripBriefModal').classList.remove('hidden');
-    $('tbMapStats').textContent = 'Resolving live route & road distance...';
+    $('tbMapStats').textContent = 'Resolving live route...';
 
     // Initialize or reset Leaflet map
     if (window.L) {
@@ -3906,24 +4101,29 @@
                 opacity: 0.92,
               }).addTo(tbLayerGroup);
               tbMap.invalidateSize();
-              tbMap.fitBounds(line.getBounds(), { padding: [36, 36] });
+              tbMap.fitBounds(line.getBounds(), { padding: [32, 32] });
               const miles = (rt.distance / 1609.344).toFixed(1);
               const mins = Math.round(rt.duration / 60);
-              $('tbMapStats').innerHTML = `<strong class="text-gold-light tabular-nums">${miles} mi</strong> · <strong class="text-white tabular-nums">~${mins} min</strong> live road route`;
+              const routeSummaryHtml = `<strong class="text-gold-light tabular-nums">${miles} mi</strong> · <strong class="text-white tabular-nums">~${mins} min</strong>`;
+              $('tbMapStats').innerHTML = `${routeSummaryHtml} drive`;
+              if ($('tbRouteMeta')) $('tbRouteMeta').innerHTML = `· ${routeSummaryHtml}`;
               routeDrawn = true;
             }
           }
         } catch {}
         if (!routeDrawn) {
-          tbMap.fitBounds(boundsPts, { padding: [44, 44] });
-          $('tbMapStats').textContent = 'Pickup & drop-off pins plotted (road polyline unavailable)';
+          tbMap.fitBounds(boundsPts, { padding: [40, 40] });
+          $('tbMapStats').textContent = 'Pins plotted · Tap Go for turn-by-turn GPS';
+          if ($('tbRouteMeta')) $('tbRouteMeta').textContent = '· Direct pins';
         }
       } else if (pPt) {
         tbMap.setView([pPt.lat, pPt.lng], 13);
-        $('tbMapStats').textContent = 'Pickup location pinned · Drop-off as-directed';
+        $('tbMapStats').textContent = 'Pickup pinned · As-directed';
+        if ($('tbRouteMeta')) $('tbRouteMeta').textContent = '· As-directed';
       } else {
         tbMap.setView([36.1627, -86.7816], 11);
-        $('tbMapStats').textContent = 'Address could not be geocoded — use Google/Apple Maps buttons below';
+        $('tbMapStats').textContent = 'Tap Go above for GPS navigation';
+        if ($('tbRouteMeta')) $('tbRouteMeta').textContent = '';
       }
     }
   }
