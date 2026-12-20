@@ -5,10 +5,15 @@ function esc(str: string | null | undefined): string {
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
 }
 
-export function renderCorporateReceiptHtml(booking: BookingRecord, settings: SiteSettings): string {
+export function renderCorporateReceiptHtml(
+  booking: BookingRecord,
+  settings: SiteSettings,
+  verifyToken?: string | null
+): string {
   const pickupDate = new Date(booking.pickup_datetime).toLocaleString('en-US', {
     weekday: 'short',
     month: 'short',
@@ -209,7 +214,7 @@ export function renderCorporateReceiptHtml(booking: BookingRecord, settings: Sit
   </div>
 
   <div class="actions no-print">
-    <a href="/api/bookings/${encodeURIComponent(booking.reference_code)}/ics" class="btn secondary">Download .ics</a>
+    <a href="/api/bookings/${encodeURIComponent(booking.reference_code)}/ics${verifyToken ? `?verify=${encodeURIComponent(verifyToken)}` : ''}" class="btn secondary">Download .ics</a>
     <button type="button" onclick="window.print()" class="btn">Print / Save PDF</button>
   </div>
 </body>

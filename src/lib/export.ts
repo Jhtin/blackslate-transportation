@@ -1,7 +1,11 @@
 import type { BookingRecord, PricingConfig } from '../types';
 
 export function csvCell(val: unknown): string {
-  const s = String(val ?? '');
+  let s = String(val ?? '');
+  // Neutralize CSV / spreadsheet formula injection (DDE / Excel / Sheets)
+  if (/^[=+\-@\t\r]/.test(s)) {
+    s = `'${s}`;
+  }
   if (/[",\r\n]/.test(s)) {
     return `"${s.replace(/"/g, '""')}"`;
   }

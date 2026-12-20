@@ -4,13 +4,18 @@ import {
 } from './lib/availability';
 import {
   checkLoginRateLimit,
+  checkPublicRateLimit,
   clearLoginRateLimit,
+  clearPublicRateLimit,
   clearSessionCookie,
   createSessionCookie,
   getClientIp,
   isAuthenticatedAdmin,
   recordFailedLogin,
+  recordPublicRateLimitFailure,
+  revokeSessionToken,
   verifyAdminPassword,
+  verifySameOrigin,
 } from './lib/auth';
 import { dispatchBookingNotifications, notifyBookingStatusChange } from './lib/dispatch';
 import {
@@ -57,9 +62,58 @@ function json(data: unknown, status = 200, extraHeaders?: Record<string, string>
   });
 }
 
+const MAX_JSON_BODY_BYTES = 65536; // 64 KiB
+
+const HTML_CSP = [
+  "default-src 'self'",
+  "script-src 'self' 'unsafe-inline' https://cdn.tailwindcss.com https://unpkg.com https://cdn.jsdelivr.net",
+  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://unpkg.com",
+  "font-src 'self' https://fonts.gstatic.com data:",
+  "img-src 'self' data: blob: https://*.tile.openstreetmap.org https://unpkg.com",
+  "connect-src 'self' https://photon.komoot.io https://nominatim.openstreetmap.org https://router.project-osrm.org",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'none'",
+].join('; ');
+
+const API_CSP = "default-src 'none'; frame-ancestors 'none'";
+
+function withSecurityHeaders(response: Response, isHttps: boolean, isApi: boolean): Response {
+  const headers = new Headers(response.headers);
+  headers.set('X-Content-Type-Options', 'nosniff');
+  headers.set('X-Frame-Options', 'DENY');
+  headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
+  headers.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(self), payment=()');
+  if (isHttps) {
+    headers.set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+  }
+  const ct = (headers.get('Content-Type') || '').toLowerCase();
+  if (!headers.has('Content-Security-Policy')) {
+    if (ct.includes('text/html')) {
+      headers.set('Content-Security-Policy', HTML_CSP);
+    } else if (isApi) {
+      headers.set('Content-Security-Policy', API_CSP);
+    }
+  }
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  });
+}
+
 async function parseJsonBody<T>(request: Request): Promise<T | null> {
   try {
-    return (await request.json()) as T;
+    const contentLength = Number(request.headers.get('Content-Length') || 0);
+    if (Number.isFinite(contentLength) && contentLength > MAX_JSON_BODY_BYTES) {
+      return null;
+    }
+    const raw = await request.text();
+    if (raw.length > MAX_JSON_BODY_BYTES) {
+      return null;
+    }
+    return JSON.parse(raw) as T;
   } catch {
     return null;
   }
@@ -299,9 +353,22 @@ function sanitizePublicSettings(s: SiteSettings) {
 export default {
   async fetch(request: Request, env: AppEnv, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
-    const { pathname } = url;
-    const method = request.method.toUpperCase();
     const isHttps = url.protocol === 'https:';
+    const isApi = url.pathname.startsWith('/api/');
+    const res = await handleRequest(request, env, ctx, url, isHttps);
+    return withSecurityHeaders(res, isHttps, isApi);
+  },
+} satisfies ExportedHandler<AppEnv>;
+
+async function handleRequest(
+  request: Request,
+  env: AppEnv,
+  ctx: ExecutionContext,
+  url: URL,
+  isHttps: boolean
+): Promise<Response> {
+  const { pathname } = url;
+  const method = request.method.toUpperCase();
 
     try {
       // =====================================================================
@@ -570,6 +637,16 @@ export default {
         }
         if (body.customer_phone.replace(/\D/g, '').length < 10) {
           return json({ ok: false, error: 'Please enter a valid 10-digit mobile number for SMS dispatch alerts.' }, 400);
+        }
+        if (
+          body.customer_name.trim().length > 120 ||
+          body.customer_email.trim().length > 160 ||
+          body.customer_phone.trim().length > 32 ||
+          body.pickup_address.trim().length > 300 ||
+          (body.dropoff_address && body.dropoff_address.trim().length > 300) ||
+          (body.special_requests && body.special_requests.trim().length > 1000)
+        ) {
+          return json({ ok: false, error: 'One or more booking fields exceed the maximum allowed length.' }, 400);
         }
         if (!body.pickup_datetime) {
           return json({ ok: false, error: 'Pickup date and time are required.' }, 400);
@@ -1003,20 +1080,31 @@ export default {
         );
       }
 
-      // Rider self-service reservation status lookup (/track)
+      // Rider self-service reservation status lookup (/track) — rate-limited against brute force
       if (pathname === '/api/bookings/lookup' && method === 'POST') {
+        const clientIp = getClientIp(request);
+        const rate = await checkPublicRateLimit(env.DB, 'lookup', clientIp);
+        if (!rate.allowed) {
+          return json(
+            { ok: false, error: 'Too many lookup attempts. Please wait a few minutes and try again.' },
+            429,
+            { 'Retry-After': String(rate.retryAfterSeconds || 900) }
+          );
+        }
         const body = await parseJsonBody<{ reference_code?: string; contact?: string }>(request);
         const ref = (body?.reference_code || '').trim().toUpperCase();
         const contact = (body?.contact || '').trim();
-        if (!ref || !contact) {
+        if (!ref || !contact || ref.length > 32 || contact.length > 160) {
           return json({ ok: false, error: 'Please enter both your booking reference and email or last 4 digits of your phone.' }, 400);
         }
         const booking = await env.DB.prepare('SELECT * FROM bookings WHERE UPPER(reference_code) = ?')
           .bind(ref)
           .first<BookingRecord>();
         if (!booking || !matchesContact(booking, contact)) {
+          await recordPublicRateLimitFailure(env.DB, 'lookup', clientIp);
           return json({ ok: false, error: 'No matching reservation found. Double-check your reference code and email/phone.' }, 404);
         }
+        await clearPublicRateLimit(env.DB, 'lookup', clientIp);
         return json({
           ok: true,
           booking: {
@@ -1043,25 +1131,43 @@ export default {
         });
       }
 
-      // Corporate-ready Printable / PDF Receipt (Admin OR verified rider)
+      // Corporate-ready Printable / PDF Receipt (Admin OR verified rider; uniform 401 prevents ref enumeration)
       const receiptMatch = pathname.match(/^\/api\/bookings\/([A-Za-z0-9-]+)\/receipt$/);
       if (receiptMatch && method === 'GET') {
         const ref = receiptMatch[1].toUpperCase();
-        const verify = url.searchParams.get('verify') || '';
-        const [booking, settings, isAdmin] = await Promise.all([
+        const verify = (url.searchParams.get('verify') || '').trim();
+        const isAdmin = await isAuthenticatedAdmin(request, env);
+        const clientIp = getClientIp(request);
+
+        if (!isAdmin) {
+          const rate = await checkPublicRateLimit(env.DB, 'verify', clientIp);
+          if (!rate.allowed) {
+            return json(
+              { ok: false, error: 'Too many verification attempts. Please try again later.' },
+              429,
+              { 'Retry-After': String(rate.retryAfterSeconds || 900) }
+            );
+          }
+        }
+
+        const [booking, settings] = await Promise.all([
           env.DB.prepare('SELECT * FROM bookings WHERE UPPER(reference_code) = ?')
             .bind(ref)
             .first<BookingRecord>(),
           getSettings(env.DB),
-          isAuthenticatedAdmin(request, env),
         ]);
+
+        if (!isAdmin && (!booking || !matchesContact(booking, verify))) {
+          await recordPublicRateLimitFailure(env.DB, 'verify', clientIp);
+          return json({ ok: false, error: 'Verification required to view receipt.' }, 401);
+        }
         if (!booking) {
           return json({ ok: false, error: 'Booking not found.' }, 404);
         }
-        if (!isAdmin && !matchesContact(booking, verify)) {
-          return json({ ok: false, error: 'Verification required to view receipt.' }, 401);
+        if (!isAdmin) {
+          await clearPublicRateLimit(env.DB, 'verify', clientIp);
         }
-        return new Response(renderCorporateReceiptHtml(booking, settings), {
+        return new Response(renderCorporateReceiptHtml(booking, settings, isAdmin ? null : verify), {
           status: 200,
           headers: {
             'Content-Type': 'text/html; charset=utf-8',
@@ -1073,19 +1179,37 @@ export default {
       const icsMatch = pathname.match(/^\/api\/bookings\/([A-Za-z0-9-]+)\/ics$/);
       if (icsMatch && method === 'GET') {
         const ref = icsMatch[1].toUpperCase();
-        const verify = url.searchParams.get('verify') || '';
-        const [booking, settings, isAdmin] = await Promise.all([
+        const verify = (url.searchParams.get('verify') || '').trim();
+        const isAdmin = await isAuthenticatedAdmin(request, env);
+        const clientIp = getClientIp(request);
+
+        if (!isAdmin) {
+          const rate = await checkPublicRateLimit(env.DB, 'verify', clientIp);
+          if (!rate.allowed) {
+            return json(
+              { ok: false, error: 'Too many verification attempts. Please try again later.' },
+              429,
+              { 'Retry-After': String(rate.retryAfterSeconds || 900) }
+            );
+          }
+        }
+
+        const [booking, settings] = await Promise.all([
           env.DB.prepare('SELECT * FROM bookings WHERE UPPER(reference_code) = ?')
             .bind(ref)
             .first<BookingRecord>(),
           getSettings(env.DB),
-          isAuthenticatedAdmin(request, env),
         ]);
+
+        if (!isAdmin && (!booking || !matchesContact(booking, verify))) {
+          await recordPublicRateLimitFailure(env.DB, 'verify', clientIp);
+          return json({ ok: false, error: 'Verification required to download calendar invite.' }, 401);
+        }
         if (!booking) {
           return json({ ok: false, error: 'Booking not found.' }, 404);
         }
-        if (!isAdmin && !matchesContact(booking, verify)) {
-          return json({ ok: false, error: 'Verification required to download calendar invite.' }, 401);
+        if (!isAdmin) {
+          await clearPublicRateLimit(env.DB, 'verify', clientIp);
         }
         const ics = generateBookingIcs(booking, settings);
         return new Response(ics, {
@@ -1099,9 +1223,12 @@ export default {
       }
 
       // =====================================================================
-      // ADMIN AUTH API (with Persistent D1 Rate Limiting)
+      // ADMIN AUTH API (with Persistent D1 Rate Limiting, CSRF & Revocation)
       // =====================================================================
       if (pathname === '/api/admin/login' && method === 'POST') {
+        if (!verifySameOrigin(request, env)) {
+          return json({ ok: false, error: 'Cross-site request blocked.' }, 403);
+        }
         const clientIp = getClientIp(request);
         const rate = await checkLoginRateLimit(env.DB, clientIp);
         if (!rate.allowed) {
@@ -1138,6 +1265,10 @@ export default {
       }
 
       if (pathname === '/api/admin/logout' && method === 'POST') {
+        if (!verifySameOrigin(request, env)) {
+          return json({ ok: false, error: 'Cross-site request blocked.' }, 403);
+        }
+        await revokeSessionToken(request, env);
         return json({ ok: true }, 200, { 'Set-Cookie': clearSessionCookie(isHttps) });
       }
 
@@ -1150,6 +1281,9 @@ export default {
       // PROTECTED ADMIN API
       // =====================================================================
       if (pathname.startsWith('/api/admin/')) {
+        if (!verifySameOrigin(request, env)) {
+          return json({ ok: false, error: 'Cross-site request blocked.' }, 403);
+        }
         const authenticated = await isAuthenticatedAdmin(request, env);
         if (!authenticated) {
           return json({ ok: false, error: 'Unauthorized. Please sign in.' }, 401);
@@ -2111,8 +2245,8 @@ export default {
               )
               .run();
             return json({ ok: true, id: res.meta.last_row_id, code }, 201);
-          } catch (err) {
-            return json({ ok: false, error: `Could not create voucher (code may already exist): ${String(err)}` }, 409);
+          } catch {
+            return json({ ok: false, error: 'Could not create voucher. Promo code may already exist.' }, 409);
           }
         }
 
@@ -2222,8 +2356,7 @@ export default {
         500
       );
     }
-  },
-} satisfies ExportedHandler<AppEnv>;
+}
 
 function safeParseJsonArray(raw: string): string[] {
   try {

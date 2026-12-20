@@ -58,8 +58,12 @@ async function hmacSign(payload: string, secret: string): Promise<string> {
 }
 
 export const LOGIN_MAX_ATTEMPTS = 5;
+export const LOGIN_GLOBAL_MAX_ATTEMPTS = 15;
 export const LOGIN_WINDOW_MS = 15 * 60 * 1000; // 15 minutes
 export const LOGIN_LOCKOUT_MS = 15 * 60 * 1000; // 15 minutes
+export const PUBLIC_VERIFY_MAX_ATTEMPTS = 15;
+export const PUBLIC_VERIFY_WINDOW_MS = 15 * 60 * 1000;
+export const PUBLIC_VERIFY_LOCKOUT_MS = 15 * 60 * 1000;
 
 function getSessionSecret(env: AppEnv): string | null {
   const s = (env.SESSION_SECRET || '').trim();
@@ -69,26 +73,75 @@ function getSessionSecret(env: AppEnv): string | null {
   return null;
 }
 
+/**
+ * Strictly trust Cloudflare's edge-injected CF-Connecting-IP header.
+ * Never trust client-spoofable X-Forwarded-For headers.
+ */
 export function getClientIp(request: Request): string {
   const cfIp = request.headers.get('CF-Connecting-IP')?.trim();
-  if (cfIp) return cfIp;
-  const xff = request.headers.get('X-Forwarded-For')?.split(',')[0]?.trim();
-  if (xff) return xff;
-  return 'unknown';
+  if (cfIp && cfIp.length <= 64) return cfIp;
+  return 'local-dev';
 }
 
-export async function checkLoginRateLimit(
+/**
+ * CSRF protection via Origin / Referer / Sec-Fetch-Site validation on state-changing requests.
+ */
+export function verifySameOrigin(request: Request, env: AppEnv): boolean {
+  const method = request.method.toUpperCase();
+  if (method === 'GET' || method === 'HEAD' || method === 'OPTIONS') {
+    return true;
+  }
+
+  const reqOrigin = new URL(request.url).origin;
+  const allowedOrigins = new Set<string>([reqOrigin]);
+  if (env.APP_URL) {
+    try {
+      allowedOrigins.add(new URL(env.APP_URL).origin);
+    } catch {
+      // ignore invalid APP_URL
+    }
+  }
+
+  const secFetchSite = request.headers.get('Sec-Fetch-Site')?.trim().toLowerCase();
+  if (secFetchSite && secFetchSite === 'cross-site') {
+    return false;
+  }
+
+  const origin = request.headers.get('Origin')?.trim();
+  if (origin) {
+    if (origin === 'null') return false;
+    return allowedOrigins.has(origin);
+  }
+
+  const referer = request.headers.get('Referer')?.trim();
+  if (referer) {
+    try {
+      return allowedOrigins.has(new URL(referer).origin);
+    } catch {
+      return false;
+    }
+  }
+
+  // Non-browser API clients without Origin/Referer/Sec-Fetch-Site are allowed when authenticated
+  return true;
+}
+
+async function checkBucketRateLimit(
   db: D1Database,
-  ip: string,
-  nowMs = Date.now()
+  table: 'admin_login_attempts' | 'public_rate_limits',
+  keyCol: 'ip' | 'bucket',
+  keyVal: string,
+  maxAttempts: number,
+  windowMs: number,
+  nowMs: number
 ): Promise<{ allowed: boolean; retryAfterSeconds?: number; remainingAttempts: number }> {
   try {
     const row = await db
-      .prepare('SELECT failed_count, first_failed_at, locked_until FROM admin_login_attempts WHERE ip = ?')
-      .bind(ip)
+      .prepare(`SELECT failed_count, first_failed_at, locked_until FROM ${table} WHERE ${keyCol} = ?`)
+      .bind(keyVal)
       .first<{ failed_count: number; first_failed_at: string; locked_until: string | null }>();
     if (!row) {
-      return { allowed: true, remainingAttempts: LOGIN_MAX_ATTEMPTS };
+      return { allowed: true, remainingAttempts: maxAttempts };
     }
     if (row.locked_until) {
       const lockMs = new Date(row.locked_until).getTime();
@@ -101,15 +154,76 @@ export async function checkLoginRateLimit(
       }
     }
     const firstMs = new Date(row.first_failed_at).getTime();
-    if (!Number.isFinite(firstMs) || nowMs - firstMs > LOGIN_WINDOW_MS) {
-      return { allowed: true, remainingAttempts: LOGIN_MAX_ATTEMPTS };
+    if (!Number.isFinite(firstMs) || nowMs - firstMs > windowMs) {
+      return { allowed: true, remainingAttempts: maxAttempts };
     }
-    const remaining = Math.max(0, LOGIN_MAX_ATTEMPTS - Number(row.failed_count || 0));
+    const remaining = Math.max(0, maxAttempts - Number(row.failed_count || 0));
     return { allowed: remaining > 0, remainingAttempts: remaining };
   } catch {
-    // If table doesn't exist yet in a fresh test DB, allow cleanly
-    return { allowed: true, remainingAttempts: LOGIN_MAX_ATTEMPTS };
+    return { allowed: true, remainingAttempts: maxAttempts };
   }
+}
+
+async function recordBucketFailure(
+  db: D1Database,
+  table: 'admin_login_attempts' | 'public_rate_limits',
+  keyCol: 'ip' | 'bucket',
+  keyVal: string,
+  maxAttempts: number,
+  windowMs: number,
+  lockoutMs: number,
+  nowMs: number
+): Promise<{ locked: boolean; failedCount: number; retryAfterSeconds?: number }> {
+  const nowIso = new Date(nowMs).toISOString();
+  try {
+    const row = await db
+      .prepare(`SELECT failed_count, first_failed_at FROM ${table} WHERE ${keyCol} = ?`)
+      .bind(keyVal)
+      .first<{ failed_count: number; first_failed_at: string }>();
+    const firstMs = row ? new Date(row.first_failed_at).getTime() : 0;
+    const withinWindow = row && Number.isFinite(firstMs) && nowMs - firstMs <= windowMs;
+    const nextCount = withinWindow ? Number(row.failed_count || 0) + 1 : 1;
+    const nextFirst = withinWindow ? row.first_failed_at : nowIso;
+    const isLocked = nextCount >= maxAttempts;
+    const lockedUntil = isLocked ? new Date(nowMs + lockoutMs).toISOString() : null;
+
+    await db
+      .prepare(
+        `INSERT INTO ${table} (${keyCol}, failed_count, first_failed_at, locked_until)
+         VALUES (?, ?, ?, ?)
+         ON CONFLICT(${keyCol}) DO UPDATE SET
+           failed_count = excluded.failed_count,
+           first_failed_at = excluded.first_failed_at,
+           locked_until = excluded.locked_until`
+      )
+      .bind(keyVal, nextCount, nextFirst, lockedUntil)
+      .run();
+
+    return {
+      locked: isLocked,
+      failedCount: nextCount,
+      retryAfterSeconds: isLocked ? Math.ceil(lockoutMs / 1000) : undefined,
+    };
+  } catch {
+    return { locked: false, failedCount: 1 };
+  }
+}
+
+export async function checkLoginRateLimit(
+  db: D1Database,
+  ip: string,
+  nowMs = Date.now()
+): Promise<{ allowed: boolean; retryAfterSeconds?: number; remainingAttempts: number }> {
+  const [perIp, globalRes] = await Promise.all([
+    checkBucketRateLimit(db, 'admin_login_attempts', 'ip', ip, LOGIN_MAX_ATTEMPTS, LOGIN_WINDOW_MS, nowMs),
+    checkBucketRateLimit(db, 'admin_login_attempts', 'ip', '__global__', LOGIN_GLOBAL_MAX_ATTEMPTS, LOGIN_WINDOW_MS, nowMs),
+  ]);
+  if (!perIp.allowed) return perIp;
+  if (!globalRes.allowed) return globalRes;
+  return {
+    allowed: true,
+    remainingAttempts: Math.min(perIp.remainingAttempts, globalRes.remainingAttempts),
+  };
 }
 
 export async function recordFailedLogin(
@@ -117,44 +231,64 @@ export async function recordFailedLogin(
   ip: string,
   nowMs = Date.now()
 ): Promise<{ locked: boolean; failedCount: number; retryAfterSeconds?: number }> {
-  const nowIso = new Date(nowMs).toISOString();
-  try {
-    const row = await db
-      .prepare('SELECT failed_count, first_failed_at FROM admin_login_attempts WHERE ip = ?')
-      .bind(ip)
-      .first<{ failed_count: number; first_failed_at: string }>();
-    const firstMs = row ? new Date(row.first_failed_at).getTime() : 0;
-    const withinWindow = row && Number.isFinite(firstMs) && nowMs - firstMs <= LOGIN_WINDOW_MS;
-    const nextCount = withinWindow ? Number(row.failed_count || 0) + 1 : 1;
-    const nextFirst = withinWindow ? row.first_failed_at : nowIso;
-    const isLocked = nextCount >= LOGIN_MAX_ATTEMPTS;
-    const lockedUntil = isLocked ? new Date(nowMs + LOGIN_LOCKOUT_MS).toISOString() : null;
-
-    await db
-      .prepare(
-        `INSERT INTO admin_login_attempts (ip, failed_count, first_failed_at, locked_until)
-         VALUES (?, ?, ?, ?)
-         ON CONFLICT(ip) DO UPDATE SET
-           failed_count = excluded.failed_count,
-           first_failed_at = excluded.first_failed_at,
-           locked_until = excluded.locked_until`
-      )
-      .bind(ip, nextCount, nextFirst, lockedUntil)
-      .run();
-
-    return {
-      locked: isLocked,
-      failedCount: nextCount,
-      retryAfterSeconds: isLocked ? Math.ceil(LOGIN_LOCKOUT_MS / 1000) : undefined,
-    };
-  } catch {
-    return { locked: false, failedCount: 1 };
-  }
+  const [perIp, globalRes] = await Promise.all([
+    recordBucketFailure(db, 'admin_login_attempts', 'ip', ip, LOGIN_MAX_ATTEMPTS, LOGIN_WINDOW_MS, LOGIN_LOCKOUT_MS, nowMs),
+    recordBucketFailure(db, 'admin_login_attempts', 'ip', '__global__', LOGIN_GLOBAL_MAX_ATTEMPTS, LOGIN_WINDOW_MS, LOGIN_LOCKOUT_MS, nowMs),
+  ]);
+  return {
+    locked: perIp.locked || globalRes.locked,
+    failedCount: perIp.failedCount,
+    retryAfterSeconds: perIp.retryAfterSeconds || globalRes.retryAfterSeconds,
+  };
 }
 
 export async function clearLoginRateLimit(db: D1Database, ip: string): Promise<void> {
   try {
     await db.prepare('DELETE FROM admin_login_attempts WHERE ip = ?').bind(ip).run();
+    await db.prepare('DELETE FROM admin_login_attempts WHERE ip = ?').bind('__global__').run();
+  } catch {
+    // ignore
+  }
+}
+
+export async function checkPublicRateLimit(
+  db: D1Database,
+  scope: string,
+  ip: string,
+  nowMs = Date.now()
+): Promise<{ allowed: boolean; retryAfterSeconds?: number; remainingAttempts: number }> {
+  return checkBucketRateLimit(
+    db,
+    'public_rate_limits',
+    'bucket',
+    `${scope}:${ip}`,
+    PUBLIC_VERIFY_MAX_ATTEMPTS,
+    PUBLIC_VERIFY_WINDOW_MS,
+    nowMs
+  );
+}
+
+export async function recordPublicRateLimitFailure(
+  db: D1Database,
+  scope: string,
+  ip: string,
+  nowMs = Date.now()
+): Promise<{ locked: boolean; failedCount: number; retryAfterSeconds?: number }> {
+  return recordBucketFailure(
+    db,
+    'public_rate_limits',
+    'bucket',
+    `${scope}:${ip}`,
+    PUBLIC_VERIFY_MAX_ATTEMPTS,
+    PUBLIC_VERIFY_WINDOW_MS,
+    PUBLIC_VERIFY_LOCKOUT_MS,
+    nowMs
+  );
+}
+
+export async function clearPublicRateLimit(db: D1Database, scope: string, ip: string): Promise<void> {
+  try {
+    await db.prepare('DELETE FROM public_rate_limits WHERE bucket = ?').bind(`${scope}:${ip}`).run();
   } catch {
     // ignore
   }
@@ -212,29 +346,63 @@ function parseCookies(cookieHeader: string | null): Record<string, string> {
   return result;
 }
 
-export async function isAuthenticatedAdmin(request: Request, env: AppEnv): Promise<boolean> {
+async function parseAndVerifySessionToken(
+  request: Request,
+  env: AppEnv
+): Promise<{ nonce: string; expiresAt: number } | null> {
   const secret = getSessionSecret(env);
-  if (!secret) return false;
+  if (!secret) return null;
 
   const cookies = parseCookies(request.headers.get('Cookie'));
   const token = cookies[COOKIE_NAME];
-  if (!token) return false;
+  if (!token) return null;
 
   const segments = token.split('.');
-  if (segments.length !== 4) return false;
+  if (segments.length !== 4) return null;
   const [role, expStr, nonce, sigHex] = segments;
-  if (role !== 'admin') return false;
+  if (role !== 'admin' || !nonce) return null;
 
   const expiresAt = Number.parseInt(expStr, 10);
   if (!Number.isFinite(expiresAt) || expiresAt < Math.floor(Date.now() / 1000)) {
-    return false;
+    return null;
   }
 
   const payload = `${role}.${expStr}.${nonce}`;
   const expectedSigHex = await hmacSign(payload, secret);
   const actualBytes = fromHex(sigHex);
   const expectedBytes = fromHex(expectedSigHex);
-  if (!actualBytes || !expectedBytes) return false;
+  if (!actualBytes || !expectedBytes) return null;
+  if (!constantTimeEqual(actualBytes, expectedBytes)) return null;
 
-  return constantTimeEqual(actualBytes, expectedBytes);
+  return { nonce, expiresAt };
+}
+
+export async function revokeSessionToken(request: Request, env: AppEnv): Promise<void> {
+  const parsed = await parseAndVerifySessionToken(request, env);
+  if (!parsed) return;
+  try {
+    const nowSec = Math.floor(Date.now() / 1000);
+    await env.DB.prepare(
+      `INSERT OR REPLACE INTO revoked_sessions (nonce, expires_at) VALUES (?, ?)`
+    )
+      .bind(parsed.nonce, parsed.expiresAt)
+      .run();
+    await env.DB.prepare(`DELETE FROM revoked_sessions WHERE expires_at < ?`).bind(nowSec).run();
+  } catch {
+    // Non-fatal if table absent in minimal test environment
+  }
+}
+
+export async function isAuthenticatedAdmin(request: Request, env: AppEnv): Promise<boolean> {
+  const parsed = await parseAndVerifySessionToken(request, env);
+  if (!parsed) return false;
+  try {
+    const revoked = await env.DB.prepare(`SELECT nonce FROM revoked_sessions WHERE nonce = ?`)
+      .bind(parsed.nonce)
+      .first<{ nonce: string }>();
+    if (revoked) return false;
+  } catch {
+    // If table doesn't exist in minimal test environment, continue with signature check
+  }
+  return true;
 }
