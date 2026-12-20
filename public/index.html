@@ -1178,26 +1178,18 @@
         </div>
       </div>
 
-      <!-- Pin Mode + Search Bar + Quick Landmarks -->
-      <div class="px-5 sm:px-6 py-3.5 bg-graphite border-b border-white/10 space-y-3 text-xs">
-        <div class="flex flex-wrap items-center justify-between gap-2.5">
-          <div class="inline-flex items-center gap-1 bg-obsidian p-1 rounded-xl border border-white/10">
-            <button type="button" id="mapTargetPickup" class="px-3.5 py-1.5 rounded-lg bg-gold text-obsidian font-semibold inline-flex items-center gap-1.5 transition">
-              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
-              <span>Pickup</span>
-            </button>
-            <button type="button" id="mapTargetDropoff" class="px-3.5 py-1.5 rounded-lg text-slate-300 hover:text-white font-medium inline-flex items-center gap-1.5 transition">
-              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
-              <span>Drop-off</span>
-            </button>
-          </div>
-
+      <!-- Search Bar + Quick Landmarks (Slim Single Toolbar) -->
+      <div class="px-5 sm:px-6 py-3 bg-graphite border-b border-white/10 space-y-2.5 text-xs">
+        <div class="flex flex-wrap items-center gap-2">
           <!-- Built-in Venue / Address Search with Lucide Search Icon -->
-          <div class="relative flex-1 min-w-[210px] max-w-sm">
+          <div class="relative flex-1 min-w-[200px]">
             <svg class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
             <input type="text" id="mapSearchInput" placeholder="Search hotel, airport, venue, or street..." autocomplete="off" class="w-full pl-9 pr-3.5 py-2 rounded-xl bg-obsidian border border-white/15 text-xs text-white placeholder-slate-400 focus:outline-none focus:border-gold transition" />
             <div id="mapSearchList" class="hidden absolute left-0 right-0 top-full mt-1 z-[500] bg-graphite border border-gold/30 rounded-xl shadow-2xl overflow-hidden text-xs divide-y divide-white/10"></div>
           </div>
+          <button type="button" id="useMyLocationBtn" title="Use My Current GPS Location" aria-label="Use My Current GPS Location" class="w-9 h-9 rounded-full bg-gold/15 border border-gold/40 text-gold-light hover:bg-gold/25 flex items-center justify-center shrink-0 transition">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="2" x2="5" y1="12" y2="12"/><line x1="19" x2="22" y1="12" y2="12"/><line x1="12" x2="12" y1="2" y2="5"/><line x1="12" x2="12" y1="19" y2="22"/><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/></svg>
+          </button>
         </div>
 
         <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
@@ -1206,17 +1198,27 @@
           <button type="button" data-jump="36.1627,-86.7816" class="map-jump px-2.5 py-1 rounded-lg bg-obsidian border border-white/15 hover:border-gold/50 text-slate-200 transition">Downtown</button>
           <button type="button" data-jump="36.2116,-86.6943" class="map-jump px-2.5 py-1 rounded-lg bg-obsidian border border-white/15 hover:border-gold/50 text-slate-200 transition">Gaylord Opryland</button>
           <button type="button" data-jump="35.9251,-86.8689" class="map-jump px-2.5 py-1 rounded-lg bg-obsidian border border-white/15 hover:border-gold/50 text-slate-200 transition">Franklin</button>
-          <button type="button" id="useMyLocationBtn" title="Use My Current GPS Location" aria-label="Use My Current GPS Location" class="ml-auto w-8 h-8 rounded-full bg-gold/15 border border-gold/40 text-gold-light hover:bg-gold/25 flex items-center justify-center transition">
-            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="2" x2="5" y1="12" y2="12"/><line x1="19" x2="22" y1="12" y2="12"/><line x1="12" x2="12" y1="2" y2="5"/><line x1="12" x2="12" y1="19" y2="22"/><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/></svg>
-          </button>
         </div>
       </div>
 
-      <!-- Map Canvas (Dark Executive Theme by Default) -->
-      <div id="mapCanvasWrap" class="bs-map-dark relative flex-1 min-h-[320px] sm:min-h-[400px] bg-obsidian">
-        <div id="leafletMap" class="w-full h-full min-h-[320px] sm:min-h-[400px] z-0"></div>
-        <div id="mapStatusPill" class="pointer-events-none absolute top-3 left-1/2 -translate-x-1/2 z-[400] px-4 py-1.5 rounded-full bg-obsidian/90 border border-gold/45 text-[11px] text-gold-light shadow-xl backdrop-blur-md whitespace-nowrap">
-          Tap map or search above to drop your Pickup pin
+      <!-- Map Canvas (Dark Executive Theme + Floating Inside-Map Pickup/Drop-off Switch) -->
+      <div id="mapCanvasWrap" class="bs-map-dark relative flex-1 min-h-[340px] sm:min-h-[420px] bg-obsidian">
+        <div id="leafletMap" class="w-full h-full min-h-[340px] sm:min-h-[420px] z-0"></div>
+
+        <!-- Floating Prominent Pickup / Drop-off Selector Inside Map -->
+        <div class="absolute top-3 left-1/2 -translate-x-1/2 z-[450] inline-flex items-center gap-1 bg-obsidian/92 backdrop-blur-md p-1 rounded-full border border-gold/45 shadow-[0_12px_32px_rgba(0,0,0,0.65)] text-xs">
+          <button type="button" id="mapTargetPickup" class="px-4 py-1.5 rounded-full bg-gold text-obsidian font-semibold inline-flex items-center gap-1.5 shadow-sm transition whitespace-nowrap">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+            <span>Pickup</span>
+          </button>
+          <button type="button" id="mapTargetDropoff" class="px-4 py-1.5 rounded-full text-slate-300 hover:text-white font-medium inline-flex items-center gap-1.5 transition whitespace-nowrap">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+            <span>Drop-off</span>
+          </button>
+        </div>
+
+        <div id="mapStatusPill" class="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 z-[400] px-4 py-1.5 rounded-full bg-obsidian/90 border border-white/15 text-[11px] text-gold-light shadow-xl backdrop-blur-md whitespace-nowrap">
+          Tap anywhere on the map to drop your Pickup pin
         </div>
       </div>
 
@@ -1373,7 +1375,7 @@
     </div>
   </div>
 
-  <script src="/bs-ui.js?v=20261221r"></script>
-  <script src="/app.js?v=20261221r"></script>
+  <script src="/bs-ui.js?v=20261221s"></script>
+  <script src="/app.js?v=20261221s"></script>
 </body>
 </html>

@@ -2253,12 +2253,12 @@
     const pBtn = $('mapTargetPickup');
     const dBtn = $('mapTargetDropoff');
     if (target === 'pickup') {
-      pBtn.className = 'px-3.5 py-1.5 rounded-lg bg-gold text-obsidian font-semibold inline-flex items-center gap-1.5 transition';
-      dBtn.className = 'px-3.5 py-1.5 rounded-lg text-slate-300 hover:text-white font-medium inline-flex items-center gap-1.5 transition';
+      pBtn.className = 'px-4 py-1.5 rounded-full bg-gold text-obsidian font-semibold inline-flex items-center gap-1.5 shadow-sm transition whitespace-nowrap';
+      dBtn.className = 'px-4 py-1.5 rounded-full text-slate-300 hover:text-white font-medium inline-flex items-center gap-1.5 transition whitespace-nowrap';
       $('mapStatusPill').textContent = 'Tap anywhere on the map to drop your Pickup pin';
     } else {
-      dBtn.className = 'px-3.5 py-1.5 rounded-lg bg-emerald-400 text-obsidian font-semibold inline-flex items-center gap-1.5 transition';
-      pBtn.className = 'px-3.5 py-1.5 rounded-lg text-slate-300 hover:text-white font-medium inline-flex items-center gap-1.5 transition';
+      dBtn.className = 'px-4 py-1.5 rounded-full bg-emerald-400 text-obsidian font-semibold inline-flex items-center gap-1.5 shadow-sm transition whitespace-nowrap';
+      pBtn.className = 'px-4 py-1.5 rounded-full text-slate-300 hover:text-white font-medium inline-flex items-center gap-1.5 transition whitespace-nowrap';
       $('mapStatusPill').textContent = 'Tap anywhere on the map to drop your Drop-off pin';
     }
   }
