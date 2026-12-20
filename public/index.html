@@ -14,7 +14,7 @@
   <link rel="preload" as="image" href="/assets/logo-gold-nsew.png" fetchpriority="high" />
   <link rel="preload" as="image" href="/assets/vip-skyline-hero.jpg" fetchpriority="high" />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/bs-ui.css?v=20261221e" />
+  <link rel="stylesheet" href="/bs-ui.css?v=20261221f" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" media="print" onload="this.media='all'" />
   <noscript><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" /></noscript>
   <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
@@ -1236,88 +1236,65 @@
         </button>
       </div>
 
-      <!-- Body: Calendar (Left) + Time Slots (Right) -->
-      <div class="p-5 sm:p-6 overflow-y-auto grid grid-cols-1 md:grid-cols-12 gap-6">
-        <!-- Monthly Calendar -->
-        <div class="md:col-span-6 space-y-3.5">
-          <!-- 1-Tap Quick Date Pills -->
-          <div class="flex items-center gap-1.5 flex-wrap">
-            <button type="button" data-dt-quick="today" class="dt-quick-btn px-2.5 py-1 rounded-lg bg-white/[0.04] hover:bg-gold/15 border border-white/10 hover:border-gold/45 text-[10px] uppercase tracking-[0.14em] text-slate-300 hover:text-gold-light transition">Today</button>
-            <button type="button" data-dt-quick="tomorrow" class="dt-quick-btn px-2.5 py-1 rounded-lg bg-white/[0.04] hover:bg-gold/15 border border-white/10 hover:border-gold/45 text-[10px] uppercase tracking-[0.14em] text-slate-300 hover:text-gold-light transition">Tomorrow</button>
-            <button type="button" data-dt-quick="next" class="dt-quick-btn px-2.5 py-1 rounded-lg bg-gold/10 hover:bg-gold/20 border border-gold/30 text-[10px] uppercase tracking-[0.14em] text-gold-light transition">Next Open</button>
-          </div>
-
-          <div class="flex items-center justify-between">
+      <!-- Body: Apple iOS Frameless Calendar (Left) + iOS 3-Column Scroll-Wheel Time Drum (Right) -->
+      <div class="p-5 sm:p-6 overflow-y-auto grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
+        <!-- Left: Frameless iOS Calendar (Zero Day Boxes) -->
+        <div class="md:col-span-6 space-y-3">
+          <div class="flex items-center justify-between gap-2">
             <h4 id="dtCalMonthLabel" class="font-serif text-lg font-semibold text-white tracking-wide">December 2026</h4>
-            <div class="flex items-center gap-1.5">
-              <button type="button" id="dtCalPrevBtn" title="Previous Month" aria-label="Previous Month" class="w-8 h-8 rounded-full bg-graphite border border-white/15 hover:border-gold/60 text-slate-200 hover:text-gold-light flex items-center justify-center transition">
+            <div class="flex items-center gap-2">
+              <button type="button" data-dt-quick="next" class="dt-quick-btn text-[11px] font-semibold text-gold-light hover:text-white transition px-1.5 py-1">Next Open</button>
+              <button type="button" id="dtCalPrevBtn" title="Previous Month" aria-label="Previous Month" class="w-8 h-8 rounded-full hover:bg-white/[0.08] text-slate-300 hover:text-gold-light flex items-center justify-center transition">
                 <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
               </button>
-              <button type="button" id="dtCalNextBtn" title="Next Month" aria-label="Next Month" class="w-8 h-8 rounded-full bg-graphite border border-white/15 hover:border-gold/60 text-slate-200 hover:text-gold-light flex items-center justify-center transition">
+              <button type="button" id="dtCalNextBtn" title="Next Month" aria-label="Next Month" class="w-8 h-8 rounded-full hover:bg-white/[0.08] text-slate-300 hover:text-gold-light flex items-center justify-center transition">
                 <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
               </button>
             </div>
           </div>
 
-          <div class="grid grid-cols-7 gap-1 text-center text-[10px] uppercase tracking-wider text-slate-400 font-semibold">
+          <div class="grid grid-cols-7 text-center text-[10px] uppercase tracking-wider text-slate-500 font-semibold pb-1">
             <span>Su</span><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span>
           </div>
-          <div id="dtCalGrid" class="grid grid-cols-7 gap-1.5"></div>
+          <div id="dtCalGrid" class="grid grid-cols-7 gap-y-1"></div>
         </div>
 
-        <!-- Right Pane: Executive 2-Tap Clock Grid (AM/PM + 1-12 Hours + :00/:15/:30/:45) -->
-        <div class="md:col-span-6 flex flex-col justify-between md:border-l md:border-white/10 md:pl-6 space-y-4">
-          <div class="space-y-4">
-            <!-- Date + AM/PM Segmented Toggle -->
-            <div class="flex items-center justify-between gap-2">
-              <div>
-                <h4 id="dtSelectedDateLabel" class="text-xs font-semibold uppercase tracking-[0.18em] text-gold-light whitespace-nowrap">Select Time</h4>
-                <p id="dtOpenSummary" class="text-[11px] text-slate-400 mt-0.5"></p>
-              </div>
-              <div class="inline-flex rounded-xl bg-white/[0.05] border border-white/10 p-1 text-xs shrink-0" role="group" aria-label="AM or PM">
-                <button type="button" data-dt-meridiem="AM" class="dt-meridiem-btn px-3.5 py-1.5 rounded-lg font-semibold transition">AM</button>
-                <button type="button" data-dt-meridiem="PM" class="dt-meridiem-btn px-3.5 py-1.5 rounded-lg font-medium transition">PM</button>
-              </div>
-            </div>
+        <!-- Right: Apple iOS 3-Column Scroll-Wheel Time Drum -->
+        <div class="md:col-span-6 flex flex-col justify-between md:border-l md:border-white/[0.08] md:pl-6 space-y-3">
+          <div class="flex items-baseline justify-between gap-2">
+            <h4 id="dtSelectedDateLabel" class="text-xs font-semibold uppercase tracking-[0.18em] text-gold-light">Pickup Time</h4>
+            <span id="dtOpenSummary" class="text-[11px] text-slate-400">Scroll or tap time</span>
+          </div>
 
-            <!-- Calm 4×3 Hour Grid (1–12, Zero Scrolling) -->
-            <div class="space-y-2">
-              <p class="text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-500">Hour</p>
-              <div id="dtHourGrid" class="grid grid-cols-4 gap-2"></div>
-            </div>
-
-            <!-- 4 Minute Pills (:00 · :15 · :30 · :45) -->
-            <div class="space-y-2">
-              <p class="text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-500">Minute</p>
-              <div id="dtMinuteGrid" class="grid grid-cols-4 gap-2"></div>
+          <!-- iOS Scroll-Wheel Stage (Hour : Minute · AM/PM) -->
+          <div class="bs-ios-wheel-stage rounded-2xl bg-obsidian/90 px-2">
+            <div class="bs-ios-wheel-band"></div>
+            <div class="bs-ios-wheel-fade"></div>
+            <div class="grid grid-cols-[1fr_auto_1fr_1fr] items-center h-full">
+              <div id="dtWheelHour" class="bs-ios-wheel-col bs-no-scrollbar" role="listbox" aria-label="Pickup Hour"></div>
+              <span class="relative z-[2] text-gold-light/80 font-semibold text-lg pb-0.5 select-none">:</span>
+              <div id="dtWheelMinute" class="bs-ios-wheel-col bs-no-scrollbar" role="listbox" aria-label="Pickup Minute"></div>
+              <div id="dtWheelMeridiem" class="bs-ios-wheel-col bs-no-scrollbar" role="listbox" aria-label="AM or PM"></div>
             </div>
           </div>
 
-          <!-- 1-Line Live Availability Status Strip -->
-          <div id="dtStatusStrip" class="px-3.5 py-2.5 rounded-xl bg-white/[0.03] border border-white/[0.07] flex items-center justify-between gap-2 text-xs">
+          <!-- Quiet 1-Line Live Availability Status (No Heavy Box) -->
+          <div id="dtStatusStrip" class="flex items-center justify-between gap-2 text-xs px-1 min-h-[24px]">
             <span id="dtStatusText" class="text-slate-300">Checking live availability...</span>
           </div>
         </div>
       </div>
 
-      <!-- Footer: Legend + Selected Summary + Confirm -->
-      <div class="px-5 sm:px-6 py-4 bg-graphite border-t border-white/10 flex flex-wrap items-center justify-between gap-3">
-        <div class="flex flex-wrap items-center gap-x-3.5 gap-y-1.5 text-[11px] text-slate-400">
-          <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-gold"></span>Selected</span>
-          <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-white/15 border border-white/25"></span>Open</span>
-          <span class="inline-flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-gold/80"></span>Partial Bookings</span>
-          <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-rose-400/35 border border-rose-400/40"></span>Reserved</span>
+      <!-- Clean Minimal iOS Footer -->
+      <div class="px-5 sm:px-6 py-4 bg-graphite border-t border-white/10 flex items-center justify-between gap-3">
+        <div id="dtSelectedPreview" class="flex flex-col leading-tight min-w-0">
+          <span id="dtPreviewText" class="text-sm font-semibold text-gold-light tabular-nums truncate"></span>
+          <span class="text-[10px] uppercase tracking-[0.16em] text-slate-400">Nashville Central Time (CT)</span>
         </div>
-        <div class="flex items-center gap-3 ml-auto">
-          <div id="dtSelectedPreview" class="hidden sm:flex flex-col items-end leading-tight">
-            <span id="dtPreviewText" class="text-xs font-semibold text-gold-light tabular-nums"></span>
-            <span class="text-[9px] uppercase tracking-[0.16em] text-slate-400">Central Time (CT)</span>
-          </div>
-          <button type="button" id="confirmDtPickerBtn" class="btn-gold-sheen px-5 sm:px-6 py-2.5 rounded-xl bg-gradient-to-r from-gold-light via-gold to-gold-dark text-obsidian font-semibold text-xs uppercase tracking-[0.14em] inline-flex items-center gap-1.5 transition shadow-lg disabled:opacity-40 disabled:cursor-not-allowed">
-            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
-            <span>Confirm Time</span>
-          </button>
-        </div>
+        <button type="button" id="confirmDtPickerBtn" class="btn-gold-sheen px-5 sm:px-6 py-2.5 rounded-full bg-gradient-to-r from-gold-light via-gold to-gold-dark text-obsidian font-semibold text-xs uppercase tracking-[0.14em] inline-flex items-center gap-1.5 transition shadow-lg disabled:opacity-40 disabled:cursor-not-allowed shrink-0">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+          <span>Confirm</span>
+        </button>
       </div>
     </div>
   </div>
@@ -1358,7 +1335,7 @@
     </div>
   </div>
 
-  <script src="/bs-ui.js?v=20261221e"></script>
-  <script src="/app.js?v=20261221e"></script>
+  <script src="/bs-ui.js?v=20261221f"></script>
+  <script src="/app.js?v=20261221f"></script>
 </body>
 </html>

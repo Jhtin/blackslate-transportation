@@ -328,6 +328,63 @@
   }
 }
 
+/* Apple iOS Scroll-Wheel Time Drum (44px snap rows × 5 visible) */
+.bs-ios-wheel-stage {
+  position: relative;
+  height: 220px;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.bs-ios-wheel-band {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 88px;
+  height: 44px;
+  border-radius: 0.75rem;
+  background: rgba(200, 169, 106, 0.11);
+  border-top: 1px solid rgba(200, 169, 106, 0.34);
+  border-bottom: 1px solid rgba(200, 169, 106, 0.34);
+  pointer-events: none;
+  z-index: 1;
+}
+.bs-ios-wheel-fade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(9, 11, 16, 0.96) 0%,
+    rgba(9, 11, 16, 0.52) 24%,
+    transparent 40%,
+    transparent 60%,
+    rgba(9, 11, 16, 0.52) 76%,
+    rgba(9, 11, 16, 0.96) 100%
+  );
+  pointer-events: none;
+  z-index: 3;
+}
+.bs-ios-wheel-col {
+  height: 220px;
+  overflow-y: auto;
+  scroll-snap-type: y mandatory;
+  -webkit-overflow-scrolling: touch;
+  padding-top: 88px;
+  padding-bottom: 88px;
+  position: relative;
+  z-index: 2;
+}
+.bs-ios-wheel-item {
+  height: 44px;
+  scroll-snap-align: center;
+  scroll-snap-stop: always;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  transition: color 0.16s ease, transform 0.16s ease, opacity 0.16s ease;
+}
+
 /* WCAG 2.1 Level AA Keyboard Focus Ring (Brushed Gold) */
 :focus-visible {
   outline: 2px solid #E3CC9A;
