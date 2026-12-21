@@ -72,7 +72,7 @@
           <li><strong class="text-white">BNA Airport Flat Zones:</strong> Flat rates apply in both directions (<em>Arriving at BNA</em> or <em>Heading to BNA</em>) within Middle Tennessee (up to 75 air miles from BNA). If a pinned address falls in a different county than initially chosen, the rate automatically matches the actual destination or pickup county zone (<span data-cfg="flat-zones-inline">Gaylord Opryland $40 · Davidson County $60 · Sumner County $85 · Williamson County $85</span>).</li>
           <li><strong class="text-white">Point-to-Point Private Travel:</strong> Calculated from published rates (<span data-cfg="p2p-base">$25.00</span> base fare + <span data-cfg="p2p-mile">$3.00</span>/road mile, <span data-cfg="p2p-min">$50.00</span> minimum) for trips up to <strong class="text-white">480 road miles</strong> (~6-hour driving radius from Nashville). Longer or multi-day trips are arranged directly by phone.</li>
           <li><strong class="text-white">Hourly Standby Charter:</strong> Billed at <span data-cfg="hourly-rate">$65.00</span>/hour with a <span data-cfg="hourly-min">2-hour</span> minimum (up to 12 hours online). Scheduled drive time must fit within booked hours.</li>
-          <li><strong class="text-white">Vehicle Capacity:</strong> Reservations are strictly capped by vehicle capacity (our 2025 Black Chevrolet Suburban accommodates up to <strong class="text-white">7 passengers and 6 standard bags</strong>).</li>
+          <li><strong class="text-white">Vehicle Capacity:</strong> Reservations are strictly capped by vehicle capacity (our 2025 Black Chevrolet Suburban accommodates up to <strong class="text-white" data-cfg="fleet-capacity">7 passengers and 8 bags</strong>).</li>
         </ul>
       </section>
 
@@ -157,11 +157,15 @@
         const p = data.pricing || {};
         const s = data.settings || {};
         const zones = Array.isArray(data.flat_zones) ? data.flat_zones : [];
+        const fleet0 = Array.isArray(data.fleet) ? data.fleet[0] : null;
         const fmt = (n) => '$' + Number(n || 0).toFixed(2);
         const setAll = (key, val) => {
           if (val == null || val === '') return;
           document.querySelectorAll(`[data-cfg="${key}"]`).forEach((el) => { el.textContent = val; });
         };
+        if (fleet0 && fleet0.max_passengers != null && fleet0.max_luggage != null) {
+          setAll('fleet-capacity', `${fleet0.max_passengers} passengers and ${fleet0.max_luggage} bags`);
+        }
         if (p.min_advance_notice_hours) setAll('notice-hours', `${p.min_advance_notice_hours} ${Number(p.min_advance_notice_hours) === 1 ? 'hour' : 'hours'}`);
         if (p.p2p_base_fare != null) setAll('p2p-base', fmt(p.p2p_base_fare));
         if (p.p2p_per_mile != null) setAll('p2p-mile', fmt(p.p2p_per_mile));

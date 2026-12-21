@@ -59,6 +59,6 @@ Under Kyle's **Essential Hosting (\$29/mo)** plan, `.com` domain registration is
 > Before we take everything live on your custom domain, could you confirm 3 quick items?
 > 1. **Domain Name:** Which `.com` do you prefer? My top 3 picks are `BlackSlateNashville.com`, `RideBlackSlate.com`, or `BlackSlate615.com` (or let me know if you have another favorite).
 > 2. **Executive Bio:** Let me know which bio tone you like best (Option A: Discreet Executive, Option B: Warm Nashville Hospitality, or Option C: Short Editorial) — or any tweaks you'd like.
-> 3. **2025 Suburban Max Luggage:** I currently have it listed as `6 full-size bags` (7 passengers max) — let me know if you'd like that number adjusted.
+> 3. **2025 Suburban Max Luggage:** I currently have it listed as `8 bags` (7 passengers max — 8-seater Suburban including chauffeur) — let me know if you'd like that number adjusted.
 >
 > Once you approve, we'll register your domain, connect live Resend Email + Twilio SMS dispatch, and launch!
