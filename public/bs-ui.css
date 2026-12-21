@@ -427,3 +427,98 @@
   box-shadow: 0 0 0 3px rgba(200, 169, 106, 0.25), 0 6px 14px rgba(0, 0, 0, 0.55);
   transition: transform 0.16s ease, box-shadow 0.16s ease;
 }
+
+/* ========================================================================= */
+/* 2026 iOS LIQUID GLASS & ANTI-SLOP MOBILE LUXURY SYSTEM (< 768px)          */
+/* ========================================================================= */
+.bs-liquid-dock {
+  background: rgba(18, 21, 28, 0.78);
+  backdrop-filter: blur(28px) saturate(185%);
+  -webkit-backdrop-filter: blur(28px) saturate(185%);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow:
+    0 18px 44px rgba(0, 0, 0, 0.72),
+    inset 0 1px 0 rgba(255, 255, 255, 0.15);
+}
+
+.bs-liquid-pill {
+  background: rgba(12, 15, 22, 0.58);
+  backdrop-filter: blur(20px) saturate(160%);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+.m-app-tab.is-active {
+  background: rgba(255, 255, 255, 0.14);
+  color: #FFFFFF !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+.m-app-tab:focus {
+  outline: none !important;
+}
+.m-app-tab:focus-visible {
+  outline: 1.5px solid rgba(255, 255, 255, 0.45) !important;
+  outline-offset: -2px;
+}
+
+@media (max-width: 767px) {
+  body {
+    background-color: #080A0F !important;
+  }
+
+  /* Guarantee instant visibility inside mobile app tabs (never stuck at GSAP opacity:0) */
+  [data-m-tab] .reveal,
+  [data-m-tab] #fleetContainer > div > div {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+
+  /* Kill generic card-inside-card nesting on phone route inputs */
+  .bs-m-seamless-route input[type="text"] {
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+    padding: 4px 0 !important;
+    min-height: 32px !important;
+    font-size: 15px !important;
+    font-weight: 500;
+    text-overflow: ellipsis;
+  }
+  .bs-m-seamless-route input[type="text"]:focus {
+    outline: none !important;
+    box-shadow: none !important;
+  }
+
+  /* Keep raw developer GPS coordinates out of the luxury passenger mobile UI */
+  #pickupPinBadge,
+  #dropoffPinBadge {
+    display: none !important;
+  }
+
+  /* Architectural solid Ivory active segment on phone (no neon gold glow slop) */
+  #pricingModeSlider {
+    background: #F4F1EA !important;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35) !important;
+    border-radius: 10px !important;
+  }
+
+  /* Clean matte iOS input feel on phone */
+  #bookingForm select,
+  #bookingForm input[type="number"],
+  #bookingForm input[type="email"],
+  #bookingForm input[type="tel"],
+  #bookingForm textarea,
+  #pickupDatetimeBtn,
+  #returnDatetimeBtn {
+    background-color: #12151C !important;
+    border-color: rgba(255, 255, 255, 0.08) !important;
+    box-shadow: none !important;
+  }
+  #bookingForm .bs-select-trigger {
+    background-color: #12151C !important;
+    border-color: rgba(255, 255, 255, 0.08) !important;
+    box-shadow: none !important;
+  }
+}
