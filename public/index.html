@@ -406,7 +406,7 @@
         <div id="ratesZonesTable" class="grid grid-cols-2 sm:grid-cols-1 gap-2 sm:gap-2.5"></div>
         <div id="publicZonesPager" class="hidden"></div>
 
-        <a href="#reserve" class="inline-flex items-center gap-2 px-5 py-2.5 sm:px-6 sm:py-3 rounded-full bg-transparent border border-gold/40 hover:bg-gold/10 text-gold-light text-xs font-semibold tracking-[0.14em] uppercase transition">
+        <a href="#reserve" class="hidden md:inline-flex items-center gap-2 px-5 py-2.5 sm:px-6 sm:py-3 rounded-full bg-transparent border border-gold/40 hover:bg-gold/10 text-gold-light text-xs font-semibold tracking-[0.14em] uppercase transition">
           Customize Itinerary →
         </a>
       </div>
@@ -455,19 +455,14 @@
   <!-- ===================================================================== -->
   <!-- MOBILE NATIVE APP COMPACT BANNER (Phone Default 'Book' Tab Top)       -->
   <!-- ===================================================================== -->
-  <section id="mobileAppBanner" data-m-tab="book" class="md:hidden relative pt-16 pb-3 px-4 bg-obsidian overflow-hidden">
+  <section id="mobileAppBanner" data-m-tab="book" class="md:hidden relative pt-16 pb-2.5 px-4 bg-obsidian overflow-hidden">
     <div class="relative rounded-2xl overflow-hidden border border-gold/25 bg-graphite">
       <img src="/assets/vip-skyline-hero.jpg?v=20261221bench" alt="2025 Black Chevrolet Suburban in Nashville" class="absolute inset-0 w-full h-full object-cover object-center opacity-45" />
       <div class="absolute inset-0 bg-gradient-to-r from-obsidian/95 via-obsidian/80 to-obsidian/45"></div>
-      <div class="relative z-10 px-4 py-3.5 flex items-center justify-between gap-3">
-        <div class="min-w-0 space-y-0.5">
-          <p class="text-[9px] font-semibold uppercase tracking-[0.22em] text-gold-light">2025 Black Suburban · Nashville</p>
-          <h1 class="font-serif text-2xl font-semibold text-white leading-tight">Book Your <span class="italic text-gold-light">Chauffeur</span></h1>
-          <p class="text-[11px] text-slate-300">Pay in-person · No deposit · 24h free cancel</p>
-        </div>
-        <button type="button" data-m-tab-jump="rates" class="shrink-0 px-2.5 py-1.5 rounded-xl bg-obsidian/80 border border-gold/35 text-[10px] font-semibold text-gold-light uppercase tracking-wider active:scale-95 transition">
-          Rates →
-        </button>
+      <div class="relative z-10 px-4 py-3 space-y-0.5">
+        <p class="text-[9px] font-semibold uppercase tracking-[0.22em] text-gold-light">2025 Black Suburban · 7 Guests · 8 Bags</p>
+        <h1 class="font-serif text-2xl font-semibold text-white leading-tight">Book Your <span class="italic text-gold-light">Chauffeur</span></h1>
+        <p class="text-[11px] text-slate-300">Pay in-person · No deposit · 24h free cancel</p>
       </div>
     </div>
   </section>
@@ -943,12 +938,8 @@
         </aside>
       </form>
 
-      <!-- Phone-Only Optional Explore Chips & Legal Micro-Footer (Clears Bottom Tab Bar) -->
-      <div id="mobileBookQuickFooter" class="md:hidden mt-4 pb-24 space-y-3 text-center">
-        <div class="flex items-center justify-center gap-2">
-          <button type="button" data-m-tab-jump="rates" class="px-3.5 py-2 rounded-full bg-graphite border border-white/10 hover:border-gold/40 text-[11px] font-medium text-slate-200 active:scale-95 transition">2025 Suburban &amp; Rates</button>
-          <button type="button" data-m-tab-jump="info" class="px-3.5 py-2 rounded-full bg-graphite border border-white/10 hover:border-gold/40 text-[11px] font-medium text-slate-200 active:scale-95 transition">Policies, FAQ &amp; About</button>
-        </div>
+      <!-- Phone-Only Subtle Legal Micro-Footer (Clears Bottom Tab Bar) -->
+      <div id="mobileBookQuickFooter" class="md:hidden mt-3 pb-24 text-center">
         <p class="text-[11px] text-slate-500">
           <a href="/terms" class="hover:text-gold-light transition">Terms &amp; Cancellation</a>
           <span class="mx-1.5">·</span>
@@ -961,9 +952,38 @@
   </section>
 
   <!-- ===================================================================== -->
-  <!-- SECTION 4: HOW IT WORKS (Optional 'Info' Tab on Phone)                -->
+  <!-- MOBILE-ONLY COMPACT CONCIERGE CARD (Top of Phone 'Info' Tab)          -->
   <!-- ===================================================================== -->
-  <section id="how-it-works" data-m-tab="info" class="bg-[#0D1119] pt-20 pb-7 md:py-20 lg:py-24 border-t border-white/[0.06]">
+  <section id="mobileInfoHeader" data-m-tab="info" class="md:hidden bg-obsidian pt-16 pb-3 px-4">
+    <div class="rounded-2xl bg-graphite border border-gold/25 p-4 space-y-3.5">
+      <div class="flex items-center gap-3">
+        <img src="/assets/logo-gold-nsew.png" alt="BlackSlate Crest" class="w-10 h-10 object-contain shrink-0" />
+        <div class="min-w-0">
+          <p class="text-sm font-semibold text-white truncate">BlackSlate Transportation</p>
+          <p class="text-[11px] text-slate-400">Nashville, TN · 6-Hour Radius · 24/7</p>
+        </div>
+      </div>
+      <div class="grid grid-cols-3 gap-2 text-[11px] font-medium">
+        <a id="mobileInfoCallLink" href="tel:6154406254" class="min-h-[38px] px-2.5 py-2 rounded-xl bg-gold/15 border border-gold/35 text-gold-light flex items-center justify-center gap-1.5 active:scale-95 transition">
+          <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+          <span>Call</span>
+        </a>
+        <a id="mobileInfoEmailLink" href="mailto:BlackSlate615@icloud.com" class="min-h-[38px] px-2.5 py-2 rounded-xl bg-obsidian border border-white/10 text-slate-200 flex items-center justify-center gap-1.5 active:scale-95 transition">
+          <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+          <span>Email</span>
+        </a>
+        <a href="/api/contact.vcf" class="min-h-[38px] px-2.5 py-2 rounded-xl bg-obsidian border border-white/10 text-slate-200 flex items-center justify-center gap-1.5 active:scale-95 transition">
+          <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" x2="19" y1="8" y2="14"/><line x1="22" x2="16" y1="11" y2="11"/></svg>
+          <span>Save</span>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- SECTION 4: HOW IT WORKS (Desktop Only — Omitted on Phone to Cut Noise)-->
+  <!-- ===================================================================== -->
+  <section id="how-it-works" class="hidden md:block bg-[#0D1119] py-20 lg:py-24 border-t border-white/[0.06]">
     <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-4 sm:space-y-12">
       <div class="reveal text-left sm:text-center max-w-xl sm:mx-auto space-y-1 sm:space-y-2.5">
         <p class="text-[11px] font-semibold uppercase tracking-[0.26em] text-gold">The BlackSlate Experience</p>
@@ -1007,13 +1027,13 @@
   <!-- ===================================================================== -->
   <!-- SECTION 5: STANDARDS & DISPATCH (All-Obsidian Minimalist Split)       -->
   <!-- ===================================================================== -->
-  <section id="policies" data-m-tab="info" class="bg-obsidian py-7 sm:py-20 lg:py-24 border-t border-white/[0.06]">
+  <section id="policies" data-m-tab="info" class="bg-obsidian py-3 md:py-20 lg:py-24 md:border-t md:border-white/[0.06]">
     <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-14 items-center">
       <!-- Left: Interactive Policy Accordion -->
-      <div class="reveal lg:col-span-6 space-y-4 sm:space-y-6">
-        <div class="space-y-1 sm:space-y-2">
-          <p class="text-[11px] font-semibold uppercase tracking-[0.26em] text-gold">Chauffeur Standards</p>
-          <h2 class="font-serif text-2xl sm:text-4xl font-semibold tracking-tight text-white leading-tight">
+      <div class="reveal lg:col-span-6 space-y-2.5 md:space-y-6">
+        <div class="space-y-1 md:space-y-2">
+          <p class="text-[10px] md:text-[11px] font-semibold uppercase tracking-[0.22em] md:tracking-[0.26em] text-gold">Policies &amp; Standards</p>
+          <h2 class="hidden md:block font-serif text-4xl font-semibold tracking-tight text-white leading-tight">
             Peace of Mind Built Into <span class="italic text-gold-light">Every Reservation</span>
           </h2>
         </div>
@@ -1079,8 +1099,8 @@
         </p>
       </div>
 
-      <!-- Right: Why BlackSlate vs. Rideshare Card -->
-      <div class="reveal lg:col-span-6">
+      <!-- Right: Why BlackSlate vs. Rideshare Card (Desktop Only — Keeps Phone Info Crisp) -->
+      <div class="reveal hidden md:block lg:col-span-6">
         <div class="relative bs-elev-luxe rounded-3xl overflow-hidden bg-graphite/60 text-white border border-gold/25 p-4 sm:p-8 space-y-3.5 sm:space-y-5">
           <div class="flex items-center gap-3 border-b border-white/[0.07] pb-3 sm:pb-4">
             <img src="/assets/logo-gold-nsew.png" alt="BlackSlate Compass Crest" class="w-9 h-9 sm:w-10 sm:h-10 object-contain shrink-0" />
@@ -1115,19 +1135,19 @@
   <!-- ===================================================================== -->
   <!-- SECTION 6: 6-HOUR RADIUS DESTINATIONS (Deep Midnight Slate Grid)      -->
   <!-- ===================================================================== -->
-  <section id="destinations" data-m-tab="info" class="bg-[#0D1119] py-7 sm:py-20 lg:py-24 border-t border-white/[0.06]">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-4 sm:space-y-10">
+  <section id="destinations" data-m-tab="info" class="bg-obsidian md:bg-[#0D1119] py-3 md:py-20 lg:py-24 md:border-t md:border-white/[0.06]">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-2.5 md:space-y-10">
       <div class="reveal flex flex-wrap items-end justify-between gap-4">
-        <div class="space-y-1.5">
-          <p class="text-[11px] font-semibold uppercase tracking-[0.26em] text-gold">Regional Coverage</p>
-          <h2 class="font-serif text-2xl sm:text-4xl font-semibold tracking-tight text-white">
+        <div class="space-y-1">
+          <p class="text-[10px] md:text-[11px] font-semibold uppercase tracking-[0.22em] md:tracking-[0.26em] text-gold">6-Hour Radius · Tap City to Quote</p>
+          <h2 class="hidden md:block font-serif text-4xl font-semibold tracking-tight text-white">
             Anywhere Within a <span class="italic text-gold-light">6-Hour Radius</span>
           </h2>
-          <p id="serviceAreaSummary" class="hidden sm:block text-xs sm:text-sm text-slate-400">
+          <p id="serviceAreaSummary" class="hidden md:block text-sm text-slate-400">
             Based in Nashville, serving anywhere within a 6-hour radius — 24/7 by reservation.
           </p>
         </div>
-        <a href="#reserve" class="hidden sm:inline-flex px-5 py-2.5 rounded-full bg-graphite border border-gold/45 hover:bg-gold/15 text-gold-light text-xs font-semibold tracking-[0.14em] uppercase transition shadow-md">
+        <a href="#reserve" class="hidden md:inline-flex px-5 py-2.5 rounded-full bg-graphite border border-gold/45 hover:bg-gold/15 text-gold-light text-xs font-semibold tracking-[0.14em] uppercase transition shadow-md">
           Custom Route Quote →
         </a>
       </div>
@@ -1137,9 +1157,9 @@
   </section>
 
   <!-- ===================================================================== -->
-  <!-- SECTION 7: EXECUTIVE BIO / ABOUT BLACKSLATE (All-Obsidian Editorial)  -->
+  <!-- SECTION 7: EXECUTIVE BIO / ABOUT BLACKSLATE (Desktop Editorial)       -->
   <!-- ===================================================================== -->
-  <section id="about" data-m-tab="info" class="bg-obsidian py-7 sm:py-20 lg:py-24 border-t border-white/[0.06]">
+  <section id="about" class="hidden md:block bg-obsidian py-20 lg:py-24 border-t border-white/[0.06]">
     <div class="reveal max-w-3xl mx-auto px-4 sm:px-6 text-center space-y-2.5 sm:space-y-5">
       <img id="aboutCompassCrest" src="/assets/logo-gold-nsew.png" alt="BlackSlate Crest" loading="lazy" decoding="async" class="bs-crest-glow w-9 h-9 sm:w-12 sm:h-12 mx-auto object-contain will-change-transform" />
       <p class="text-[11px] font-semibold uppercase tracking-[0.26em] text-gold">About BlackSlate Transportation</p>
@@ -1155,11 +1175,11 @@
   <!-- ===================================================================== -->
   <!-- SECTION 8: EXECUTIVE FAQ (Clean Collapsible Minimalist Accordion)     -->
   <!-- ===================================================================== -->
-  <section id="faq" data-m-tab="info" class="bg-[#0D1119] py-7 sm:py-16 lg:py-20 border-t border-white/[0.06]">
-    <div class="max-w-3xl mx-auto px-4 sm:px-6 space-y-4 sm:space-y-7">
-      <div class="reveal text-left sm:text-center space-y-1 sm:space-y-2">
-        <p class="text-[11px] font-semibold uppercase tracking-[0.26em] text-gold">Common Questions</p>
-        <h2 class="font-serif text-2xl sm:text-4xl font-semibold text-white">Before You <span class="italic text-gold-light">Reserve</span></h2>
+  <section id="faq" data-m-tab="info" class="bg-obsidian md:bg-[#0D1119] py-3 md:py-16 lg:py-20 md:border-t md:border-white/[0.06]">
+    <div class="max-w-3xl mx-auto px-4 sm:px-6 space-y-2.5 md:space-y-7">
+      <div class="reveal text-left md:text-center space-y-1 md:space-y-2">
+        <p class="text-[10px] md:text-[11px] font-semibold uppercase tracking-[0.22em] md:tracking-[0.26em] text-gold">Common Questions</p>
+        <h2 class="hidden md:block font-serif text-4xl font-semibold text-white">Before You <span class="italic text-gold-light">Reserve</span></h2>
       </div>
       <div class="space-y-2 sm:space-y-2.5 text-xs sm:text-sm">
         <details class="reveal group rounded-2xl bg-graphite border border-white/10 open:border-gold/35 transition">
@@ -1195,9 +1215,34 @@
   </section>
 
   <!-- ===================================================================== -->
-  <!-- FOOTER (Deep Obsidian Luxury Footer)                                  -->
+  <!-- PHONE-ONLY iOS GROUPED LINKS SHEET (Bottom of Phone 'Info' Tab)       -->
   <!-- ===================================================================== -->
-  <footer data-m-tab="info" class="bg-obsidian text-slate-300 border-t border-gold/20 pb-24 md:pb-0">
+  <section id="mobileInfoLinks" data-m-tab="info" class="md:hidden bg-obsidian pt-2 pb-28 px-4 space-y-3">
+    <div class="rounded-2xl bg-graphite border border-white/10 divide-y divide-white/[0.07] text-xs font-medium text-slate-200 overflow-hidden">
+      <a href="/terms" class="px-4 py-3.5 flex items-center justify-between active:bg-white/[0.05] transition">
+        <span>Terms of Service &amp; Cancellation</span>
+        <span class="text-slate-500">›</span>
+      </a>
+      <a href="/privacy" class="px-4 py-3.5 flex items-center justify-between active:bg-white/[0.05] transition">
+        <span>Privacy Policy</span>
+        <span class="text-slate-500">›</span>
+      </a>
+      <a href="/track" class="px-4 py-3.5 flex items-center justify-between active:bg-white/[0.05] transition">
+        <span>Track a Reservation</span>
+        <span class="text-slate-500">›</span>
+      </a>
+      <a href="/admin" class="px-4 py-3.5 flex items-center justify-between text-gold-light active:bg-white/[0.05] transition">
+        <span>Chauffeur Admin Portal</span>
+        <span class="text-gold-light/70">›</span>
+      </a>
+    </div>
+    <p class="text-center text-[10px] text-slate-500">© 2026 BlackSlate Transportation · Nashville, TN</p>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- FOOTER (Desktop Luxury Footer — Replaced by iOS Sheet on Phone)       -->
+  <!-- ===================================================================== -->
+  <footer class="hidden md:block bg-obsidian text-slate-300 border-t border-gold/20">
     <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-14 grid grid-cols-2 lg:grid-cols-4 gap-6 sm:gap-9 text-xs">
       <div class="col-span-2 lg:col-span-1 space-y-2.5 sm:space-y-3.5">
         <div class="flex items-center gap-3">

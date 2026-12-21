@@ -649,13 +649,12 @@
           </div>
         </div>
         <div class="lg:col-span-6 space-y-3.5 sm:space-y-6">
-          <div class="space-y-1.5 sm:space-y-3">
-            <p class="text-[11px] font-semibold uppercase tracking-[0.26em] text-gold">Flagship Vehicle</p>
+          <div class="space-y-1 md:space-y-3">
+            <p class="text-[10px] md:text-[11px] font-semibold uppercase tracking-[0.22em] md:tracking-[0.26em] text-gold">Flagship Vehicle</p>
             <h2 class="font-serif text-2xl sm:text-4xl font-semibold tracking-tight text-white">
               Your Private <span class="italic text-gold-light">${escapeHtml(v.name)}</span>
             </h2>
-            <p id="fleetDescText" class="line-clamp-2 sm:line-clamp-none text-xs sm:text-sm text-slate-300/90 leading-relaxed font-light">${escapeHtml(v.description)}</p>
-            <button type="button" id="toggleFleetDescBtn" class="sm:hidden text-[11px] font-semibold uppercase tracking-[0.14em] text-gold-light">Read details ↓</button>
+            <p id="fleetDescText" class="hidden md:block text-sm text-slate-300/90 leading-relaxed font-light">${escapeHtml(v.description)}</p>
           </div>
 
           <div class="grid grid-cols-2 gap-2 sm:gap-3 text-xs">
@@ -781,14 +780,21 @@
       btn.addEventListener('click', () => {
         const d = REGIONAL_DESTINATIONS[Number(btn.dataset.destIdx)];
         state.pricingMode = 'distance';
+        state.pins.pickup = null;
+        state.pins.dropoff = null;
+        syncBnaAddressLocks();
         $('pickupAddress').value = d.pickup;
         $('dropoffAddress').value = d.dropoff;
         $('distanceMiles').value = d.miles;
+        updatePinBadges();
         setStep(1);
         syncModeVisibility();
         window.__syncFlatZoneCards?.();
         refreshEstimate();
-        $('reserve').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        window.__setMobileAppTab?.('book');
+        if (window.innerWidth >= 768) {
+          $('reserve').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
       });
     });
   }
@@ -1310,6 +1316,8 @@
     $('navPhoneLink').href = telHref;
     if ($('mobileBarCallLink')) $('mobileBarCallLink').href = telHref;
     if ($('mobileBarCallLink2')) $('mobileBarCallLink2').href = telHref;
+    if ($('mobileInfoCallLink')) $('mobileInfoCallLink').href = telHref;
+    if ($('mobileInfoEmailLink')) $('mobileInfoEmailLink').href = 'mailto:' + s.public_email;
     $('aboutPhoneLink').textContent = s.public_phone;
     $('aboutPhoneLink').href = 'tel:' + s.public_phone.replace(/\D/g, '');
     $('aboutEmailLink').textContent = s.public_email;
