@@ -194,7 +194,8 @@ export function buildBookingEmailHtml(
         </div>
         <div style="margin-top:16px;padding:12px 14px;background:#0B0D10;border:1px solid rgba(255,255,255,0.08);border-radius:10px;font-size:12px;color:#9CA3AF;">
           A calendar invitation (<code>${escapeHtml(booking.reference_code)}.ics</code>) is attached so you can add this reservation directly to your calendar.<br/>
-          ${escapeHtml(settings.cancellation_policy)} ${escapeHtml(settings.wait_time_policy)}
+          ${escapeHtml(settings.cancellation_policy)} ${escapeHtml(settings.wait_time_policy)}<br/>
+          <a href="${escapeHtml(baseUrl)}/terms" style="color:#DEC48C;text-decoration:underline;">View full Terms of Service, Overtime/Route Change &amp; Cancellation Policy</a>
         </div>
       </div>
       <div style="padding:14px 24px;border-top:1px solid rgba(255,255,255,0.08);font-size:12px;color:#9CA3AF;">
@@ -210,6 +211,9 @@ export function buildCompletionEmailHtml(
   appUrl: string
 ): string {
   const pickupFormatted = escapeHtml(formatReadableDate(booking.pickup_datetime));
+  const settledMatch = String(booking.admin_notes || '').match(/\[Settled via ([^\]]+)\]/i);
+  const settledVia = settledMatch ? `In-Person — ${escapeHtml(settledMatch[1].trim())}` : 'In-Person';
+  const adjAmt = Number(booking.adjustment_amount || 0);
   const receiptUrl = `${appUrl.replace(/\/$/, '')}/api/bookings/${encodeURIComponent(
     booking.reference_code
   )}/receipt?verify=${encodeURIComponent(booking.customer_email)}`;
@@ -226,7 +230,8 @@ export function buildCompletionEmailHtml(
         <table style="width:100%;border-collapse:collapse;margin-bottom:18px;">
           <tr><td style="padding:5px 0;color:#9CA3AF;width:36%;">Route</td><td style="padding:5px 0;color:#FFFFFF;">${escapeHtml(booking.pickup_address)}${booking.dropoff_address ? ` &rarr; ${escapeHtml(booking.dropoff_address)}` : ''}</td></tr>
           <tr><td style="padding:5px 0;color:#9CA3AF;">Vehicle</td><td style="padding:5px 0;color:#FFFFFF;">${escapeHtml(booking.vehicle_name)}</td></tr>
-          <tr><td style="padding:5px 0;color:#9CA3AF;">Total Settled</td><td style="padding:5px 0;color:#DEC48C;font-size:16px;font-weight:700;">$${Number(booking.estimated_total).toFixed(2)} (In-Person)</td></tr>
+          ${adjAmt !== 0 ? `<tr><td style="padding:5px 0;color:#9CA3AF;">In-Trip Updates</td><td style="padding:5px 0;color:#DEC48C;">${adjAmt < 0 ? '-' : '+'}$${Math.abs(adjAmt).toFixed(2)} (itemized on receipt)</td></tr>` : ''}
+          <tr><td style="padding:5px 0;color:#9CA3AF;">Total Settled</td><td style="padding:5px 0;color:#DEC48C;font-size:16px;font-weight:700;">$${Number(booking.estimated_total).toFixed(2)} (${settledVia})</td></tr>
         </table>
         <a href="${escapeHtml(receiptUrl)}" style="display:inline-block;padding:11px 20px;border-radius:999px;background:#C8A96A;color:#090B10;font-weight:700;font-size:12px;letter-spacing:1px;text-transform:uppercase;text-decoration:none;">View &amp; Print Corporate Receipt</a>
       </div>

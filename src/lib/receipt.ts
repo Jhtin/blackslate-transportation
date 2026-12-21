@@ -33,6 +33,15 @@ export function renderCorporateReceiptHtml(
     .replace(/_/g, ' ')
     .replace(/\b\w/g, (c) => c.toUpperCase());
 
+  const settledMatch = String(booking.admin_notes || '').match(/\[Settled via ([^\]]+)\]/i);
+  const settledLabel = settledMatch ? `Settled In-Person · ${esc(settledMatch[1].trim())}` : 'Settled In-Person';
+  const totalLabel =
+    booking.status === 'completed'
+      ? settledLabel
+      : booking.status === 'cancelled'
+      ? 'Cancelled · $0 Charged Online'
+      : 'Estimated · Pay In-Person';
+
   let adjustments: TripAdjustmentEntry[] = [];
   if (booking.adjustments_json) {
     try {
@@ -222,7 +231,7 @@ export function renderCorporateReceiptHtml(
           }
           ${adjustmentRowsHtml}
           <tr class="total-row">
-            <td>Total (${booking.status === 'completed' ? 'Settled In-Person' : 'Estimated · Pay In-Person'})</td>
+            <td>Total (${totalLabel})</td>
             <td class="right">$${booking.estimated_total.toFixed(2)}</td>
           </tr>
         </tbody>
@@ -230,8 +239,8 @@ export function renderCorporateReceiptHtml(
     </div>
 
     <div class="foot">
-      <span>${esc(settings.business_name)} · Nashville, Tennessee</span>
-      <span>${esc(settings.public_phone)} · ${esc(settings.public_email)}</span>
+      <span>${esc(settings.business_name)} · Nashville, Tennessee · ${esc(settings.cancellation_policy)}</span>
+      <span>${esc(settings.public_phone)} · ${esc(settings.public_email)} · <a href="/terms" style="color:#9B7B3C;text-decoration:none;">Terms</a></span>
     </div>
   </div>
 

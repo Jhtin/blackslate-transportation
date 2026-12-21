@@ -2,14 +2,14 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#090B10" />
   <title>Terms of Service &amp; Cancellation Policy — BlackSlate Transportation</title>
   <link rel="icon" type="image/png" href="/assets/logo-gold-nsew.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/bs-ui.css" />
+  <link rel="stylesheet" href="/bs-ui.css?v=20261221ab" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
@@ -38,51 +38,101 @@
     </div>
   </header>
 
-  <main id="main-content" class="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 py-12 sm:py-16 space-y-8">
-    <div class="space-y-2 border-b border-white/10 pb-6">
+  <main id="main-content" class="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 py-7 sm:py-14 space-y-6 sm:space-y-8">
+    <div class="space-y-2 border-b border-white/10 pb-5">
       <p class="text-[11px] font-semibold uppercase tracking-[0.24em] text-gold">Service Agreement</p>
       <h1 class="font-serif text-3xl sm:text-4xl font-semibold text-white">Terms of Service &amp; Cancellation Policy</h1>
-      <p class="text-xs text-slate-400">Effective Date: December 2026 · BlackSlate Transportation (Nashville, Tennessee)</p>
+      <p class="text-xs text-slate-400">Last Updated: December 2026 · BlackSlate Transportation (Nashville, Tennessee)</p>
+      <!-- Mobile-friendly quick-jump bar -->
+      <nav aria-label="Policy sections" class="pt-2 flex items-center gap-2 overflow-x-auto bs-no-scrollbar whitespace-nowrap text-[11px]">
+        <a href="#sec-pricing" class="px-3 py-1.5 rounded-full bg-white/[0.05] hover:bg-gold/15 border border-white/10 hover:border-gold/40 text-slate-200 hover:text-gold-light transition">Pricing &amp; Coverage</a>
+        <a href="#sec-changes" class="px-3 py-1.5 rounded-full bg-gold/10 hover:bg-gold/20 border border-gold/35 text-gold-light font-medium transition">Overtime &amp; Route Changes</a>
+        <a href="#sec-cancel" class="px-3 py-1.5 rounded-full bg-gold/10 hover:bg-gold/20 border border-gold/35 text-gold-light font-medium transition">Cancellation &amp; Wait Time</a>
+        <a href="#sec-payment" class="px-3 py-1.5 rounded-full bg-white/[0.05] hover:bg-gold/15 border border-white/10 hover:border-gold/40 text-slate-200 hover:text-gold-light transition">Payment &amp; Receipts</a>
+        <a href="#sec-sms" class="px-3 py-1.5 rounded-full bg-white/[0.05] hover:bg-gold/15 border border-white/10 hover:border-gold/40 text-slate-200 hover:text-gold-light transition">SMS &amp; Safety</a>
+      </nav>
     </div>
 
     <div class="space-y-6 text-sm text-slate-300 leading-relaxed">
-      <section class="space-y-2">
-        <h2 class="font-serif text-xl font-semibold text-white">1. Reservations &amp; Advance Notice</h2>
-        <p>Online booking requests require at least <strong class="text-white">2 hours advance notice</strong>. For immediate or urgent pickups within 2 hours, please call <a href="tel:6154406254" class="text-gold-light hover:underline">(615) 440-6254</a> directly. All online submissions are received as reservation requests and become confirmed once verified and accepted by dispatch.</p>
-      </section>
-
-      <section class="space-y-2">
-        <h2 class="font-serif text-xl font-semibold text-white">2. Transparent Pricing &amp; Payment</h2>
-        <p>All flat BNA airport zone rates, point-to-point distance estimates, and hourly charter rates are displayed upfront before you submit a reservation request—with zero hidden fees and zero surge pricing. Payment is settled conveniently <strong class="text-white">in-person</strong> (no upfront online deposit required). Additional unscheduled stops, excessive wait time beyond the complimentary grace period, or charter extensions are billed at the applicable published hourly or mileage rate.</p>
-      </section>
-
-      <section class="space-y-2 p-5 rounded-2xl bg-graphite border border-gold/30">
-        <h2 class="font-serif text-xl font-semibold text-gold-light">3. Cancellation &amp; Wait-Time Policy</h2>
-        <ul class="list-disc pl-5 space-y-1.5 text-slate-200">
-          <li><strong>Free Cancellation:</strong> Cancel free of charge up to <strong>24 hours</strong> prior to your scheduled pickup time by calling or texting <a href="tel:6154406254" class="text-gold-light hover:underline">(615) 440-6254</a>.</li>
-          <li><strong>Complimentary Wait Time:</strong> Standard pickups include <strong>15 minutes</strong> of complimentary wait time. Nashville International Airport (BNA) arrivals include <strong>45 minutes</strong> of complimentary wait time.</li>
-          <li><strong>Flight Delays:</strong> Please include your flight number when booking so your chauffeur can monitor arrival timing.</li>
+      <!-- 1. Reservations -->
+      <section id="sec-reservations" class="space-y-2">
+        <h2 class="font-serif text-xl sm:text-2xl font-semibold text-white">1. Reservations, Advance Notice &amp; Verification</h2>
+        <p>Online reservation requests require at least <strong class="text-white"><span data-cfg="notice-hours">2 hours</span> advance notice</strong>. For immediate or urgent pickups within <span data-cfg="notice-hours">2 hours</span>, please call or text <a href="tel:6154406254" data-cfg-phone class="text-gold-light hover:underline tabular-nums">(615) 440-6254</a> directly.</p>
+        <ul class="list-disc pl-5 space-y-1.5 text-slate-300">
+          <li><strong class="text-white">Dispatch Confirmation:</strong> Online bookings are submitted as reservation requests and become confirmed once verified and accepted by dispatch (or flagged for manual review if automated road routing is temporarily unavailable).</li>
+          <li><strong class="text-white">Private Status &amp; Receipt Access:</strong> Viewing live reservation status on <a href="/track" class="text-gold-light hover:underline">/track</a>, downloading calendar invites (<code>.ics</code>), or printing a Corporate PDF Receipt requires your booking reference plus your booking email or the last 4 digits of your phone number.</li>
         </ul>
       </section>
 
-      <section class="space-y-2">
-        <h2 class="font-serif text-xl font-semibold text-white">4. Transactional SMS &amp; Email Communications</h2>
-        <p>By submitting a reservation request, you consent to receive transactional email and SMS messages regarding your booking status, chauffeur arrival, and itinerary. Message frequency varies per trip. Message and data rates may apply. Reply <strong>STOP</strong> to opt out of SMS notifications or <strong>HELP</strong> for assistance.</p>
+      <!-- 2. Transparent Pricing & Coverage -->
+      <section id="sec-pricing" class="space-y-2.5">
+        <h2 class="font-serif text-xl sm:text-2xl font-semibold text-white">2. Transparent Pricing, Service Modes &amp; Coverage</h2>
+        <p>All flat BNA airport zone fares, point-to-point distance estimates, and hourly charter rates are displayed upfront prior to booking—with <strong class="text-white">zero hidden fees and zero surge pricing</strong>.</p>
+        <ul class="list-disc pl-5 space-y-1.5 text-slate-300">
+          <li><strong class="text-white">BNA Airport Flat Zones:</strong> Flat rates apply in both directions (<em>Arriving at BNA</em> or <em>Heading to BNA</em>) within Middle Tennessee (up to 75 air miles from BNA). If a pinned address falls in a different county than initially chosen, the rate automatically matches the actual destination or pickup county zone (<span data-cfg="flat-zones-inline">Gaylord Opryland $40 · Davidson County $60 · Sumner County $85 · Williamson County $85</span>).</li>
+          <li><strong class="text-white">Point-to-Point Private Travel:</strong> Calculated from published rates (<span data-cfg="p2p-base">$25.00</span> base fare + <span data-cfg="p2p-mile">$3.00</span>/road mile, <span data-cfg="p2p-min">$50.00</span> minimum) for trips up to <strong class="text-white">480 road miles</strong> (~6-hour driving radius from Nashville). Longer or multi-day trips are arranged directly by phone.</li>
+          <li><strong class="text-white">Hourly Standby Charter:</strong> Billed at <span data-cfg="hourly-rate">$65.00</span>/hour with a <span data-cfg="hourly-min">2-hour</span> minimum (up to 12 hours online). Scheduled drive time must fit within booked hours.</li>
+          <li><strong class="text-white">Vehicle Capacity:</strong> Reservations are strictly capped by vehicle capacity (our 2025 Black Chevrolet Suburban accommodates up to <strong class="text-white">7 passengers and 6 standard bags</strong>).</li>
+        </ul>
       </section>
 
-      <section class="space-y-2">
-        <h2 class="font-serif text-xl font-semibold text-white">5. Passenger Safety, Conduct &amp; Service Area</h2>
-        <p>BlackSlate Transportation serves Greater Nashville, BNA Airport, and regional destinations within a 6-hour driving radius. Passengers must comply with applicable Tennessee safety laws, vehicle capacity limits, and respectful cabin standards. Smoking or vaping inside the vehicle is prohibited; cleaning or damage fees may apply for excessive mess or vehicle damage.</p>
+      <!-- 3. In-Trip Overtime, Wait Time & Drop-off Changes (Highlighted) -->
+      <section id="sec-changes" class="space-y-3 p-4 sm:p-5 rounded-2xl bg-graphite border border-gold/35">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="font-serif text-xl sm:text-2xl font-semibold text-gold-light">3. In-Trip Overtime, Extra Wait Time &amp; Route Changes</h2>
+          <span class="px-2.5 py-0.5 rounded-full bg-gold/15 border border-gold/35 text-[10px] font-semibold uppercase tracking-wider text-gold-light">Applies to All Rides</span>
+        </div>
+        <p class="text-slate-200">Plans change—when schedule availability permits, your chauffeur can accommodate extra wait time, charter extensions, added stops, or a new drop-off destination during your trip:</p>
+        <ul class="list-disc pl-5 space-y-1.5 text-slate-200">
+          <li><strong class="text-white">Complimentary Wait Time:</strong> <span data-cfg="wait-policy">15 minutes complimentary wait time for standard pickups; 45 minutes complimentary wait time for Nashville International Airport (BNA) arrivals.</span></li>
+          <li><strong class="text-white">Overtime &amp; Extended Wait Time:</strong> Wait time beyond the complimentary grace period or extending an active charter/ride is billed in prorated increments at the published hourly rate (<strong class="text-gold-light tabular-nums"><span data-cfg="hourly-rate">$65.00</span>/hr</strong>).</li>
+          <li><strong class="text-white">Drop-off Reroutes &amp; Added Stops (All Service Modes):</strong> Across <strong class="text-white">BNA Airport, Point-to-Point, and Hourly Charter</strong> trips, extra road distance beyond the originally booked route is calculated via live road routing (or chauffeur GPS / actual mileage) and billed at the published per-mile rate (<strong class="text-gold-light tabular-nums"><span data-cfg="p2p-mile">$3.00</span>/mi</strong>):
+            <ul class="list-disc pl-5 mt-1 space-y-1 text-xs text-slate-300">
+              <li><em>Changing Drop-off (Replace):</em> Billed only for net extra road miles beyond your originally booked route distance (no charge if the new drop-off is closer).</li>
+              <li><em>Adding an Extra Stop:</em> Billed for the added road mileage from your original destination to the additional stop.</li>
+            </ul>
+          </li>
+          <li><strong class="text-white">Schedule Feasibility &amp; Itemized Receipts:</strong> All mid-trip extensions and route changes are subject to chauffeur schedule availability (verified against the next reserved pickup) and are logged transparently—syncing immediately to <a href="/track" class="text-gold-light hover:underline">/track</a> and appearing as itemized line items on your Corporate PDF Receipt.</li>
+        </ul>
       </section>
 
-      <section class="space-y-2">
-        <h2 class="font-serif text-xl font-semibold text-white">6. Delays Beyond Our Control</h2>
-        <p>While punctuality is our highest priority, BlackSlate Transportation is not liable for delays caused by severe weather, road closures, accidents, flight diversions, or other circumstances outside our reasonable control.</p>
+      <!-- 4. Cancellation, Rescheduling, Round-Trips & Promo Codes (Highlighted) -->
+      <section id="sec-cancel" class="space-y-3 p-4 sm:p-5 rounded-2xl bg-graphite border border-gold/35">
+        <h2 class="font-serif text-xl sm:text-2xl font-semibold text-gold-light">4. Cancellation, Rescheduling, Round-Trips &amp; Promo Codes</h2>
+        <ul class="list-disc pl-5 space-y-1.5 text-slate-200">
+          <li><strong class="text-white">24-Hour Free Cancellation:</strong> <span data-cfg="cancel-policy">Free cancellation up to 24 hours prior to scheduled pickup.</span> To cancel or modify a trip, call or text <a href="tel:6154406254" data-cfg-phone class="text-gold-light hover:underline tabular-nums">(615) 440-6254</a> with your booking reference.</li>
+          <li><strong class="text-white">Late Cancellations (&lt;24 Hours) &amp; No-Shows:</strong> If your plans change within 24 hours of pickup, please notify dispatch immediately. Because no online deposit or card-on-file is collected upfront, unannounced no-shows or repeated late cancellations are subject to dispatch review and may affect future reservation priority (pre-authorized Corporate Invoice accounts follow their agreed billing terms).</li>
+          <li><strong class="text-white">Flight Delays:</strong> Include your flight number when reserving so your chauffeur can monitor arrival timing alongside your 45-minute BNA grace window.</li>
+          <li><strong class="text-white">Rescheduling &amp; Reopened Bookings:</strong> Time/date changes or requests to reopen a previously cancelled booking are subject to real-time chauffeur availability, travel-time turnaround buffers, and recalculated rates if the route or duration changes.</li>
+          <li><strong class="text-white">Round-Trip Bookings:</strong> Outbound and return legs are scheduled as two linked reservations (each with its own reference code, <code>.ics</code> invite, and receipt) with adequate turnaround buffer. Cancelling one leg does not automatically cancel the return leg unless requested.</li>
+          <li><strong class="text-white">Promo &amp; Voucher Codes:</strong> Promo codes apply only to eligible fares (minimum fare, expiration date, and redemption limits may apply), cannot be stacked, and never produce negative totals. If a booking using a promo code is cancelled, its redemption count is automatically restored.</li>
+        </ul>
       </section>
 
+      <!-- 5. Payment & Corporate Receipts -->
+      <section id="sec-payment" class="space-y-2">
+        <h2 class="font-serif text-xl sm:text-2xl font-semibold text-white">5. Payment Methods &amp; Corporate Receipts</h2>
+        <p><span data-cfg="payment-policy">Request &amp; Pay Later / In-Person — no deposit or card on file required.</span> Payment is settled conveniently in-person at pickup or trip completion via <strong class="text-white">Card Reader, Cash, Zelle / Venmo, or Corporate Invoice</strong> (for approved corporate accounts).</p>
+        <p>Every reservation includes an instant printable/PDF <strong class="text-white">Corporate Trip Receipt</strong> showing base fare, promo courtesies, any approved in-trip adjustments, and settlement status—accessible anytime via <a href="/track" class="text-gold-light hover:underline">/track</a> and emailed automatically upon trip completion.</p>
+      </section>
+
+      <!-- 6. SMS & Email -->
+      <section id="sec-sms" class="space-y-2">
+        <h2 class="font-serif text-xl sm:text-2xl font-semibold text-white">6. Transactional SMS &amp; Email Communications</h2>
+        <p>By submitting a reservation request, you consent to receive strictly transactional email and SMS alerts regarding your booking confirmation, chauffeur dispatch, arrival updates, itinerary changes, and completed trip receipts. Message frequency varies per trip. Message and data rates may apply. Reply <strong class="text-white">STOP</strong> to opt out of SMS notifications or <strong class="text-white">HELP</strong> for assistance.</p>
+      </section>
+
+      <!-- 7. Safety, Conduct & Force Majeure -->
+      <section id="sec-safety" class="space-y-2">
+        <h2 class="font-serif text-xl sm:text-2xl font-semibold text-white">7. Passenger Safety, Conduct &amp; Delays Beyond Control</h2>
+        <p>Passengers must comply with applicable Tennessee safety and seatbelt laws, posted vehicle capacity limits, and respectful cabin standards. Smoking or vaping inside the vehicle is strictly prohibited; cleaning or repair charges may apply for excessive mess or vehicle damage.</p>
+        <p>While punctuality is our highest priority, BlackSlate Transportation is not liable for delays caused by severe weather, road closures, traffic incidents, airport/flight diversions, or other circumstances outside our reasonable control.</p>
+      </section>
+
+      <!-- 8. Contact -->
       <section class="space-y-2 pt-4 border-t border-white/10">
-        <h2 class="font-serif text-xl font-semibold text-white">7. Contact</h2>
-        <p>Questions about these terms or an upcoming trip? Call <a href="tel:6154406254" class="text-gold-light hover:underline">(615) 440-6254</a> or email <a href="mailto:BlackSlate615@icloud.com" class="text-gold-light hover:underline">BlackSlate615@icloud.com</a>.</p>
+        <h2 class="font-serif text-xl sm:text-2xl font-semibold text-white">8. Contact Dispatch</h2>
+        <p>Questions about these terms, cancellations, or an upcoming trip? Call or text <a href="tel:6154406254" data-cfg-phone class="text-gold-light hover:underline tabular-nums">(615) 440-6254</a> or email <a href="mailto:BlackSlate615@icloud.com" data-cfg-email class="text-gold-light hover:underline">BlackSlate615@icloud.com</a>.</p>
       </section>
     </div>
   </main>
@@ -96,5 +146,50 @@
       <a href="/track" class="hover:text-gold-light transition">Track Reservation</a>
     </div>
   </footer>
+
+  <!-- Live Sync with Admin Pricing & Settings (zero drift if rates or contact info change) -->
+  <script>
+    (async () => {
+      try {
+        const res = await fetch('/api/config');
+        const data = await res.json();
+        if (!data || !data.ok) return;
+        const p = data.pricing || {};
+        const s = data.settings || {};
+        const zones = Array.isArray(data.flat_zones) ? data.flat_zones : [];
+        const fmt = (n) => '$' + Number(n || 0).toFixed(2);
+        const setAll = (key, val) => {
+          if (val == null || val === '') return;
+          document.querySelectorAll(`[data-cfg="${key}"]`).forEach((el) => { el.textContent = val; });
+        };
+        if (p.min_advance_notice_hours) setAll('notice-hours', `${p.min_advance_notice_hours} ${Number(p.min_advance_notice_hours) === 1 ? 'hour' : 'hours'}`);
+        if (p.p2p_base_fare != null) setAll('p2p-base', fmt(p.p2p_base_fare));
+        if (p.p2p_per_mile != null) setAll('p2p-mile', fmt(p.p2p_per_mile));
+        if (p.p2p_min_fare != null) setAll('p2p-min', fmt(p.p2p_min_fare));
+        if (p.hourly_rate != null) setAll('hourly-rate', fmt(p.hourly_rate));
+        if (p.hourly_min_hours != null) setAll('hourly-min', `${p.hourly_min_hours}-hour`);
+        if (zones.length) {
+          const zText = zones.map((z) => `${String(z.name || '').replace(/\s*↔\s*BNA/i, '')} $${Number(z.flat_rate || 0).toFixed(0)}`).join(' · ');
+          setAll('flat-zones-inline', zText);
+        }
+        if (s.cancellation_policy) setAll('cancel-policy', s.cancellation_policy);
+        if (s.wait_time_policy) setAll('wait-policy', s.wait_time_policy);
+        if (s.payment_policy) setAll('payment-policy', s.payment_policy);
+        if (s.public_phone) {
+          const tel = 'tel:' + String(s.public_phone).replace(/\D/g, '');
+          document.querySelectorAll('[data-cfg-phone]').forEach((a) => {
+            a.textContent = s.public_phone;
+            a.href = tel;
+          });
+        }
+        if (s.public_email) {
+          document.querySelectorAll('[data-cfg-email]').forEach((a) => {
+            a.textContent = s.public_email;
+            a.href = 'mailto:' + s.public_email;
+          });
+        }
+      } catch {}
+    })();
+  </script>
 </body>
 </html>

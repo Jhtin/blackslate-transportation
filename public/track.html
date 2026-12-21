@@ -76,8 +76,13 @@
     <section id="resultCard" class="hidden bs-modal-panel-in relative overflow-hidden bs-elev-luxe rounded-3xl bg-graphite border border-gold/35"></section>
   </main>
 
-  <footer class="border-t border-white/10 py-6 text-center text-xs text-slate-500">
-    Need immediate assistance? Call <a id="trackFooterPhone" href="tel:6154406254" class="text-gold-light font-semibold">(615) 440-6254</a>
+  <footer class="border-t border-white/10 py-6 text-center text-xs text-slate-500 space-y-2">
+    <p>Need immediate assistance or a cancellation? Call/text <a id="trackFooterPhone" href="tel:6154406254" class="text-gold-light font-semibold tabular-nums">(615) 440-6254</a></p>
+    <div class="flex flex-wrap items-center justify-center gap-3 text-[11px] text-slate-400">
+      <a href="/terms" class="hover:text-gold-light transition">Terms &amp; Cancellation Policy</a>
+      <span>·</span>
+      <a href="/privacy" class="hover:text-gold-light transition">Privacy Policy</a>
+    </div>
   </footer>
 
   <script src="/bs-ui.js?v=20261221r"></script>
@@ -193,7 +198,15 @@
           adjAmt !== 0
             ? `<p class="text-[11px] text-gold-light mt-0.5 tabular-nums">Includes in-trip update (${adjAmt < 0 ? '-' : '+'}$${Math.abs(adjAmt).toFixed(2)})</p>`
             : '';
-        const paymentSub = b.status === 'completed' ? 'Settled In-Person' : 'Pay In-Person · No Deposit';
+        const paymentSub =
+          b.status === 'completed'
+            ? b.settled_method
+              ? `Settled In-Person · ${esc(b.settled_method)}`
+              : 'Settled In-Person'
+            : b.status === 'cancelled'
+            ? 'Cancelled · $0 Charged Online'
+            : 'Pay In-Person · No Deposit';
+        const cancelNote = esc(data.cancellation_policy || 'Free cancellation up to 24 hours prior to scheduled pickup.');
 
         $('resultCard').innerHTML = `
           <div class="absolute top-0 inset-x-0 h-[2px] bg-gradient-to-r from-transparent via-gold to-transparent"></div>
@@ -307,6 +320,9 @@
                   <span>Share</span>
                 </button>
               </div>
+              <p class="pt-1 text-center text-[11px] text-slate-400">
+                ${cancelNote} <a href="/terms" class="text-gold-light hover:underline">Full Terms</a>
+              </p>
             </div>
           </div>`;
         $('resultCard').classList.remove('hidden');

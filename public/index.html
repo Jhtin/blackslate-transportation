@@ -608,7 +608,7 @@
                   </div>
                 </div>
               </div>
-              <p class="text-[11px] text-slate-400">As-directed standby service. Drive time must fit within booked hours; additional time billed at your hourly rate.</p>
+              <p class="text-[11px] text-slate-400">As-directed standby service. Drive time must fit within booked hours; overtime billed at <span id="hourlyPolicyRate" class="text-slate-200 font-medium">$65.00</span>/hr and added reroute miles at <span id="hourlyRerouteRate" class="text-slate-200 font-medium">$3.00</span>/mi.</p>
             </div>
 
             <!-- Connected A -> B Executive Route Card (Live Nashville Autocomplete + Pin on Map) -->
@@ -1001,11 +1001,29 @@
               </div>
               <span class="acc-icon w-6 h-6 rounded-full bg-white/[0.06] text-slate-300 flex items-center justify-center text-xs shrink-0 transition">+</span>
             </button>
+            <div class="acc-body hidden pb-3.5 pl-8 pr-2 text-xs text-slate-400 leading-relaxed space-y-1">
+              <p id="policyPayText">Request &amp; Pay Later / In-Person — no deposit or card on file required.</p>
+              <p>Accepted in-person: <strong class="text-slate-200">Card Reader, Cash, Zelle / Venmo, or Corporate Invoice</strong>.</p>
+            </div>
+          </div>
+
+          <div class="acc-item">
+            <button type="button" class="acc-trigger group w-full py-3 sm:py-4 flex items-center justify-between gap-3 text-left rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-light/80">
+              <div class="flex items-center gap-3">
+                <span class="font-serif text-base font-semibold text-gold/80 shrink-0 tabular-nums">04</span>
+                <span class="acc-title text-sm font-semibold text-white group-hover:text-gold-light transition">In-Trip Overtime &amp; Route Changes</span>
+              </div>
+              <span class="acc-icon w-6 h-6 rounded-full bg-white/[0.06] text-slate-300 flex items-center justify-center text-xs shrink-0 transition">+</span>
+            </button>
             <div class="acc-body hidden pb-3.5 pl-8 pr-2 text-xs text-slate-400 leading-relaxed">
-              <span id="policyPayText">Request &amp; Pay Later / In-Person — no deposit or card on file required.</span>
+              Need extra time, an added stop, or a new drop-off mid-ride? Subject to schedule availability, overtime is billed at <strong id="policyOvertimeRate" class="text-white">$65.00/hr</strong> and extra reroute mileage at <strong id="policyRerouteRate" class="text-white">$3.00/mi</strong> across all service modes—itemized automatically on your receipt.
             </div>
           </div>
         </div>
+
+        <p class="text-xs text-slate-400">
+          <a href="/terms" class="inline-flex items-center gap-1.5 text-gold-light hover:underline font-medium">Read full Terms of Service &amp; Cancellation Policy →</a>
+        </p>
       </div>
 
       <!-- Right: Why BlackSlate vs. Rideshare Card -->
@@ -1110,14 +1128,14 @@
             <span>How do I pay and get a corporate receipt?</span>
             <span class="text-gold-light text-base leading-none group-open:rotate-45 transition-transform">+</span>
           </summary>
-          <p class="px-4 sm:px-5 pb-3.5 sm:pb-4 text-slate-400 text-xs leading-relaxed">No deposit is needed online—settle conveniently in-person at pickup. Print or save a branded Corporate PDF Receipt from your confirmation or the Check Status page.</p>
+          <p class="px-4 sm:px-5 pb-3.5 sm:pb-4 text-slate-400 text-xs leading-relaxed">No deposit is needed online—settle conveniently in-person via Card Reader, Cash, Zelle/Venmo, or Corporate Invoice. Print or save an itemized Corporate PDF Receipt (including any approved in-trip updates) from your confirmation, email, or the Check Status page.</p>
         </details>
         <details class="reveal group rounded-2xl bg-graphite border border-white/10 open:border-gold/35 transition">
           <summary class="px-4 py-3 sm:px-5 sm:py-4 font-semibold text-white cursor-pointer list-none flex items-center justify-between gap-3">
-            <span>Can I book multiple stops or out-of-state trips?</span>
+            <span>Can I book multiple stops, out-of-state trips, or change drop-off mid-ride?</span>
             <span class="text-gold-light text-base leading-none group-open:rotate-45 transition-transform">+</span>
           </summary>
-          <p class="px-4 sm:px-5 pb-3.5 sm:pb-4 text-slate-400 text-xs leading-relaxed">Yes—select Hourly Charter for multi-stop itineraries, or Point-to-Point for direct private travel anywhere within a 6-hour radius of Nashville.</p>
+          <p class="px-4 sm:px-5 pb-3.5 sm:pb-4 text-slate-400 text-xs leading-relaxed">Yes—select Hourly Charter for multi-stop itineraries, or Point-to-Point for direct private travel up to 480 miles (~6-hour radius from Nashville). Mid-ride extensions ($65/hr) and added stops or reroutes ($3/mi) can also be approved with your chauffeur when schedule permits—see full <a href="/terms" class="text-gold-light hover:underline">Terms &amp; Cancellation</a>.</p>
         </details>
       </div>
     </div>

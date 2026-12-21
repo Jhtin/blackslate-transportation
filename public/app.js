@@ -1332,6 +1332,10 @@
     $('policyCancelText').textContent = s.cancellation_policy;
     $('policyWaitText').textContent = s.wait_time_policy;
     $('policyPayText').textContent = s.payment_policy;
+    if ($('hourlyPolicyRate')) $('hourlyPolicyRate').textContent = fmtMoney(p.hourly_rate);
+    if ($('hourlyRerouteRate')) $('hourlyRerouteRate').textContent = fmtMoney(p.p2p_per_mile);
+    if ($('policyOvertimeRate')) $('policyOvertimeRate').textContent = `${fmtMoney(p.hourly_rate)}/hr`;
+    if ($('policyRerouteRate')) $('policyRerouteRate').textContent = `${fmtMoney(p.p2p_per_mile)}/mi`;
 
     if (data.features?.google_maps_enabled) {
       $('calcDistanceBtn').classList.remove('hidden');

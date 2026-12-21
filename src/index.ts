@@ -1293,9 +1293,12 @@ async function handleRequest(
         }
         await clearPublicRateLimit(env.DB, 'lookup', clientIp);
         const settings = await getSettings(env.DB);
+        const settledMatch = String(booking.admin_notes || '').match(/\[Settled via ([^\]]+)\]/i);
+        const settledMethod = settledMatch ? settledMatch[1].trim() : null;
         return json({
           ok: true,
           public_phone: settings.public_phone,
+          cancellation_policy: settings.cancellation_policy,
           booking: {
             reference_code: booking.reference_code,
             status: booking.status,
@@ -1313,6 +1316,7 @@ async function handleRequest(
             subtotal: booking.subtotal,
             discount_amount: booking.discount_amount,
             adjustment_amount: Number(booking.adjustment_amount || 0),
+            settled_method: settledMethod,
             estimated_total: booking.estimated_total,
             voucher_code: booking.voucher_code,
             customer_name: booking.customer_name,
