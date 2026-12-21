@@ -547,3 +547,64 @@ body {
     background-color: #12151C !important;
   }
 }
+
+/* Connected Route Flow Rail & Tactile Swap Micro-Animations */
+@keyframes bsSwapSpin180 {
+  0% { transform: rotate(0deg) scale(1); }
+  45% { transform: rotate(195deg) scale(1.12); }
+  100% { transform: rotate(180deg) scale(1); }
+}
+@keyframes bsRouteSlideFromDown {
+  0% { opacity: 0.35; transform: translateY(22px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+@keyframes bsRouteSlideFromUp {
+  0% { opacity: 0.35; transform: translateY(-22px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+@keyframes bsRouteArrowNudge {
+  0% { transform: translateY(0) scale(1); border-color: rgba(255, 255, 255, 0.15); }
+  40% { transform: translateY(4px) scale(1.14); border-color: rgba(200, 169, 106, 0.75); }
+  100% { transform: translateY(0) scale(1); border-color: rgba(255, 255, 255, 0.15); }
+}
+@keyframes bsRoutePulseDown {
+  0% { top: 0%; opacity: 0; }
+  25% { opacity: 0.95; }
+  85% { opacity: 0.8; }
+  100% { top: calc(100% - 20px); opacity: 0; }
+}
+@keyframes bsRouteNodePop {
+  0% { transform: scale(0.8); }
+  55% { transform: scale(1.12); }
+  100% { transform: scale(1); }
+}
+
+.bs-swap-spin {
+  animation: bsSwapSpin180 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.bs-route-slide-from-down {
+  animation: bsRouteSlideFromDown 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.bs-route-slide-from-up {
+  animation: bsRouteSlideFromUp 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.bs-route-arrow-nudge {
+  animation: bsRouteArrowNudge 0.46s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.bs-route-pulse-run {
+  animation: bsRoutePulseDown 0.48s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.bs-route-node-pop {
+  animation: bsRouteNodePop 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bs-swap-spin,
+  .bs-route-slide-from-down,
+  .bs-route-slide-from-up,
+  .bs-route-arrow-nudge,
+  .bs-route-pulse-run,
+  .bs-route-node-pop {
+    animation: none !important;
+  }
+}

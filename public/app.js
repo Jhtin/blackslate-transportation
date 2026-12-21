@@ -1864,7 +1864,7 @@
     const pickup = $('pickupAddress');
     const dropoff = $('dropoffAddress');
     const mapBtn = document.querySelector('.open-map-btn');
-    const styleWrap = $('airportPickupStyle')?.closest('div');
+    const styleWrap = $('airportPickupStyleWrap') || $('airportPickupStyle')?.closest('.space-y-1\\.5');
     const zone = (state.config?.flat_zones || []).find((z) => Number(z.id) === Number(state.flatZoneId));
 
     // Reset lock styling first (keep the single Pin on Map button always visible!)
@@ -1880,6 +1880,7 @@
     if (!isFlat) {
       pickup.placeholder = 'e.g., 807 Clark Pl, Nashville or Hotel';
       dropoff.placeholder = 'e.g., Franklin, TN or Destination Address';
+      syncRouteNodeIcons();
       return;
     }
 
@@ -1921,11 +1922,93 @@
       dirBadge.textContent =
         state.bnaDirection === 'arriving' ? 'BNA → Destination' : 'Destination → BNA';
     }
+    syncRouteNodeIcons();
 
     // Keep Leaflet map lock state synced if map was already opened
     if (mapInstance) {
       syncMapBnaLockedState();
     }
+  }
+
+  const ROUTE_NODE_SVGS = {
+    plane:
+      '<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></svg>',
+    origin:
+      '<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.5"/><circle cx="12" cy="12" r="8" stroke-opacity="0.45"/></svg>',
+    pin:
+      '<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg>',
+  };
+
+  function syncRouteNodeIcons() {
+    const originNode = $('routeOriginNode');
+    const destNode = $('routeDestNode');
+    const flowTag = $('routeFlowTag');
+    const isFlat = state.pricingMode === 'flat_zone';
+
+    if (originNode) {
+      originNode.innerHTML = isFlat && state.bnaDirection === 'arriving' ? ROUTE_NODE_SVGS.plane : ROUTE_NODE_SVGS.origin;
+    }
+    if (destNode) {
+      destNode.innerHTML = isFlat && state.bnaDirection === 'departing' ? ROUTE_NODE_SVGS.plane : ROUTE_NODE_SVGS.pin;
+    }
+    if (flowTag) {
+      if (isFlat) {
+        flowTag.textContent = state.bnaDirection === 'arriving' ? 'BNA → Dest' : 'Pickup → BNA';
+      } else if (state.pricingMode === 'hourly') {
+        flowTag.textContent = 'As-Directed';
+      } else {
+        flowTag.textContent = 'A → B';
+      }
+    }
+  }
+
+  function animateRouteSwap() {
+    if (prefersReducedMotion()) return;
+    const pField = $('routePickupField');
+    const dField = $('routeDropoffField');
+    const arrow = $('routeFlowArrow');
+    const pulse = $('routeRailPulse');
+    const oNode = $('routeOriginNode');
+    const dNode = $('routeDestNode');
+
+    if (window.gsap) {
+      if (pField) {
+        window.gsap.fromTo(
+          pField,
+          { y: 24, opacity: 0.35 },
+          { y: 0, opacity: 1, duration: 0.38, ease: 'power3.out', clearProps: 'transform,opacity' }
+        );
+      }
+      if (dField) {
+        window.gsap.fromTo(
+          dField,
+          { y: -24, opacity: 0.35 },
+          { y: 0, opacity: 1, duration: 0.38, ease: 'power3.out', clearProps: 'transform,opacity' }
+        );
+      }
+    } else {
+      [
+        [pField, 'bs-route-slide-from-down'],
+        [dField, 'bs-route-slide-from-up'],
+      ].forEach(([el, cls]) => {
+        if (!el) return;
+        el.classList.remove(cls);
+        void el.offsetWidth;
+        el.classList.add(cls);
+      });
+    }
+
+    [
+      [arrow, 'bs-route-arrow-nudge'],
+      [pulse, 'bs-route-pulse-run'],
+      [oNode, 'bs-route-node-pop'],
+      [dNode, 'bs-route-node-pop'],
+    ].forEach(([el, cls]) => {
+      if (!el) return;
+      el.classList.remove(cls);
+      void el.offsetWidth;
+      el.classList.add(cls);
+    });
   }
 
   function applyBnaDirectionAutofill() {
@@ -3609,6 +3692,7 @@
       void icon.offsetWidth;
       icon.classList.add('bs-swap-spin');
     }
+    animateRouteSwap();
     syncLiveItineraryPreview();
     if (state.pricingMode === 'distance') {
       autoSyncP2PDistanceOnTabSwitch();
