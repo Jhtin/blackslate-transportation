@@ -184,7 +184,7 @@ SELECT
   'Obsidian Black',
   7,
   8,
-  '/assets/suburban-hero.jpg',
+  '/assets/suburban-hero.jpg?v=20261221bench',
   'Full-size executive luxury SUV engineered for effortless comfort across Nashville and regional 6-hour journeys. Spacious three-row leather seating, generous luggage capacity, and whisper-quiet ride quality.',
   '["Up to 7 Passengers","Executive Leather Seating","Tinted Privacy Glass","Complimentary Bottled Water","High-Speed Charging Ports","Climate-Controlled Cabin","Curbside or Meet & Greet BNA Service"]',
   1

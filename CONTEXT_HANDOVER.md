@@ -111,7 +111,7 @@ npx.cmd wrangler dev --port 8787 --local
 - `public/business-card.html` — Print-ready **Single-Sided 3.5"×2" Business Card** combining the BlackSlate brand header, Kyle's name/contact with Lucide stroke icons, and live Direct Booking QR code (vehicle info removed per client feedback `89eccf2`) (`/business-card`)
 - `deliverables/PHASE1_BRAND_DELIVERABLES.md` — 3 Executive Bio options, `.com` domain ideas, and ready-to-send client review message
 - `OUT_OF_SCOPE_LOG.md` — Living log of all 22 complimentary value-add upgrades & future paid upsell roadmap
-- `public/assets/` — `logo-gold-nsew.png` & `logo.png` (approved Champagne Gold `N·S·E·W` compass emblem used site-wide, in preloader, receipts, and PWA icons), `logo-white-nsew.png` (alternate white proof on `/business-card`), `vip-skyline-hero.jpg` (active full-screen hero), `suburban-hero.jpg`, `suburban-interior.jpg`, `suburban-bna-curbside.jpg`
+- `public/assets/` — `logo-gold-nsew.png` & `logo.png` (approved Champagne Gold `N·S·E·W` compass emblem used site-wide, in preloader, receipts, and PWA icons), `logo-white-nsew.png` (alternate white proof on `/business-card`), and 4 unique **8-seater middle-bench** 2025 Black Chevrolet Suburban photos (`?v=20261221bench` cache-busted): `vip-skyline-hero.jpg` (3-across 2nd-row bench looking out at Nashville twilight skyline), `suburban-hero.jpg` (front-right 3/4 twilight Nashville hotel arrival), `suburban-interior.jpg` (wide cabin shot showing full 3-across 60/40 2nd-row bench + 3rd-row bench, zero captain's chairs), and `suburban-bna-curbside.jpg` (unique rear-left 3/4 curbside BNA arrivals canopy shot)
 
 ---
 

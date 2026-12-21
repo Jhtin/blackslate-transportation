@@ -642,9 +642,9 @@
               <img src="${escapeHtml(v.image_url)}" alt="2025 Suburban Exterior" loading="lazy" decoding="async" class="w-full h-14 sm:h-24 object-cover group-hover:scale-105 transition" />
               <span class="absolute bottom-1 left-2 px-2 py-0.5 rounded bg-obsidian/85 text-[10px] font-medium text-white">Exterior</span>
             </button>
-            <button type="button" data-fleet-src="/assets/suburban-interior.jpg" class="fleet-thumb group relative rounded-2xl overflow-hidden border border-white/10 hover:border-gold/50 shadow-md text-left">
-              <img src="/assets/suburban-interior.jpg" alt="2025 Suburban Executive Interior Cabin" loading="lazy" decoding="async" class="w-full h-14 sm:h-24 object-cover group-hover:scale-105 transition" />
-              <span class="absolute bottom-1 left-2 px-2 py-0.5 rounded bg-obsidian/85 text-[10px] font-medium text-gold-light">Executive Cabin</span>
+            <button type="button" data-fleet-src="/assets/suburban-interior.jpg?v=20261221bench" class="fleet-thumb group relative rounded-2xl overflow-hidden border border-white/10 hover:border-gold/50 shadow-md text-left">
+              <img src="/assets/suburban-interior.jpg?v=20261221bench" alt="2025 Suburban 8-Seater Bench Leather Cabin" loading="lazy" decoding="async" class="w-full h-14 sm:h-24 object-cover group-hover:scale-105 transition" />
+              <span class="absolute bottom-1 left-2 px-2 py-0.5 rounded bg-obsidian/85 text-[10px] font-medium text-gold-light">8-Seat Bench Cabin</span>
             </button>
           </div>
         </div>
