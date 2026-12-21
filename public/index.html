@@ -153,13 +153,18 @@
     }
 
     .nav-scrolled {
-      background: rgba(14, 17, 24, 0.74);
+      background: rgba(14, 17, 24, 0.78);
       backdrop-filter: blur(26px) saturate(185%);
       -webkit-backdrop-filter: blur(26px) saturate(185%);
       border-bottom: 1px solid rgba(200, 169, 106, 0.24);
       box-shadow:
         0 14px 36px rgba(0, 0, 0, 0.42),
         inset 0 1px 0 rgba(227, 204, 154, 0.12);
+    }
+    @media (max-width: 767px) {
+      .nav-scrolled {
+        background: rgba(8, 10, 15, 0.94);
+      }
     }
 
     /* Native iOS App-Shell Tab Routing on Phone (< 768px) — Desktop unchanged */
@@ -1553,8 +1558,8 @@
     </a>
   </nav>
 
-  <script src="/bs-ui.js?v=20261222shine"></script>
-  <script src="/app.js?v=20261222shine"></script>
-  <script defer src="/bs-motion.js?v=20261222shine"></script>
+  <script src="/bs-ui.js?v=20261222qa"></script>
+  <script src="/app.js?v=20261222qa"></script>
+  <script defer src="/bs-motion.js?v=20261222qa"></script>
 </body>
 </html>

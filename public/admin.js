@@ -1881,6 +1881,7 @@
         $('loginError').classList.remove('hidden');
         return;
       }
+      if ($('adminPassword')) $('adminPassword').value = '';
       showApp();
       switchTab('overview');
     } catch {
@@ -1896,6 +1897,7 @@
 
   const handleLogout = async () => {
     await fetch('/api/admin/logout', { method: 'POST' });
+    if ($('adminPassword')) $('adminPassword').value = '';
     showLogin();
   };
   $('logoutBtn')?.addEventListener('click', handleLogout);
@@ -4897,6 +4899,7 @@
   (async () => {
     const me = await fetch('/api/admin/me').then((r) => r.json());
     if (me.authenticated) {
+      if ($('adminPassword')) $('adminPassword').value = '';
       showApp();
       switchTab('overview');
     } else {

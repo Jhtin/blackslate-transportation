@@ -942,11 +942,36 @@
 
   async function refreshEstimate() {
     syncAllExecutiveSelects();
+    const rawDist = String($('distanceMiles')?.value ?? '').trim();
+    const parsedDist = rawDist === '' ? Number.NaN : Number(rawDist);
+
+    // Avoid firing HTTP 400 /api/estimate on empty/cleared Point-to-Point miles; show clean upfront P2P preview immediately
+    if (state.pricingMode === 'distance' && (!Number.isFinite(parsedDist) || parsedDist <= 0)) {
+      const p = state.config?.pricing || { p2p_base_fare: 25, p2p_per_mile: 3, p2p_min_fare: 50 };
+      const minFare = Number(p.p2p_min_fare || 50);
+      state.lastEstimate = null;
+      $('estimateLineItems').innerHTML = `
+        <div class="flex items-start justify-between gap-2">
+          <span>Point-to-Point Rate</span>
+          <span class="font-medium text-white whitespace-nowrap">${fmtMoney(p.p2p_base_fare)} + ${fmtMoney(p.p2p_per_mile)}/mi</span>
+        </div>
+        <div class="flex items-start justify-between gap-2 text-slate-400">
+          <span>Minimum Chauffeur Fare</span>
+          <span class="font-medium text-gold-light whitespace-nowrap">${fmtMoney(minFare)}</span>
+        </div>
+        <p class="text-[11px] text-slate-400 pt-1">Enter pickup &amp; drop-off addresses (or estimated miles) for your exact fare.</p>`;
+      if ($('estimateTotalDisplay')) $('estimateTotalDisplay').textContent = `From ${fmtMoney(minFare)}`;
+      if ($('mobileBarFareVal')) $('mobileBarFareVal').textContent = fmtMoney(minFare);
+      if ($('mobileCtaFare')) $('mobileCtaFare').textContent = `From ${fmtMoney(minFare)}`;
+      syncLiveItineraryPreview();
+      return;
+    }
+
     const payload = {
       service_type: getEffectiveServiceType(),
       pricing_mode: state.pricingMode,
       flat_zone_id: state.pricingMode === 'flat_zone' ? state.flatZoneId : null,
-      distance_miles: state.pricingMode === 'distance' ? Number($('distanceMiles').value) : null,
+      distance_miles: state.pricingMode === 'distance' ? parsedDist : null,
       duration_hours: state.pricingMode === 'hourly' ? Number($('durationHours').value) : null,
       voucher_code: state.voucherCode || null,
       round_trip: Boolean($('roundTripCheck')?.checked && state.pricingMode !== 'hourly'),
@@ -1328,7 +1353,6 @@
     const telHref = 'tel:' + s.public_phone.replace(/\D/g, '');
     $('navPhoneLink').href = telHref;
     if ($('mobileBarCallLink')) $('mobileBarCallLink').href = telHref;
-    if ($('mobileBarCallLink2')) $('mobileBarCallLink2').href = telHref;
     if ($('mobileInfoCallLink')) $('mobileInfoCallLink').href = telHref;
     if ($('mobileInfoEmailLink')) $('mobileInfoEmailLink').href = 'mailto:' + s.public_email;
     $('aboutPhoneLink').textContent = s.public_phone;
@@ -1870,6 +1894,7 @@
       syncModeVisibility();
       syncBnaAddressLocks();
       if (state.pricingMode === 'distance') {
+        await refreshEstimate();
         await autoSyncP2PDistanceOnTabSwitch();
       } else {
         await refreshEstimate();
