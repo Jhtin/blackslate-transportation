@@ -570,14 +570,14 @@
     $('ratesZonesTable').innerHTML = paged.slice
       .map(
         (z) => `
-      <button type="button" data-pick-zone="${z.id}" class="pick-zone-pill w-full px-4 py-3.5 md:px-5 md:py-4 bg-transparent hover:bg-white/[0.03] active:bg-white/[0.05] flex items-center justify-between gap-3 text-left transition group">
+      <button type="button" data-pick-zone="${z.id}" class="pick-zone-pill w-full px-4 py-4 md:px-5 md:py-4 bg-transparent hover:bg-white/[0.03] active:bg-white/[0.05] flex items-center justify-between gap-3 text-left transition group">
         <div class="min-w-0">
           <p class="text-[13px] md:text-sm font-semibold text-white group-hover:text-gold-light leading-snug truncate transition">${escapeHtml(z.name)}</p>
-          <p class="text-[11px] text-slate-400 mt-0.5 truncate">${escapeHtml(z.origin_label)}</p>
+          <p class="text-[11px] text-slate-400 mt-1 truncate">${escapeHtml(z.origin_label)}</p>
         </div>
         <div class="flex items-center gap-2.5 shrink-0">
-          <span class="font-serif text-lg sm:text-xl font-semibold text-white tabular-nums">${fmtMoney(z.flat_rate)}</span>
-          <span class="text-slate-500 group-hover:text-white flex items-center justify-center transition">
+          <span class="font-serif text-lg sm:text-xl font-semibold text-gold-light tabular-nums">${fmtMoney(z.flat_rate)}</span>
+          <span class="text-slate-500 group-hover:text-gold-light flex items-center justify-center transition">
             <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
           </span>
         </div>
@@ -632,48 +632,48 @@
 
     $('summaryVehicle').textContent = v.name;
     $('fleetContainer').innerHTML = `
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-12 items-center">
-        <div class="lg:col-span-6 -mx-4 md:mx-0">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-12 items-center">
+        <div class="lg:col-span-6 -mx-5 md:mx-0">
           <div class="relative rounded-none md:rounded-2xl overflow-hidden bg-[#12151C] md:border md:border-white/[0.08]">
             <img id="fleetMainImg" src="${escapeHtml(v.image_url)}" alt="${escapeHtml(v.name)} Exterior" loading="lazy" decoding="async" class="w-full h-64 sm:h-[360px] object-cover transition duration-300" />
             <div class="md:hidden absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-[#080A0F]/75 to-transparent pointer-events-none"></div>
-            <div class="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#080A0F]/85 via-[#080A0F]/35 to-transparent pointer-events-none"></div>
-            <!-- Unified Floating Liquid Glass Angle Switcher (Phone & Desktop) -->
-            <div class="absolute bottom-3.5 left-4 z-10 bs-liquid-pill p-1 rounded-full inline-flex items-center gap-1 text-[11px] font-medium">
-              <button type="button" data-fleet-src="${escapeHtml(v.image_url)}" class="fleet-thumb px-3.5 py-1.5 rounded-full bg-white/15 text-white border border-transparent transition">Exterior</button>
-              <button type="button" data-fleet-src="/assets/suburban-interior.jpg?v=20261221bench" class="fleet-thumb px-3.5 py-1.5 rounded-full text-slate-300 hover:text-white border border-transparent transition">8-Seat Bench</button>
+            <div class="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#080A0F]/90 via-[#080A0F]/40 to-transparent pointer-events-none"></div>
+            <!-- Unified Floating Liquid Glass Angle Switcher (Centered on Phone, Left on Desktop) -->
+            <div class="absolute bottom-4 left-1/2 -translate-x-1/2 md:left-4 md:translate-x-0 z-10 bs-liquid-pill p-1 rounded-full inline-flex items-center gap-1 text-[11px] font-medium whitespace-nowrap">
+              <button type="button" data-fleet-src="${escapeHtml(v.image_url)}" class="fleet-thumb px-4 py-1.5 rounded-full bg-gold text-[#090B10] font-semibold border border-transparent transition">Exterior</button>
+              <button type="button" data-fleet-src="/assets/suburban-interior.jpg?v=20261221bench" class="fleet-thumb px-4 py-1.5 rounded-full text-slate-200 hover:text-white border border-transparent transition">8-Seat Bench</button>
             </div>
           </div>
         </div>
-        <div class="lg:col-span-6 space-y-4 sm:space-y-6">
+        <div class="lg:col-span-6 space-y-5 sm:space-y-6">
           <div class="space-y-1.5 md:space-y-2.5">
-            <p class="text-[10px] md:text-[11px] font-medium uppercase tracking-[0.2em] text-slate-400">Flagship Vehicle</p>
+            <p class="text-[11px] font-semibold uppercase tracking-[0.2em] text-gold">Flagship Vehicle</p>
             <h2 class="font-serif text-[28px] sm:text-4xl font-semibold tracking-tight text-white leading-tight">
               ${escapeHtml(v.name)}
             </h2>
             <p id="fleetDescText" class="hidden md:block text-sm text-slate-400 leading-relaxed">${escapeHtml(v.description)}</p>
           </div>
 
-          <div class="rounded-2xl bg-[#12151C] border border-white/[0.07] divide-y divide-white/[0.07] text-xs overflow-hidden">
+          <div class="rounded-2xl bg-[#12151C] border border-white/[0.08] divide-y divide-white/[0.07] text-[13px] md:text-xs overflow-hidden">
             <div class="px-4 py-3.5 flex items-center justify-between gap-3">
-              <p class="text-[11px] text-slate-400">Capacity</p>
+              <p class="text-xs text-slate-400">Capacity</p>
               <p class="font-semibold text-white">${v.max_passengers} Guests · ${v.max_luggage} Bags</p>
             </div>
             <div class="px-4 py-3.5 flex items-center justify-between gap-3">
-              <p class="text-[11px] text-slate-400">Seating</p>
+              <p class="text-xs text-slate-400">Seating</p>
               <p class="font-semibold text-white">3-Across Middle Bench · Leather</p>
             </div>
             <div class="px-4 py-3.5 flex items-center justify-between gap-3">
-              <p class="text-[11px] text-slate-400">Amenities</p>
+              <p class="text-xs text-slate-400">Amenities</p>
               <p class="font-semibold text-white">Chilled Water · USB-C</p>
             </div>
             <div class="px-4 py-3.5 flex items-center justify-between gap-3">
-              <p class="text-[11px] text-slate-400">Service</p>
+              <p class="text-xs text-slate-400">Service</p>
               <p class="font-semibold text-white">24/7 by Reservation</p>
             </div>
           </div>
 
-          <a href="#reserve" class="w-full md:w-auto min-h-[48px] inline-flex items-center justify-center gap-2 px-6 py-3 rounded-[14px] md:rounded-[12px] bg-gold hover:bg-gold-light text-[#090B10] text-xs font-bold tracking-[0.06em] uppercase active:scale-[0.99] transition">
+          <a href="#reserve" class="w-full md:w-auto min-h-[50px] inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-[14px] md:rounded-[12px] bg-gold hover:bg-gold-light text-[#090B10] text-xs font-bold tracking-[0.06em] uppercase active:scale-[0.99] transition">
             Reserve This Vehicle →
           </a>
         </div>
@@ -713,9 +713,10 @@
         document.querySelectorAll('.fleet-thumb').forEach((b) => {
           const isMatch = b.dataset.fleetSrc === btn.dataset.fleetSrc;
           if (b.classList.contains('rounded-full')) {
-            b.classList.toggle('bg-white/15', isMatch);
-            b.classList.toggle('text-white', isMatch);
-            b.classList.toggle('text-slate-300', !isMatch);
+            b.classList.toggle('bg-gold', isMatch);
+            b.classList.toggle('text-[#090B10]', isMatch);
+            b.classList.toggle('font-semibold', isMatch);
+            b.classList.toggle('text-slate-200', !isMatch);
           } else {
             b.classList.toggle('border-gold', isMatch);
             b.classList.toggle('border-white/10', !isMatch);
@@ -769,7 +770,7 @@
       (d, idx) => {
         const shortCity = String(d.label || '').replace(/^Nashville\s*↔\s*/i, '').trim() || d.label;
         return `
-      <button type="button" data-dest-idx="${idx}" class="dest-pill md:bs-elev-pill shrink-0 w-auto min-w-[138px] md:w-auto snap-start px-3.5 py-2.5 sm:px-5 sm:py-3.5 rounded-2xl bg-[#12151C] md:bg-obsidian/55 border border-white/[0.08] md:border-white/[0.07] hover:border-gold/45 flex items-center justify-between gap-2.5 sm:gap-3 text-left active:scale-[0.98] transition group">
+      <button type="button" data-dest-idx="${idx}" class="dest-pill md:bs-elev-pill shrink-0 w-auto min-w-[162px] md:w-auto snap-start px-4 py-3.5 sm:px-5 sm:py-3.5 rounded-2xl bg-[#12151C] md:bg-obsidian/55 border border-white/[0.08] md:border-white/[0.07] hover:border-gold/45 flex items-center justify-between gap-3 text-left active:scale-[0.98] transition group">
         <div class="min-w-0">
           <span class="block md:hidden text-[13px] font-semibold text-white whitespace-nowrap">${escapeHtml(shortCity)}</span>
           <span class="hidden md:block text-sm font-semibold text-white truncate">${escapeHtml(d.label)}</span>
@@ -1341,6 +1342,10 @@
     $('rateMileVal').textContent = `${fmtMoney(p.p2p_per_mile)}/mi`;
     $('rateMinVal').textContent = fmtMoney(p.p2p_min_fare);
     $('rateHourlyVal').textContent = `${fmtMoney(p.hourly_rate)}/hr (${p.hourly_min_hours}-hr min)`;
+    if ($('mRateP2pVal')) $('mRateP2pVal').textContent = `${fmtMoney(p.p2p_base_fare)} + ${fmtMoney(p.p2p_per_mile)}/mi`;
+    if ($('mRateP2pMinVal')) $('mRateP2pMinVal').textContent = `${fmtMoney(p.p2p_min_fare)} min`;
+    if ($('mRateHourlyVal')) $('mRateHourlyVal').textContent = `${fmtMoney(p.hourly_rate)}/hr`;
+    if ($('mRateHourlyMinVal')) $('mRateHourlyMinVal').textContent = `${p.hourly_min_hours}-hr min`;
 
     // Unified Luxury Hourly Duration Slider + Compact -/+ Stepper (synced to #durationHours)
     const minHrs = Math.max(2, Number(p.hourly_min_hours || 2));

@@ -384,28 +384,28 @@
   <!-- ===================================================================== -->
   <!-- SECTION 1: FLAGSHIP FLEET (Phone Full-Bleed Editorial 'Fleet' Tab)    -->
   <!-- ===================================================================== -->
-  <section id="fleet" data-m-tab="rates" class="relative z-10 bg-[#080A0F] pt-0 pb-5 md:py-20 lg:py-24">
-    <div id="fleetContainer" class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8"></div>
+  <section id="fleet" data-m-tab="rates" class="relative z-10 bg-[#080A0F] pt-0 pb-8 md:py-20 lg:py-24">
+    <div id="fleetContainer" class="max-w-6xl mx-auto px-5 sm:px-6 lg:px-8"></div>
   </section>
 
   <!-- ===================================================================== -->
   <!-- SECTION 2: FLAT BNA RATES & SERVICES (Unified Matte Hairline Ledger)  -->
   <!-- ===================================================================== -->
-  <section id="bna-routes" data-m-tab="rates" class="bg-[#080A0F] md:bg-[#0C0F16] pt-2 pb-28 md:py-20 lg:py-24 md:border-y md:border-white/[0.06]">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-14 items-start">
+  <section id="bna-routes" data-m-tab="rates" class="bg-[#080A0F] md:bg-[#0C0F16] pt-8 pb-32 md:py-20 lg:py-24 border-t border-white/[0.06] md:border-y md:border-white/[0.06]">
+    <div class="max-w-6xl mx-auto px-5 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-14 items-start">
       <!-- Left: Clickable Flat BNA Zone List -->
-      <div class="reveal lg:col-span-5 space-y-2.5 sm:space-y-6">
-        <div class="space-y-1 sm:space-y-2">
-          <p class="text-[10px] sm:text-[11px] font-medium sm:font-semibold uppercase tracking-[0.2em] text-slate-400">Flat BNA Airport Rates</p>
+      <div class="reveal lg:col-span-5 space-y-3.5 sm:space-y-6">
+        <div class="space-y-1 sm:space-y-2 px-0.5 md:px-0">
+          <p class="text-[11px] font-semibold uppercase tracking-[0.2em] text-gold">Flat BNA Airport Rates</p>
           <h2 class="hidden md:block font-serif text-4xl font-semibold tracking-tight text-white leading-tight">
             Flat BNA <span class="italic text-gold-light">Zone Rates</span>
           </h2>
-          <p class="hidden sm:block text-xs text-slate-400">
-            Select any zone to pre-fill your guaranteed flat fare.
+          <p class="text-xs text-slate-400">
+            Tap any zone to pre-fill your guaranteed flat fare.
           </p>
         </div>
 
-        <div id="ratesZonesTable" class="rounded-2xl bg-[#12151C] border border-white/[0.07] divide-y divide-white/[0.07] overflow-hidden"></div>
+        <div id="ratesZonesTable" class="rounded-2xl bg-[#12151C] border border-white/[0.08] divide-y divide-white/[0.07] overflow-hidden"></div>
         <div id="publicZonesPager" class="hidden"></div>
 
         <a href="#reserve" class="hidden md:inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.1] text-slate-100 text-xs font-semibold tracking-[0.08em] uppercase transition">
@@ -413,8 +413,39 @@
         </a>
       </div>
 
-      <!-- Right: BNA Curbside Visual & 4 Service Pillars -->
-      <div class="reveal lg:col-span-7 bg-[#12151C] rounded-2xl border border-white/[0.07] overflow-hidden">
+      <!-- Phone-Only Airy 3-Row Service Rates Summary (Replaces Heavy Nested Boxes on Phone) -->
+      <div class="md:hidden space-y-3.5 pt-2">
+        <div class="space-y-1 px-0.5">
+          <p class="text-[11px] font-semibold uppercase tracking-[0.2em] text-gold">Other Service Rates</p>
+          <p class="text-xs text-slate-400">Upfront pricing · Zero surge · Pay in-person.</p>
+        </div>
+        <div class="rounded-2xl bg-[#12151C] border border-white/[0.08] divide-y divide-white/[0.07] text-xs overflow-hidden">
+          <div class="px-4 py-4 flex items-center justify-between gap-3">
+            <div>
+              <p class="font-semibold text-white text-[13px]">Point-to-Point</p>
+              <p class="text-[11px] text-slate-400 mt-0.5">Direct private travel (up to 6-hr radius)</p>
+            </div>
+            <p class="text-right font-semibold text-gold-light tabular-nums shrink-0"><span id="mRateP2pVal">$25 + $3/mi</span><span id="mRateP2pMinVal" class="block text-[10px] font-normal text-slate-400">$50 min</span></p>
+          </div>
+          <div class="px-4 py-4 flex items-center justify-between gap-3">
+            <div>
+              <p class="font-semibold text-white text-[13px]">Hourly Charter</p>
+              <p class="text-[11px] text-slate-400 mt-0.5">Dedicated standby chauffeur · Multi-stop</p>
+            </div>
+            <p class="text-right font-semibold text-gold-light tabular-nums shrink-0"><span id="mRateHourlyVal">$65/hr</span><span id="mRateHourlyMinVal" class="block text-[10px] font-normal text-slate-400">2-hr min</span></p>
+          </div>
+          <div class="px-4 py-4 flex items-center justify-between gap-3">
+            <div>
+              <p class="font-semibold text-white text-[13px]">BNA Airport Wait</p>
+              <p class="text-[11px] text-slate-400 mt-0.5">Curbside or Inside Meet &amp; Greet</p>
+            </div>
+            <p class="text-right font-semibold text-emerald-300 tabular-nums shrink-0">45 min<span class="block text-[10px] font-normal text-slate-400">Complimentary</span></p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: BNA Curbside Visual & 4 Service Pillars (Desktop Editorial Card) -->
+      <div class="reveal hidden md:block lg:col-span-7 bg-[#12151C] rounded-2xl border border-white/[0.07] overflow-hidden">
         <div class="relative h-32 sm:h-60 bg-obsidian">
           <img src="/assets/suburban-bna-curbside.jpg?v=20261221bench" alt="2025 Black Chevrolet Suburban rear three-quarter curbside arrival at BNA Airport" loading="lazy" decoding="async" class="w-full h-full object-cover" />
           <div class="absolute inset-0 bg-gradient-to-t from-obsidian/95 via-obsidian/30 to-transparent flex items-end justify-between gap-3 p-4 sm:p-6">
@@ -967,25 +998,25 @@
   <!-- ===================================================================== -->
   <!-- MOBILE-ONLY COMPACT CONCIERGE CARD (Top of Phone 'Info' Tab)          -->
   <!-- ===================================================================== -->
-  <section id="mobileInfoHeader" data-m-tab="info" class="md:hidden bg-obsidian pt-16 pb-3 px-4">
-    <div class="rounded-2xl bg-graphite border border-gold/25 p-4 space-y-3.5">
-      <div class="flex items-center gap-3">
-        <img src="/assets/logo-gold-nsew.png" alt="BlackSlate Crest" class="w-10 h-10 object-contain shrink-0" />
+  <section id="mobileInfoHeader" data-m-tab="info" class="md:hidden bg-[#080A0F] pt-20 pb-4 px-5">
+    <div class="rounded-2xl bg-[#12151C] border border-white/[0.08] p-5 space-y-4">
+      <div class="flex items-center gap-3.5">
+        <img src="/assets/logo-gold-nsew.png" alt="BlackSlate Crest" class="w-11 h-11 object-contain shrink-0" />
         <div class="min-w-0">
-          <p class="text-sm font-semibold text-white truncate">BlackSlate Transportation</p>
-          <p class="text-[11px] text-slate-400">Nashville, TN · 6-Hour Radius · 24/7</p>
+          <p class="text-[15px] font-semibold text-white truncate">BlackSlate Transportation</p>
+          <p class="text-xs text-slate-400 mt-0.5">Nashville, TN · 6-Hour Radius · 24/7</p>
         </div>
       </div>
-      <div class="grid grid-cols-3 gap-2 text-[11px] font-medium">
-        <a id="mobileInfoCallLink" href="tel:6154406254" class="min-h-[38px] px-2.5 py-2 rounded-xl bg-gold/15 border border-gold/35 text-gold-light flex items-center justify-center gap-1.5 active:scale-95 transition">
+      <div class="grid grid-cols-3 gap-2.5 text-xs font-medium">
+        <a id="mobileInfoCallLink" href="tel:6154406254" class="min-h-[42px] px-2.5 py-2.5 rounded-xl bg-gold/15 border border-gold/35 text-gold-light flex items-center justify-center gap-1.5 active:scale-95 transition">
           <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
           <span>Call</span>
         </a>
-        <a id="mobileInfoEmailLink" href="mailto:BlackSlate615@icloud.com" class="min-h-[38px] px-2.5 py-2 rounded-xl bg-obsidian border border-white/10 text-slate-200 flex items-center justify-center gap-1.5 active:scale-95 transition">
+        <a id="mobileInfoEmailLink" href="mailto:BlackSlate615@icloud.com" class="min-h-[42px] px-2.5 py-2.5 rounded-xl bg-[#0B0E14] border border-white/[0.08] text-slate-200 flex items-center justify-center gap-1.5 active:scale-95 transition">
           <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
           <span>Email</span>
         </a>
-        <a href="/api/contact.vcf" class="min-h-[38px] px-2.5 py-2 rounded-xl bg-obsidian border border-white/10 text-slate-200 flex items-center justify-center gap-1.5 active:scale-95 transition">
+        <a href="/api/contact.vcf" class="min-h-[42px] px-2.5 py-2.5 rounded-xl bg-[#0B0E14] border border-white/[0.08] text-slate-200 flex items-center justify-center gap-1.5 active:scale-95 transition">
           <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" x2="19" y1="8" y2="14"/><line x1="22" x2="16" y1="11" y2="11"/></svg>
           <span>Save</span>
         </a>
@@ -1038,76 +1069,77 @@
   </section>
 
   <!-- ===================================================================== -->
-  <!-- SECTION 5: STANDARDS & DISPATCH (All-Obsidian Minimalist Split)       -->
+  <!-- SECTION 5: STANDARDS & DISPATCH (Airy iOS Grouped Card on Phone)      -->
   <!-- ===================================================================== -->
-  <section id="policies" data-m-tab="info" class="bg-obsidian py-3 md:py-20 lg:py-24 md:border-t md:border-white/[0.06]">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-14 items-center">
+  <section id="policies" data-m-tab="info" class="bg-[#080A0F] pt-6 pb-4 md:py-20 lg:py-24 md:border-t md:border-white/[0.06]">
+    <div class="max-w-6xl mx-auto px-5 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-14 items-center">
       <!-- Left: Interactive Policy Accordion -->
-      <div class="reveal lg:col-span-6 space-y-2.5 md:space-y-6">
-        <div class="space-y-1 md:space-y-2">
-          <p class="text-[10px] md:text-[11px] font-semibold uppercase tracking-[0.22em] md:tracking-[0.26em] text-gold">Policies &amp; Standards</p>
+      <div class="reveal lg:col-span-6 space-y-3.5 md:space-y-6">
+        <div class="space-y-1 md:space-y-2 px-0.5 md:px-0">
+          <p class="text-[11px] font-semibold uppercase tracking-[0.2em] md:tracking-[0.26em] text-gold">Service Standards</p>
+          <p class="md:hidden text-xs text-slate-400">Tap any policy to view details.</p>
           <h2 class="hidden md:block font-serif text-4xl font-semibold tracking-tight text-white leading-tight">
             Peace of Mind Built Into <span class="italic text-gold-light">Every Reservation</span>
           </h2>
         </div>
 
-        <div id="policyAccordion" class="divide-y divide-white/[0.08] border-y border-white/[0.08]">
+        <div id="policyAccordion" class="rounded-2xl bg-[#12151C] border border-white/[0.08] md:bg-transparent md:rounded-none md:border-x-0 md:border-y md:border-white/[0.08] divide-y divide-white/[0.07] overflow-hidden md:overflow-visible">
           <div class="acc-item">
-            <button type="button" class="acc-trigger group w-full py-3 sm:py-4 flex items-center justify-between gap-3 text-left rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-light/80">
-              <div class="flex items-center gap-3">
+            <button type="button" class="acc-trigger group w-full px-4 py-4 md:px-0 md:py-4 flex items-center justify-between gap-3 text-left rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-light/80">
+              <div class="flex items-center gap-3 min-w-0">
                 <span class="font-serif text-base font-semibold text-gold/80 shrink-0 tabular-nums">01</span>
-                <span class="acc-title text-sm font-semibold text-white group-hover:text-gold-light transition">24h Free Cancellation &amp; Wait Time</span>
+                <span class="acc-title text-[13px] md:text-sm font-semibold text-white group-hover:text-gold-light transition">24h Free Cancellation &amp; Wait Time</span>
               </div>
               <span class="acc-icon w-6 h-6 rounded-full bg-white/[0.06] text-slate-300 flex items-center justify-center text-xs shrink-0 transition">+</span>
             </button>
-            <div class="acc-body hidden pb-3.5 pl-8 pr-2 text-xs text-slate-400 leading-relaxed">
+            <div class="acc-body hidden pb-4 px-4 pl-11 md:pl-8 md:pr-2 text-xs text-slate-400 leading-relaxed">
               <p id="policyCancelText">Free cancellation up to 24 hours prior to scheduled pickup.</p>
               <p id="policyWaitText" class="mt-1.5">15 min complimentary wait (45 min for BNA airport arrivals).</p>
             </div>
           </div>
 
           <div class="acc-item">
-            <button type="button" class="acc-trigger group w-full py-3 sm:py-4 flex items-center justify-between gap-3 text-left rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-light/80">
-              <div class="flex items-center gap-3">
+            <button type="button" class="acc-trigger group w-full px-4 py-4 md:px-0 md:py-4 flex items-center justify-between gap-3 text-left rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-light/80">
+              <div class="flex items-center gap-3 min-w-0">
                 <span class="font-serif text-base font-semibold text-gold/80 shrink-0 tabular-nums">02</span>
-                <span class="acc-title text-sm font-semibold text-white group-hover:text-gold-light transition">2-Hour Advance Notice</span>
+                <span class="acc-title text-[13px] md:text-sm font-semibold text-white group-hover:text-gold-light transition">2-Hour Advance Notice</span>
               </div>
               <span class="acc-icon w-6 h-6 rounded-full bg-white/[0.06] text-slate-300 flex items-center justify-center text-xs shrink-0 transition">+</span>
             </button>
-            <div class="acc-body hidden pb-3.5 pl-8 pr-2 text-xs text-slate-400 leading-relaxed">
+            <div class="acc-body hidden pb-4 px-4 pl-11 md:pl-8 md:pr-2 text-xs text-slate-400 leading-relaxed">
               Requires <strong id="advanceNoticeText" class="text-white">2 hours</strong> notice online. Urgent ride? Call <a href="tel:6154406254" class="text-gold-light font-semibold tabular-nums">(615) 440-6254</a>.
             </div>
           </div>
 
           <div class="acc-item">
-            <button type="button" class="acc-trigger group w-full py-3 sm:py-4 flex items-center justify-between gap-3 text-left rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-light/80">
-              <div class="flex items-center gap-3">
+            <button type="button" class="acc-trigger group w-full px-4 py-4 md:px-0 md:py-4 flex items-center justify-between gap-3 text-left rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-light/80">
+              <div class="flex items-center gap-3 min-w-0">
                 <span class="font-serif text-base font-semibold text-gold/80 shrink-0 tabular-nums">03</span>
-                <span class="acc-title text-sm font-semibold text-white group-hover:text-gold-light transition">No Deposit · Pay In-Person</span>
+                <span class="acc-title text-[13px] md:text-sm font-semibold text-white group-hover:text-gold-light transition">No Deposit · Pay In-Person</span>
               </div>
               <span class="acc-icon w-6 h-6 rounded-full bg-white/[0.06] text-slate-300 flex items-center justify-center text-xs shrink-0 transition">+</span>
             </button>
-            <div class="acc-body hidden pb-3.5 pl-8 pr-2 text-xs text-slate-400 leading-relaxed space-y-1">
+            <div class="acc-body hidden pb-4 px-4 pl-11 md:pl-8 md:pr-2 text-xs text-slate-400 leading-relaxed space-y-1">
               <p id="policyPayText">Request &amp; Pay Later / In-Person — no deposit or card on file required.</p>
               <p>Accepted in-person: <strong class="text-slate-200">Card Reader, Cash, Zelle / Venmo, or Corporate Invoice</strong>.</p>
             </div>
           </div>
 
           <div class="acc-item">
-            <button type="button" class="acc-trigger group w-full py-3 sm:py-4 flex items-center justify-between gap-3 text-left rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-light/80">
-              <div class="flex items-center gap-3">
+            <button type="button" class="acc-trigger group w-full px-4 py-4 md:px-0 md:py-4 flex items-center justify-between gap-3 text-left rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-light/80">
+              <div class="flex items-center gap-3 min-w-0">
                 <span class="font-serif text-base font-semibold text-gold/80 shrink-0 tabular-nums">04</span>
-                <span class="acc-title text-sm font-semibold text-white group-hover:text-gold-light transition">In-Trip Overtime &amp; Route Changes</span>
+                <span class="acc-title text-[13px] md:text-sm font-semibold text-white group-hover:text-gold-light transition">In-Trip Overtime &amp; Route Changes</span>
               </div>
               <span class="acc-icon w-6 h-6 rounded-full bg-white/[0.06] text-slate-300 flex items-center justify-center text-xs shrink-0 transition">+</span>
             </button>
-            <div class="acc-body hidden pb-3.5 pl-8 pr-2 text-xs text-slate-400 leading-relaxed">
+            <div class="acc-body hidden pb-4 px-4 pl-11 md:pl-8 md:pr-2 text-xs text-slate-400 leading-relaxed">
               Need extra time, an added stop, or a new drop-off mid-ride? Subject to schedule availability, overtime is billed at <strong id="policyOvertimeRate" class="text-white">$65.00/hr</strong> and extra reroute mileage at <strong id="policyRerouteRate" class="text-white">$3.00/mi</strong> across all service modes—itemized automatically on your receipt.
             </div>
           </div>
         </div>
 
-        <p class="text-xs text-slate-400">
+        <p class="hidden md:block text-xs text-slate-400">
           <a href="/terms" class="inline-flex items-center gap-1.5 text-gold-light hover:underline font-medium">Read full Terms of Service &amp; Cancellation Policy →</a>
         </p>
       </div>
@@ -1148,11 +1180,12 @@
   <!-- ===================================================================== -->
   <!-- SECTION 6: 6-HOUR RADIUS DESTINATIONS (Deep Midnight Slate Grid)      -->
   <!-- ===================================================================== -->
-  <section id="destinations" data-m-tab="info" class="bg-obsidian md:bg-[#0D1119] py-3 md:py-20 lg:py-24 md:border-t md:border-white/[0.06]">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-2.5 md:space-y-10">
+  <section id="destinations" data-m-tab="info" class="bg-[#080A0F] md:bg-[#0D1119] pt-6 pb-4 md:py-20 lg:py-24 md:border-t md:border-white/[0.06]">
+    <div class="max-w-6xl mx-auto px-5 sm:px-6 lg:px-8 space-y-3.5 md:space-y-10">
       <div class="reveal flex flex-wrap items-end justify-between gap-4">
-        <div class="space-y-1">
-          <p class="text-[10px] md:text-[11px] font-semibold uppercase tracking-[0.22em] md:tracking-[0.26em] text-gold">6-Hour Radius · Tap City to Quote</p>
+        <div class="space-y-1 px-0.5 md:px-0">
+          <p class="text-[11px] font-semibold uppercase tracking-[0.2em] md:tracking-[0.26em] text-gold">Regional Destinations</p>
+          <p class="md:hidden text-xs text-slate-400">6-hour radius · Swipe &amp; tap any city to quote.</p>
           <h2 class="hidden md:block font-serif text-4xl font-semibold tracking-tight text-white">
             Anywhere Within a <span class="italic text-gold-light">6-Hour Radius</span>
           </h2>
@@ -1165,7 +1198,7 @@
         </a>
       </div>
 
-      <div id="regionalDestinationsGrid" class="bs-no-scrollbar flex overflow-x-auto snap-x gap-2.5 -mx-4 px-4 pb-1 md:grid md:grid-cols-2 lg:grid-cols-3 md:overflow-visible md:mx-0 md:px-0 md:pb-0 sm:gap-3.5"></div>
+      <div id="regionalDestinationsGrid" class="bs-no-scrollbar flex overflow-x-auto snap-x scroll-pl-5 gap-3 -mx-5 px-5 pb-1 md:grid md:grid-cols-2 lg:grid-cols-3 md:overflow-visible md:mx-0 md:px-0 md:pb-0 sm:gap-3.5"></div>
     </div>
   </section>
 
@@ -1188,40 +1221,41 @@
   <!-- ===================================================================== -->
   <!-- SECTION 8: EXECUTIVE FAQ (Clean Collapsible Minimalist Accordion)     -->
   <!-- ===================================================================== -->
-  <section id="faq" data-m-tab="info" class="bg-obsidian md:bg-[#0D1119] py-3 md:py-16 lg:py-20 md:border-t md:border-white/[0.06]">
-    <div class="max-w-3xl mx-auto px-4 sm:px-6 space-y-2.5 md:space-y-7">
-      <div class="reveal text-left md:text-center space-y-1 md:space-y-2">
-        <p class="text-[10px] md:text-[11px] font-semibold uppercase tracking-[0.22em] md:tracking-[0.26em] text-gold">Common Questions</p>
+  <section id="faq" data-m-tab="info" class="bg-[#080A0F] md:bg-[#0D1119] pt-6 pb-4 md:py-16 lg:py-20 md:border-t md:border-white/[0.06]">
+    <div class="max-w-3xl mx-auto px-5 sm:px-6 space-y-3.5 md:space-y-7">
+      <div class="reveal text-left md:text-center space-y-1 md:space-y-2 px-0.5 md:px-0">
+        <p class="text-[11px] font-semibold uppercase tracking-[0.2em] md:tracking-[0.26em] text-gold">Common Questions</p>
+        <p class="md:hidden text-xs text-slate-400">Quick answers before you book.</p>
         <h2 class="hidden md:block font-serif text-4xl font-semibold text-white">Before You <span class="italic text-gold-light">Reserve</span></h2>
       </div>
-      <div class="rounded-2xl bg-[#12151C] border border-white/[0.08] divide-y divide-white/[0.07] overflow-hidden text-xs sm:text-sm">
+      <div class="rounded-2xl bg-[#12151C] border border-white/[0.08] divide-y divide-white/[0.07] overflow-hidden text-[13px] sm:text-sm">
         <details class="reveal group transition">
-          <summary class="px-4 py-3.5 sm:px-5 sm:py-4 font-semibold text-white cursor-pointer list-none flex items-center justify-between gap-3">
+          <summary class="px-4 py-4 sm:px-5 sm:py-4 font-semibold text-white cursor-pointer list-none flex items-center justify-between gap-3">
             <span>What if my flight into BNA is delayed?</span>
-            <span class="text-gold-light text-base leading-none group-open:rotate-45 transition-transform">+</span>
+            <span class="text-gold-light text-base leading-none group-open:rotate-45 transition-transform shrink-0">+</span>
           </summary>
-          <p class="px-4 sm:px-5 pb-3.5 sm:pb-4 text-slate-400 text-xs leading-relaxed">Include your flight number when reserving. Airport pickups include 45 minutes of complimentary wait time, and you can text or call Kyle directly anytime.</p>
+          <p class="px-4 sm:px-5 pb-4 text-slate-400 text-xs leading-relaxed">Include your flight number when reserving. Airport pickups include 45 minutes of complimentary wait time, and you can text or call Kyle directly anytime.</p>
         </details>
         <details class="reveal group transition">
-          <summary class="px-4 py-3.5 sm:px-5 sm:py-4 font-semibold text-white cursor-pointer list-none flex items-center justify-between gap-3">
+          <summary class="px-4 py-4 sm:px-5 sm:py-4 font-semibold text-white cursor-pointer list-none flex items-center justify-between gap-3">
             <span>How do Curbside vs. Meet &amp; Greet work?</span>
-            <span class="text-gold-light text-base leading-none group-open:rotate-45 transition-transform">+</span>
+            <span class="text-gold-light text-base leading-none group-open:rotate-45 transition-transform shrink-0">+</span>
           </summary>
-          <p class="px-4 sm:px-5 pb-3.5 sm:pb-4 text-slate-400 text-xs leading-relaxed">With Curbside, step outside baggage claim and your 2025 Suburban pulls right up. With Meet &amp; Greet, your chauffeur meets you inside the terminal and assists with luggage.</p>
+          <p class="px-4 sm:px-5 pb-4 text-slate-400 text-xs leading-relaxed">With Curbside, step outside baggage claim and your 2025 Suburban pulls right up. With Meet &amp; Greet, your chauffeur meets you inside the terminal and assists with luggage.</p>
         </details>
         <details class="reveal group transition">
-          <summary class="px-4 py-3.5 sm:px-5 sm:py-4 font-semibold text-white cursor-pointer list-none flex items-center justify-between gap-3">
+          <summary class="px-4 py-4 sm:px-5 sm:py-4 font-semibold text-white cursor-pointer list-none flex items-center justify-between gap-3">
             <span>How do I pay and get a corporate receipt?</span>
-            <span class="text-gold-light text-base leading-none group-open:rotate-45 transition-transform">+</span>
+            <span class="text-gold-light text-base leading-none group-open:rotate-45 transition-transform shrink-0">+</span>
           </summary>
-          <p class="px-4 sm:px-5 pb-3.5 sm:pb-4 text-slate-400 text-xs leading-relaxed">No deposit is needed online—settle conveniently in-person via Card Reader, Cash, Zelle/Venmo, or Corporate Invoice. Print or save an itemized Corporate PDF Receipt (including any approved in-trip updates) from your confirmation, email, or the Check Status page.</p>
+          <p class="px-4 sm:px-5 pb-4 text-slate-400 text-xs leading-relaxed">No deposit is needed online—settle conveniently in-person via Card Reader, Cash, Zelle/Venmo, or Corporate Invoice. Print or save an itemized Corporate PDF Receipt (including any approved in-trip updates) from your confirmation, email, or the Check Status page.</p>
         </details>
         <details class="reveal group transition">
-          <summary class="px-4 py-3.5 sm:px-5 sm:py-4 font-semibold text-white cursor-pointer list-none flex items-center justify-between gap-3">
+          <summary class="px-4 py-4 sm:px-5 sm:py-4 font-semibold text-white cursor-pointer list-none flex items-center justify-between gap-3">
             <span>Can I book multiple stops, out-of-state trips, or change drop-off mid-ride?</span>
-            <span class="text-gold-light text-base leading-none group-open:rotate-45 transition-transform">+</span>
+            <span class="text-gold-light text-base leading-none group-open:rotate-45 transition-transform shrink-0">+</span>
           </summary>
-          <p class="px-4 sm:px-5 pb-3.5 sm:pb-4 text-slate-400 text-xs leading-relaxed">Yes—select Hourly Charter for multi-stop itineraries, or Point-to-Point for direct private travel up to 480 miles (~6-hour radius from Nashville). Mid-ride extensions ($65/hr) and added stops or reroutes ($3/mi) can also be approved with your chauffeur when schedule permits—see full <a href="/terms" class="text-gold-light hover:underline">Terms &amp; Cancellation</a>.</p>
+          <p class="px-4 sm:px-5 pb-4 text-slate-400 text-xs leading-relaxed">Yes—select Hourly Charter for multi-stop itineraries, or Point-to-Point for direct private travel up to 480 miles (~6-hour radius from Nashville). Mid-ride extensions ($65/hr) and added stops or reroutes ($3/mi) can also be approved with your chauffeur when schedule permits—see full <a href="/terms" class="text-gold-light hover:underline">Terms &amp; Cancellation</a>.</p>
         </details>
       </div>
     </div>
@@ -1230,26 +1264,27 @@
   <!-- ===================================================================== -->
   <!-- PHONE-ONLY iOS GROUPED LINKS SHEET (Bottom of Phone 'Info' Tab)       -->
   <!-- ===================================================================== -->
-  <section id="mobileInfoLinks" data-m-tab="info" class="md:hidden bg-obsidian pt-2 pb-28 px-4 space-y-3">
-    <div class="rounded-2xl bg-graphite border border-white/10 divide-y divide-white/[0.07] text-xs font-medium text-slate-200 overflow-hidden">
-      <a href="/terms" class="px-4 py-3.5 flex items-center justify-between active:bg-white/[0.05] transition">
+  <section id="mobileInfoLinks" data-m-tab="info" class="md:hidden bg-[#080A0F] pt-6 pb-32 px-5 space-y-3.5">
+    <p class="px-0.5 text-[11px] font-semibold uppercase tracking-[0.2em] text-gold">Account &amp; Legal</p>
+    <div class="rounded-2xl bg-[#12151C] border border-white/[0.08] divide-y divide-white/[0.07] text-[13px] font-medium text-slate-200 overflow-hidden">
+      <a href="/terms" class="px-4 py-4 flex items-center justify-between active:bg-white/[0.05] transition">
         <span>Terms of Service &amp; Cancellation</span>
         <span class="text-slate-500">›</span>
       </a>
-      <a href="/privacy" class="px-4 py-3.5 flex items-center justify-between active:bg-white/[0.05] transition">
+      <a href="/privacy" class="px-4 py-4 flex items-center justify-between active:bg-white/[0.05] transition">
         <span>Privacy Policy</span>
         <span class="text-slate-500">›</span>
       </a>
-      <a href="/track" class="px-4 py-3.5 flex items-center justify-between active:bg-white/[0.05] transition">
+      <a href="/track" class="px-4 py-4 flex items-center justify-between active:bg-white/[0.05] transition">
         <span>Track a Reservation</span>
         <span class="text-slate-500">›</span>
       </a>
-      <a href="/admin" class="px-4 py-3.5 flex items-center justify-between text-gold-light active:bg-white/[0.05] transition">
+      <a href="/admin" class="px-4 py-4 flex items-center justify-between text-gold-light active:bg-white/[0.05] transition">
         <span>Chauffeur Admin Portal</span>
         <span class="text-gold-light/70">›</span>
       </a>
     </div>
-    <p class="text-center text-[10px] text-slate-500">© 2026 BlackSlate Transportation · Nashville, TN</p>
+    <p class="text-center text-[11px] text-slate-500 pt-2">© 2026 BlackSlate Transportation · Nashville, TN</p>
   </section>
 
   <!-- ===================================================================== -->
@@ -1517,7 +1552,7 @@
     </a>
   </nav>
 
-  <script src="/bs-ui.js?v=20261222route"></script>
-  <script src="/app.js?v=20261222route"></script>
+  <script src="/bs-ui.js?v=20261222mobile2"></script>
+  <script src="/app.js?v=20261222mobile2"></script>
 </body>
 </html>
