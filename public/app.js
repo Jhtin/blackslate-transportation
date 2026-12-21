@@ -673,7 +673,7 @@
             </div>
           </div>
 
-          <a href="#reserve" class="w-full md:w-auto min-h-[48px] inline-flex items-center justify-center gap-2 px-6 py-3 rounded-[14px] md:rounded-[12px] bg-[#F4F1EA] hover:bg-white text-[#090B10] text-xs font-bold tracking-[0.06em] uppercase active:scale-[0.99] transition">
+          <a href="#reserve" class="w-full md:w-auto min-h-[48px] inline-flex items-center justify-center gap-2 px-6 py-3 rounded-[14px] md:rounded-[12px] bg-gold hover:bg-gold-light text-[#090B10] text-xs font-bold tracking-[0.06em] uppercase active:scale-[0.99] transition">
             Reserve This Vehicle →
           </a>
         </div>
@@ -2650,7 +2650,7 @@
     if (dBtn) dBtn.disabled = dLocked;
 
     if (effectiveTarget === 'pickup') {
-      pBtn.className = 'px-3.5 sm:px-4 py-1.5 rounded-full bg-[#F4F1EA] text-[#090B10] font-semibold inline-flex items-center gap-1.5 transition whitespace-nowrap';
+      pBtn.className = 'px-3.5 sm:px-4 py-1.5 rounded-full bg-gold text-[#090B10] font-semibold inline-flex items-center gap-1.5 transition whitespace-nowrap';
       dBtn.className = dLocked
         ? 'px-3.5 sm:px-4 py-1.5 rounded-full text-slate-500 opacity-65 cursor-not-allowed font-medium inline-flex items-center gap-1.5 whitespace-nowrap'
         : 'px-3.5 sm:px-4 py-1.5 rounded-full text-slate-300 hover:text-white font-medium inline-flex items-center gap-1.5 transition whitespace-nowrap';

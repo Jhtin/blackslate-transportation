@@ -14,7 +14,7 @@
   <link rel="preload" as="image" href="/assets/logo-gold-nsew.png" fetchpriority="high" />
   <link rel="preload" as="image" href="/assets/vip-skyline-hero.jpg?v=20261221bench" fetchpriority="high" />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/bs-ui.css?v=20261222lg3" />
+  <link rel="stylesheet" href="/bs-ui.css?v=20261222gold" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" media="print" onload="this.media='all'" />
   <noscript><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" /></noscript>
   <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
@@ -152,11 +152,13 @@
     }
 
     .nav-scrolled {
-      background-color: rgba(9, 11, 16, 0.90);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
-      border-bottom: 1px solid rgba(200, 169, 106, 0.18);
-      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
+      background: rgba(14, 17, 24, 0.72);
+      backdrop-filter: blur(26px) saturate(185%);
+      -webkit-backdrop-filter: blur(26px) saturate(185%);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+      box-shadow:
+        0 14px 36px rgba(0, 0, 0, 0.42),
+        inset 0 1px 0 rgba(255, 255, 255, 0.08);
     }
 
     /* Native iOS App-Shell Tab Routing on Phone (< 768px) — Desktop unchanged */
@@ -227,7 +229,7 @@
         <a id="navPhoneLink" href="tel:6154406254" class="hidden md:inline-flex items-center gap-1.5 px-4 py-2 rounded-full bs-liquid-pill hover:border-white/25 text-xs font-medium text-slate-100 tracking-wide transition tabular-nums">
           <span id="navPhoneText">(615) 440-6254</span>
         </a>
-        <a href="#reserve" class="hidden md:inline-flex px-5 py-2 rounded-full bg-[#F4F1EA] hover:bg-white text-[#090B10] text-xs font-bold tracking-[0.06em] uppercase transition">
+        <a href="#reserve" class="hidden md:inline-flex px-5 py-2 rounded-full bg-gold hover:bg-gold-light text-[#090B10] text-xs font-bold tracking-[0.06em] uppercase transition">
           Reserve
         </a>
         <button type="button" id="mobileMenuBtn" aria-label="Toggle Menu" aria-expanded="false" class="hidden md:flex lg:hidden w-10 h-10 rounded-full border border-white/20 bg-obsidian/60 items-center justify-center text-white hover:border-gold/60 transition">
@@ -357,7 +359,7 @@
 
           <!-- CTA Button -->
           <div class="lg:col-span-2 flex gap-2 items-end min-w-0">
-            <button type="submit" id="quickEstimateBtn" class="w-full min-h-[46px] py-2.5 px-4 rounded-[12px] bg-[#F4F1EA] hover:bg-white text-[#090B10] font-bold text-xs tracking-[0.06em] uppercase whitespace-nowrap transition flex items-center justify-center gap-1.5">
+            <button type="submit" id="quickEstimateBtn" class="w-full min-h-[46px] py-2.5 px-4 rounded-[12px] bg-gold hover:bg-gold-light text-[#090B10] font-bold text-xs tracking-[0.06em] uppercase whitespace-nowrap transition flex items-center justify-center gap-1.5">
               <span class="inline-flex items-center gap-2">Get Estimate</span>
               <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
             </button>
@@ -371,7 +373,7 @@
             <span id="heroEstPrice" class="font-serif text-2xl font-bold text-white tabular-nums">$60.00</span>
             <span id="heroEstDetail" class="text-xs text-slate-300"></span>
           </div>
-          <button type="button" id="heroProceedReserveBtn" class="px-5 py-2.5 rounded-[12px] bg-[#F4F1EA] hover:bg-white text-[#090B10] font-bold text-xs uppercase tracking-[0.08em] transition">
+          <button type="button" id="heroProceedReserveBtn" class="px-5 py-2.5 rounded-[12px] bg-gold hover:bg-gold-light text-[#090B10] font-bold text-xs uppercase tracking-[0.08em] transition">
             Reserve This Trip →
           </button>
         </div>
@@ -547,11 +549,11 @@
           <div class="hidden md:flex items-center justify-between border-b border-white/[0.07] pb-4">
             <div class="flex items-center gap-3">
               <button type="button" id="stepPill1" class="flex items-center gap-2 text-xs font-semibold text-white transition">
-                <span class="w-6 h-6 rounded-full bg-[#F4F1EA] text-[#090B10] font-bold flex items-center justify-center text-[11px] transition-all">1</span>
+                <span class="w-6 h-6 rounded-full bg-gold text-[#090B10] font-bold flex items-center justify-center text-[11px] transition-all">1</span>
                 <span>Trip Details</span>
               </button>
               <span class="relative w-10 h-[2px] rounded-full bg-white/10 overflow-hidden">
-                <span id="stepConnectorFill" class="absolute inset-y-0 left-0 w-0 bg-[#F4F1EA] transition-all duration-500 ease-out"></span>
+                <span id="stepConnectorFill" class="absolute inset-y-0 left-0 w-0 bg-gold transition-all duration-500 ease-out"></span>
               </span>
               <button type="button" id="stepPill2" class="flex items-center gap-2 text-xs font-medium text-slate-400 transition">
                 <span class="w-6 h-6 rounded-full bg-white/[0.08] text-slate-400 flex items-center justify-center text-[11px] transition-all">2</span>
@@ -563,9 +565,9 @@
 
           <!-- STEP 1: TRIP DETAILS -->
           <div id="formStep1" class="space-y-4 sm:space-y-5">
-            <!-- Single 3-Way Architectural Segmented Control (Warm Ivory Active Pill on Phone & Desktop) -->
+            <!-- Single 3-Way Architectural Segmented Control (Matte Champagne Gold Active Pill on Phone & Desktop) -->
             <div class="relative p-1 rounded-[14px] bg-[#12151C] md:bg-[#0B0E14] border border-white/[0.07] grid grid-cols-3" id="pricingModeButtons">
-              <div id="pricingModeSlider" aria-hidden="true" class="bs-mode-slider pointer-events-none absolute top-1 bottom-1 left-1 w-[calc((100%-0.5rem)/3)] rounded-[10px] bg-[#F4F1EA]"></div>
+              <div id="pricingModeSlider" aria-hidden="true" class="bs-mode-slider pointer-events-none absolute top-1 bottom-1 left-1 w-[calc((100%-0.5rem)/3)] rounded-[10px] bg-gold"></div>
               <button type="button" data-mode="flat_zone" class="mode-btn relative z-10 min-h-[40px] md:min-h-[44px] py-2 px-1.5 sm:px-3 rounded-xl text-[12px] sm:text-xs font-semibold tracking-tight md:tracking-wide text-center leading-tight inline-flex items-center justify-center gap-1.5 transition">
                 <svg class="w-3.5 h-3.5 shrink-0 hidden sm:inline" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></svg>
                 <span>BNA Airport</span>
@@ -800,7 +802,7 @@
             <p id="step1Error" role="alert" class="hidden text-xs font-medium text-rose-100 bg-rose-950/65 border border-rose-500/60 border-l-4 border-l-rose-400 rounded-xl px-4 py-3 leading-relaxed shadow-[0_10px_28px_rgba(244,63,94,0.16)]"></p>
 
             <div class="pt-1 md:pt-2 flex justify-end">
-              <button type="button" id="nextStepBtn" class="w-full sm:w-auto min-h-[52px] md:min-h-[48px] px-6 md:px-8 py-3.5 rounded-[14px] md:rounded-[12px] bg-[#F4F1EA] hover:bg-white text-[#090B10] font-bold text-[13px] md:text-xs tracking-[0.02em] md:tracking-[0.1em] md:uppercase active:scale-[0.99] transition inline-flex items-center justify-center gap-2">
+              <button type="button" id="nextStepBtn" class="w-full sm:w-auto min-h-[52px] md:min-h-[48px] px-6 md:px-8 py-3.5 rounded-[14px] md:rounded-[12px] bg-gold hover:bg-gold-light text-[#090B10] font-bold text-[13px] md:text-xs tracking-[0.02em] md:tracking-[0.1em] md:uppercase active:scale-[0.99] transition inline-flex items-center justify-center gap-2">
                 <span class="md:hidden">Continue · <span id="mobileCtaFare" class="tabular-nums">$40.00</span></span>
                 <span class="hidden md:inline">Continue to Passenger Info</span>
                 <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
@@ -868,7 +870,7 @@
               <button type="button" id="backStepBtn2" class="min-h-[48px] px-5 py-3 rounded-xl border border-white/15 hover:border-gold/50 text-slate-300 hover:text-white font-semibold text-xs tracking-wider uppercase transition">
                 ← Back
               </button>
-              <button type="submit" id="submitBookingBtn" class="flex-1 sm:flex-none min-h-[48px] px-8 py-3.5 rounded-[14px] md:rounded-[12px] bg-[#F4F1EA] hover:bg-white text-[#090B10] font-bold text-xs tracking-[0.08em] uppercase active:scale-[0.99] transition">
+              <button type="submit" id="submitBookingBtn" class="flex-1 sm:flex-none min-h-[48px] px-8 py-3.5 rounded-[14px] md:rounded-[12px] bg-gold hover:bg-gold-light text-[#090B10] font-bold text-xs tracking-[0.08em] uppercase active:scale-[0.99] transition">
                 Request Reservation · Pay Later
               </button>
             </div>
@@ -990,29 +992,29 @@
         </h2>
       </div>
 
-      <!-- Compact Hairline List on Mobile, 3-Col Luxury Cards + Scrubbed Gold Route Track on Desktop -->
+      <!-- Compact Hairline List on Mobile, 3-Col Matte Architectural Cards + Gold Route Track on Desktop -->
       <div id="journeyStepsWrap" class="relative divide-y divide-white/[0.07] border-y border-white/[0.07] md:divide-y-0 md:border-y-0 md:grid md:grid-cols-3 md:gap-8">
-        <div class="hidden md:block pointer-events-none absolute top-[34px] left-[16%] right-[16%] h-[2px] bg-white/[0.08] rounded-full">
-          <div id="journeyLineFill" class="h-full w-full origin-left scale-x-0 bg-gradient-to-r from-gold-dark via-gold to-gold-light rounded-full shadow-[0_0_12px_rgba(200,169,106,0.55)] will-change-transform"></div>
+        <div class="hidden md:block pointer-events-none absolute top-[34px] left-[16%] right-[16%] h-px bg-white/[0.08] rounded-full">
+          <div id="journeyLineFill" class="h-full w-full origin-left scale-x-0 bg-gold rounded-full will-change-transform"></div>
         </div>
-        <div class="reveal journey-step-card relative z-10 py-2.5 md:p-6 md:rounded-2xl md:bg-obsidian/80 md:border md:border-white/[0.08] md:hover:border-gold/40 flex items-center gap-3.5 md:block md:space-y-3 transition">
-          <span class="journey-step-num font-serif text-xl md:text-2xl font-semibold text-gold/80 shrink-0 inline-flex items-center justify-center md:w-10 md:h-10 md:rounded-full md:bg-obsidian md:border md:border-gold/35">01</span>
+        <div class="reveal journey-step-card relative z-10 py-2.5 md:p-6 md:rounded-2xl md:bg-[#12151C] md:border md:border-white/[0.08] md:hover:border-gold/35 flex items-center gap-3.5 md:block md:space-y-3 transition">
+          <span class="journey-step-num font-serif text-xl md:text-2xl font-semibold text-gold-light shrink-0 inline-flex items-center justify-center md:w-10 md:h-10 md:rounded-full md:bg-[#0B0E14] md:border md:border-gold/30">01</span>
           <div class="min-w-0">
             <h3 class="text-sm font-semibold text-white">Select Route &amp; Fare</h3>
             <p class="text-xs text-slate-400 leading-relaxed mt-0.5">Upfront BNA flat zones, point-to-point, or hourly rates.</p>
           </div>
         </div>
 
-        <div class="reveal journey-step-card relative z-10 py-2.5 md:p-6 md:rounded-2xl md:bg-obsidian/80 md:border md:border-white/[0.08] md:hover:border-gold/40 flex items-center gap-3.5 md:block md:space-y-3 transition">
-          <span class="journey-step-num font-serif text-xl md:text-2xl font-semibold text-gold/80 shrink-0 inline-flex items-center justify-center md:w-10 md:h-10 md:rounded-full md:bg-obsidian md:border md:border-gold/35">02</span>
+        <div class="reveal journey-step-card relative z-10 py-2.5 md:p-6 md:rounded-2xl md:bg-[#12151C] md:border md:border-white/[0.08] md:hover:border-gold/35 flex items-center gap-3.5 md:block md:space-y-3 transition">
+          <span class="journey-step-num font-serif text-xl md:text-2xl font-semibold text-gold-light shrink-0 inline-flex items-center justify-center md:w-10 md:h-10 md:rounded-full md:bg-[#0B0E14] md:border md:border-gold/30">02</span>
           <div class="min-w-0">
             <h3 class="text-sm font-semibold text-white">Instant Dispatch</h3>
             <p class="text-xs text-slate-400 leading-relaxed mt-0.5">Immediate SMS, email confirmation, and .ics calendar sync.</p>
           </div>
         </div>
 
-        <div class="reveal journey-step-card relative z-10 py-2.5 md:p-6 md:rounded-2xl md:bg-obsidian/80 md:border md:border-white/[0.08] md:hover:border-gold/40 flex items-center gap-3.5 md:block md:space-y-3 transition">
-          <span class="journey-step-num font-serif text-xl md:text-2xl font-semibold text-gold/80 shrink-0 inline-flex items-center justify-center md:w-10 md:h-10 md:rounded-full md:bg-obsidian md:border md:border-gold/35">03</span>
+        <div class="reveal journey-step-card relative z-10 py-2.5 md:p-6 md:rounded-2xl md:bg-[#12151C] md:border md:border-white/[0.08] md:hover:border-gold/35 flex items-center gap-3.5 md:block md:space-y-3 transition">
+          <span class="journey-step-num font-serif text-xl md:text-2xl font-semibold text-gold-light shrink-0 inline-flex items-center justify-center md:w-10 md:h-10 md:rounded-full md:bg-[#0B0E14] md:border md:border-gold/30">03</span>
           <div class="min-w-0">
             <h3 class="text-sm font-semibold text-white">Ride &amp; Pay In-Person</h3>
             <p class="text-xs text-slate-400 leading-relaxed mt-0.5">Private pickup on time—settle at arrival with zero deposit.</p>
@@ -1099,7 +1101,7 @@
 
       <!-- Right: Why BlackSlate vs. Rideshare Card (Desktop Only — Keeps Phone Info Crisp) -->
       <div class="reveal hidden md:block lg:col-span-6">
-        <div class="relative bs-elev-luxe rounded-3xl overflow-hidden bg-graphite/60 text-white border border-gold/25 p-4 sm:p-8 space-y-3.5 sm:space-y-5">
+        <div class="relative rounded-2xl overflow-hidden bg-[#12151C] text-white border border-white/[0.08] p-4 sm:p-8 space-y-3.5 sm:space-y-5">
           <div class="flex items-center gap-3 border-b border-white/[0.07] pb-3 sm:pb-4">
             <img src="/assets/logo-gold-nsew.png" alt="BlackSlate Compass Crest" class="w-9 h-9 sm:w-10 sm:h-10 object-contain shrink-0" />
             <div>
@@ -1145,7 +1147,7 @@
             Based in Nashville, serving anywhere within a 6-hour radius — 24/7 by reservation.
           </p>
         </div>
-        <a href="#reserve" class="hidden md:inline-flex px-5 py-2.5 rounded-full bg-graphite border border-gold/45 hover:bg-gold/15 text-gold-light text-xs font-semibold tracking-[0.14em] uppercase transition shadow-md">
+        <a href="#reserve" class="hidden md:inline-flex px-5 py-2.5 rounded-full bg-[#12151C] border border-white/[0.12] hover:border-gold/45 text-gold-light text-xs font-semibold tracking-[0.12em] uppercase transition">
           Custom Route Quote →
         </a>
       </div>
@@ -1159,7 +1161,7 @@
   <!-- ===================================================================== -->
   <section id="about" class="hidden md:block bg-obsidian py-20 lg:py-24 border-t border-white/[0.06]">
     <div class="reveal max-w-3xl mx-auto px-4 sm:px-6 text-center space-y-2.5 sm:space-y-5">
-      <img id="aboutCompassCrest" src="/assets/logo-gold-nsew.png" alt="BlackSlate Crest" loading="lazy" decoding="async" class="bs-crest-glow w-9 h-9 sm:w-12 sm:h-12 mx-auto object-contain will-change-transform" />
+      <img id="aboutCompassCrest" src="/assets/logo-gold-nsew.png" alt="BlackSlate Crest" loading="lazy" decoding="async" class="w-10 h-10 sm:w-12 sm:h-12 mx-auto object-contain will-change-transform" />
       <p class="text-[11px] font-semibold uppercase tracking-[0.26em] text-gold">About BlackSlate Transportation</p>
       <h2 class="font-serif text-2xl sm:text-4xl font-semibold tracking-tight text-white">
         Personal, Discreet, <span class="italic text-gold-light">Nashville-Born</span>
@@ -1179,30 +1181,30 @@
         <p class="text-[10px] md:text-[11px] font-semibold uppercase tracking-[0.22em] md:tracking-[0.26em] text-gold">Common Questions</p>
         <h2 class="hidden md:block font-serif text-4xl font-semibold text-white">Before You <span class="italic text-gold-light">Reserve</span></h2>
       </div>
-      <div class="space-y-2 sm:space-y-2.5 text-xs sm:text-sm">
-        <details class="reveal group rounded-2xl bg-graphite border border-white/10 open:border-gold/35 transition">
-          <summary class="px-4 py-3 sm:px-5 sm:py-4 font-semibold text-white cursor-pointer list-none flex items-center justify-between gap-3">
+      <div class="rounded-2xl bg-[#12151C] border border-white/[0.08] divide-y divide-white/[0.07] overflow-hidden text-xs sm:text-sm">
+        <details class="reveal group transition">
+          <summary class="px-4 py-3.5 sm:px-5 sm:py-4 font-semibold text-white cursor-pointer list-none flex items-center justify-between gap-3">
             <span>What if my flight into BNA is delayed?</span>
             <span class="text-gold-light text-base leading-none group-open:rotate-45 transition-transform">+</span>
           </summary>
           <p class="px-4 sm:px-5 pb-3.5 sm:pb-4 text-slate-400 text-xs leading-relaxed">Include your flight number when reserving. Airport pickups include 45 minutes of complimentary wait time, and you can text or call Kyle directly anytime.</p>
         </details>
-        <details class="reveal group rounded-2xl bg-graphite border border-white/10 open:border-gold/35 transition">
-          <summary class="px-4 py-3 sm:px-5 sm:py-4 font-semibold text-white cursor-pointer list-none flex items-center justify-between gap-3">
+        <details class="reveal group transition">
+          <summary class="px-4 py-3.5 sm:px-5 sm:py-4 font-semibold text-white cursor-pointer list-none flex items-center justify-between gap-3">
             <span>How do Curbside vs. Meet &amp; Greet work?</span>
             <span class="text-gold-light text-base leading-none group-open:rotate-45 transition-transform">+</span>
           </summary>
           <p class="px-4 sm:px-5 pb-3.5 sm:pb-4 text-slate-400 text-xs leading-relaxed">With Curbside, step outside baggage claim and your 2025 Suburban pulls right up. With Meet &amp; Greet, your chauffeur meets you inside the terminal and assists with luggage.</p>
         </details>
-        <details class="reveal group rounded-2xl bg-graphite border border-white/10 open:border-gold/35 transition">
-          <summary class="px-4 py-3 sm:px-5 sm:py-4 font-semibold text-white cursor-pointer list-none flex items-center justify-between gap-3">
+        <details class="reveal group transition">
+          <summary class="px-4 py-3.5 sm:px-5 sm:py-4 font-semibold text-white cursor-pointer list-none flex items-center justify-between gap-3">
             <span>How do I pay and get a corporate receipt?</span>
             <span class="text-gold-light text-base leading-none group-open:rotate-45 transition-transform">+</span>
           </summary>
           <p class="px-4 sm:px-5 pb-3.5 sm:pb-4 text-slate-400 text-xs leading-relaxed">No deposit is needed online—settle conveniently in-person via Card Reader, Cash, Zelle/Venmo, or Corporate Invoice. Print or save an itemized Corporate PDF Receipt (including any approved in-trip updates) from your confirmation, email, or the Check Status page.</p>
         </details>
-        <details class="reveal group rounded-2xl bg-graphite border border-white/10 open:border-gold/35 transition">
-          <summary class="px-4 py-3 sm:px-5 sm:py-4 font-semibold text-white cursor-pointer list-none flex items-center justify-between gap-3">
+        <details class="reveal group transition">
+          <summary class="px-4 py-3.5 sm:px-5 sm:py-4 font-semibold text-white cursor-pointer list-none flex items-center justify-between gap-3">
             <span>Can I book multiple stops, out-of-state trips, or change drop-off mid-ride?</span>
             <span class="text-gold-light text-base leading-none group-open:rotate-45 transition-transform">+</span>
           </summary>
@@ -1240,7 +1242,7 @@
   <!-- ===================================================================== -->
   <!-- FOOTER (Desktop Luxury Footer — Replaced by iOS Sheet on Phone)       -->
   <!-- ===================================================================== -->
-  <footer class="hidden md:block bg-obsidian text-slate-300 border-t border-gold/20">
+  <footer class="hidden md:block bg-[#080A0F] text-slate-300 border-t border-white/[0.08]">
     <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-14 grid grid-cols-2 lg:grid-cols-4 gap-6 sm:gap-9 text-xs">
       <div class="col-span-2 lg:col-span-1 space-y-2.5 sm:space-y-3.5">
         <div class="flex items-center gap-3">
@@ -1331,7 +1333,7 @@
 
         <!-- Floating Liquid Glass Pickup / Drop-off Selector Inside Map -->
         <div class="bs-liquid-dock absolute top-3 left-1/2 -translate-x-1/2 z-[450] inline-flex items-center gap-1 p-1 rounded-full text-xs">
-          <button type="button" id="mapTargetPickup" class="px-3.5 sm:px-4 py-1.5 rounded-full bg-[#F4F1EA] text-[#090B10] font-semibold inline-flex items-center gap-1.5 transition whitespace-nowrap">
+          <button type="button" id="mapTargetPickup" class="px-3.5 sm:px-4 py-1.5 rounded-full bg-gold text-[#090B10] font-semibold inline-flex items-center gap-1.5 transition whitespace-nowrap">
             <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
             <span>Pickup</span>
           </button>
@@ -1379,7 +1381,7 @@
           <div id="mapRouteSummary" class="text-[11px] sm:text-xs text-slate-300 min-w-0 leading-snug">
             <p>Drop both pins to calculate road mileage &amp; live fare automatically.</p>
           </div>
-          <button type="button" id="confirmMapPinsBtn" class="px-5 sm:px-6 py-2.5 rounded-[12px] bg-[#F4F1EA] hover:bg-white text-[#090B10] font-bold text-xs uppercase tracking-[0.08em] inline-flex items-center gap-1.5 active:scale-[0.98] transition shrink-0">
+          <button type="button" id="confirmMapPinsBtn" class="px-5 sm:px-6 py-2.5 rounded-[12px] bg-gold hover:bg-gold-light text-[#090B10] font-bold text-xs uppercase tracking-[0.08em] inline-flex items-center gap-1.5 active:scale-[0.98] transition shrink-0">
             <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
             <span>Confirm</span>
           </button>
@@ -1464,7 +1466,7 @@
           <button type="button" data-dt-quick="next" class="dt-quick-btn px-4 py-2.5 rounded-full bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.08] text-slate-200 hover:text-white font-medium text-xs transition">
             Next Open
           </button>
-          <button type="button" id="confirmDtPickerBtn" class="px-5 sm:px-6 py-2.5 rounded-full bg-[#F4F1EA] hover:bg-white text-[#090B10] font-bold text-xs uppercase tracking-[0.08em] inline-flex items-center gap-1.5 active:scale-[0.98] transition disabled:opacity-40 disabled:cursor-not-allowed">
+          <button type="button" id="confirmDtPickerBtn" class="px-5 sm:px-6 py-2.5 rounded-full bg-gold hover:bg-gold-light text-[#090B10] font-bold text-xs uppercase tracking-[0.08em] inline-flex items-center gap-1.5 active:scale-[0.98] transition disabled:opacity-40 disabled:cursor-not-allowed">
             <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
             <span>Confirm</span>
           </button>
@@ -1502,7 +1504,7 @@
     </a>
   </nav>
 
-  <script src="/bs-ui.js?v=20261221ab"></script>
-  <script src="/app.js?v=20261221ab"></script>
+  <script src="/bs-ui.js?v=20261222gold"></script>
+  <script src="/app.js?v=20261222gold"></script>
 </body>
 </html>
