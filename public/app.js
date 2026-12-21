@@ -1254,6 +1254,7 @@
     // Native iOS App-Shell Tab Controller (Phone < 768px only; Desktop unaffected)
     const setMobileAppTab = (tabName, scrollTop = true) => {
       const valid = ['book', 'rates', 'info'].includes(tabName) ? tabName : 'book';
+      const alreadyActive = document.body.classList.contains(`bs-m-tab-${valid}`);
       document.body.classList.remove('bs-m-tab-book', 'bs-m-tab-rates', 'bs-m-tab-info');
       document.body.classList.add(`bs-m-tab-${valid}`, 'bs-m-tab-switching');
       setTimeout(() => document.body.classList.remove('bs-m-tab-switching'), 260);
@@ -1266,6 +1267,10 @@
         if (active) btn.setAttribute('aria-current', 'page');
         else btn.removeAttribute('aria-current');
       });
+
+      if (!alreadyActive) {
+        window.BlackSlateMotion?.animateMobileTab?.(valid);
+      }
 
       if (scrollTop && window.innerWidth < 768) {
         window.scrollTo({ top: 0, behavior: 'instant' });
@@ -1367,9 +1372,15 @@
       }
       const valEl = $('hoursStepperVal');
       if (valEl) {
+        const prevHrs = Number(valEl.dataset.prevHrs || cur);
+        valEl.dataset.prevHrs = String(cur);
         valEl.textContent = `${cur} ${cur === 1 ? 'Hour' : 'Hours'}`;
-        if (pop && window.gsap && !prefersReducedMotion()) {
-          window.gsap.fromTo(valEl, { scale: 1.12 }, { scale: 1, duration: 0.2, ease: 'back.out(2)', clearProps: 'transform' });
+        if (pop) {
+          if (window.BlackSlateMotion?.animateDigitRoll) {
+            window.BlackSlateMotion.animateDigitRoll(valEl, cur >= prevHrs ? 1 : -1);
+          } else if (window.gsap && !prefersReducedMotion()) {
+            window.gsap.fromTo(valEl, { scale: 1.12 }, { scale: 1, duration: 0.2, ease: 'back.out(2)', clearProps: 'transform' });
+          }
         }
       }
       const priceEl = $('hoursLivePrice');
@@ -1452,8 +1463,12 @@
       el.value = String(next);
       syncPartySteppers();
       const valEl = $(selId === 'passengers' ? 'paxStepperVal' : 'lugStepperVal');
-      if (valEl && window.gsap && !prefersReducedMotion()) {
-        window.gsap.fromTo(valEl, { scale: 1.22 }, { scale: 1, duration: 0.24, ease: 'back.out(2.2)', clearProps: 'transform' });
+      if (valEl) {
+        if (window.BlackSlateMotion?.animateDigitRoll) {
+          window.BlackSlateMotion.animateDigitRoll(valEl, delta);
+        } else if (window.gsap && !prefersReducedMotion()) {
+          window.gsap.fromTo(valEl, { scale: 1.22 }, { scale: 1, duration: 0.24, ease: 'back.out(2.2)', clearProps: 'transform' });
+        }
       }
     };
     $('paxMinusBtn')?.addEventListener('click', () => bumpStepper('passengers', -1, 1, () => currentMaxPax));
