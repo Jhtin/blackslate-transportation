@@ -570,15 +570,15 @@
     $('ratesZonesTable').innerHTML = paged.slice
       .map(
         (z) => `
-      <button type="button" data-pick-zone="${z.id}" class="pick-zone-pill bs-elev-pill w-full px-5 py-4 rounded-2xl bg-graphite/60 border border-white/[0.07] hover:border-gold/45 flex items-center justify-between gap-3 text-left transition group">
-        <div>
-          <p class="text-sm font-semibold text-white">${escapeHtml(z.name)}</p>
-          <p class="text-[11px] text-slate-400 mt-0.5">${escapeHtml(z.origin_label)} · ${escapeHtml(z.direction)}</p>
+      <button type="button" data-pick-zone="${z.id}" class="pick-zone-pill bs-elev-pill w-full p-3 sm:px-5 sm:py-4 rounded-2xl bg-graphite/60 border border-white/[0.07] hover:border-gold/45 flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 sm:gap-3 text-left transition group">
+        <div class="min-w-0">
+          <p class="text-xs sm:text-sm font-semibold text-white leading-snug">${escapeHtml(z.name)}</p>
+          <p class="hidden sm:block text-[11px] text-slate-400 mt-0.5">${escapeHtml(z.origin_label)} · ${escapeHtml(z.direction)}</p>
         </div>
-        <div class="flex items-center gap-3 shrink-0">
-          <span class="font-serif text-xl font-semibold text-gold-light tabular-nums">${fmtMoney(z.flat_rate)}</span>
-          <span class="w-8 h-8 rounded-full bg-obsidian/80 border border-white/10 group-hover:border-gold/40 group-hover:bg-gold text-gold-light group-hover:text-obsidian flex items-center justify-center transition">
-            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+        <div class="flex items-center justify-between sm:justify-end gap-2 sm:gap-3 shrink-0 w-full sm:w-auto">
+          <span class="font-serif text-lg sm:text-xl font-semibold text-gold-light tabular-nums">${fmtMoney(z.flat_rate)}</span>
+          <span class="w-6 h-6 sm:w-8 sm:h-8 rounded-full bg-obsidian/80 border border-white/10 group-hover:border-gold/40 group-hover:bg-gold text-gold-light group-hover:text-obsidian flex items-center justify-center transition">
+            <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
           </span>
         </div>
       </button>`
@@ -624,24 +624,24 @@
 
     $('summaryVehicle').textContent = v.name;
     $('fleetContainer').innerHTML = `
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-7 lg:gap-14 items-center">
-        <div class="lg:col-span-6 space-y-2.5 sm:space-y-3">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-14 items-center">
+        <div class="lg:col-span-6 space-y-2 sm:space-y-3">
           <div class="relative bs-elev-luxe rounded-3xl overflow-hidden bg-graphite border border-white/[0.08]">
-            <img id="fleetMainImg" src="${escapeHtml(v.image_url)}" alt="${escapeHtml(v.name)} Exterior" loading="lazy" decoding="async" class="w-full h-52 sm:h-80 object-cover transition duration-300" />
+            <img id="fleetMainImg" src="${escapeHtml(v.image_url)}" alt="${escapeHtml(v.name)} Exterior" loading="lazy" decoding="async" class="w-full h-44 sm:h-80 object-cover transition duration-300" />
           </div>
-          <div class="grid grid-cols-2 gap-2.5 sm:gap-3">
+          <div class="grid grid-cols-2 gap-2 sm:gap-3">
             <button type="button" data-fleet-src="${escapeHtml(v.image_url)}" class="fleet-thumb group relative rounded-2xl overflow-hidden border border-gold shadow-md text-left">
-              <img src="${escapeHtml(v.image_url)}" alt="2025 Suburban Exterior" loading="lazy" decoding="async" class="w-full h-16 sm:h-24 object-cover group-hover:scale-105 transition" />
-              <span class="absolute bottom-1.5 left-2 px-2 py-0.5 rounded bg-obsidian/85 text-[10px] font-medium text-white">Exterior</span>
+              <img src="${escapeHtml(v.image_url)}" alt="2025 Suburban Exterior" loading="lazy" decoding="async" class="w-full h-14 sm:h-24 object-cover group-hover:scale-105 transition" />
+              <span class="absolute bottom-1 left-2 px-2 py-0.5 rounded bg-obsidian/85 text-[10px] font-medium text-white">Exterior</span>
             </button>
             <button type="button" data-fleet-src="/assets/suburban-interior.jpg" class="fleet-thumb group relative rounded-2xl overflow-hidden border border-white/10 hover:border-gold/50 shadow-md text-left">
-              <img src="/assets/suburban-interior.jpg" alt="2025 Suburban Executive Interior Cabin" loading="lazy" decoding="async" class="w-full h-16 sm:h-24 object-cover group-hover:scale-105 transition" />
-              <span class="absolute bottom-1.5 left-2 px-2 py-0.5 rounded bg-obsidian/85 text-[10px] font-medium text-gold-light">Executive Cabin</span>
+              <img src="/assets/suburban-interior.jpg" alt="2025 Suburban Executive Interior Cabin" loading="lazy" decoding="async" class="w-full h-14 sm:h-24 object-cover group-hover:scale-105 transition" />
+              <span class="absolute bottom-1 left-2 px-2 py-0.5 rounded bg-obsidian/85 text-[10px] font-medium text-gold-light">Executive Cabin</span>
             </button>
           </div>
         </div>
-        <div class="lg:col-span-6 space-y-4 sm:space-y-6">
-          <div class="space-y-2 sm:space-y-3">
+        <div class="lg:col-span-6 space-y-3.5 sm:space-y-6">
+          <div class="space-y-1.5 sm:space-y-3">
             <p class="text-[11px] font-semibold uppercase tracking-[0.26em] text-gold">Flagship Vehicle</p>
             <h2 class="font-serif text-2xl sm:text-4xl font-semibold tracking-tight text-white">
               Your Private <span class="italic text-gold-light">${escapeHtml(v.name)}</span>
@@ -650,26 +650,26 @@
             <button type="button" id="toggleFleetDescBtn" class="sm:hidden text-[11px] font-semibold uppercase tracking-[0.14em] text-gold-light">Read details ↓</button>
           </div>
 
-          <div class="grid grid-cols-2 gap-2.5 sm:gap-3 text-xs">
-            <div class="p-3 sm:p-4 rounded-2xl bg-graphite/50 border border-white/[0.07]">
+          <div class="grid grid-cols-2 gap-2 sm:gap-3 text-xs">
+            <div class="p-2.5 sm:p-4 rounded-2xl bg-graphite/50 border border-white/[0.07]">
               <p class="text-[10px] uppercase tracking-[0.16em] text-gold">Capacity</p>
               <p class="font-semibold text-white mt-0.5 sm:mt-1">${v.max_passengers} Guests · ${v.max_luggage} Bags</p>
             </div>
-            <div class="p-3 sm:p-4 rounded-2xl bg-graphite/50 border border-white/[0.07]">
+            <div class="p-2.5 sm:p-4 rounded-2xl bg-graphite/50 border border-white/[0.07]">
               <p class="text-[10px] uppercase tracking-[0.16em] text-gold">Cabin</p>
               <p class="font-semibold text-white mt-0.5 sm:mt-1">${escapeHtml(v.color)} · Leather</p>
             </div>
-            <div class="p-3 sm:p-4 rounded-2xl bg-graphite/50 border border-white/[0.07]">
+            <div class="p-2.5 sm:p-4 rounded-2xl bg-graphite/50 border border-white/[0.07]">
               <p class="text-[10px] uppercase tracking-[0.16em] text-gold">Amenities</p>
               <p class="font-semibold text-white mt-0.5 sm:mt-1">Chilled Water · USB-C</p>
             </div>
-            <div class="p-3 sm:p-4 rounded-2xl bg-graphite/50 border border-white/[0.07]">
+            <div class="p-2.5 sm:p-4 rounded-2xl bg-graphite/50 border border-white/[0.07]">
               <p class="text-[10px] uppercase tracking-[0.16em] text-gold">Availability</p>
               <p class="font-semibold text-white mt-0.5 sm:mt-1">24/7 by Reservation</p>
             </div>
           </div>
 
-          <a href="#reserve" class="btn-gold-sheen inline-flex items-center gap-2 px-6 py-3 rounded-full bg-gradient-to-r from-gold-light via-gold to-gold-dark text-obsidian text-xs font-bold tracking-[0.14em] uppercase transition shadow-lg shadow-gold/20">
+          <a href="#reserve" class="btn-gold-sheen inline-flex items-center gap-2 px-5 py-2.5 sm:px-6 sm:py-3 rounded-full bg-gradient-to-r from-gold-light via-gold to-gold-dark text-obsidian text-xs font-bold tracking-[0.14em] uppercase transition shadow-lg shadow-gold/20">
             Reserve This Vehicle →
           </a>
         </div>

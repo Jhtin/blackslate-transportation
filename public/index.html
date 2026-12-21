@@ -240,7 +240,7 @@
   <!-- ===================================================================== -->
   <!-- HERO STAGE (Full-Screen Edge-to-Edge Studio Suburban + Concierge Bar) -->
   <!-- ===================================================================== -->
-  <section class="relative z-30 min-h-[100svh] w-full bg-obsidian text-white flex flex-col justify-between pt-20 sm:pt-24">
+  <section class="relative z-30 min-h-[82svh] sm:min-h-[100svh] w-full bg-obsidian text-white flex flex-col justify-between pt-20 sm:pt-24">
     <!-- Full-Bleed Edge-to-Edge Background Image (overflow-hidden stays isolated here so Hero dropdowns never clip) -->
     <div id="heroParallaxBg" class="absolute inset-0 z-0 overflow-hidden pointer-events-none will-change-transform">
       <img
@@ -270,7 +270,7 @@
     </div>
 
     <!-- Mobile-Only Clean Focal CTAs (Replaces Bulky Stacked Hero Form on Phone) -->
-    <div class="hero-enter hero-enter-4 md:hidden relative z-20 w-full max-w-md mx-auto px-5 pb-24 pt-10 flex flex-col gap-2.5">
+    <div class="hero-enter hero-enter-4 md:hidden relative z-20 w-full max-w-md mx-auto px-5 pb-10 pt-6 flex flex-col gap-2.5">
       <a href="#reserve" class="btn-gold-sheen w-full min-h-[50px] px-6 py-3.5 rounded-2xl bg-gradient-to-r from-gold-light via-gold to-gold-dark text-obsidian font-bold text-xs tracking-[0.16em] uppercase flex items-center justify-center gap-2 shadow-xl shadow-gold/25">
         <span>Reserve Your Chauffeur</span>
         <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
@@ -363,18 +363,18 @@
   <!-- ===================================================================== -->
   <!-- SECTION 1: FLAGSHIP FLEET (Prioritized: What Vehicle Picks You Up)    -->
   <!-- ===================================================================== -->
-  <section id="fleet" class="relative z-10 bg-obsidian py-10 sm:py-20 lg:py-28">
+  <section id="fleet" class="relative z-10 bg-obsidian py-7 sm:py-20 lg:py-28">
     <div id="fleetContainer" class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8"></div>
   </section>
 
   <!-- ===================================================================== -->
   <!-- SECTION 2: FLAT BNA RATES & SERVICES (Prioritized: Transparent Pricing)-->
   <!-- ===================================================================== -->
-  <section id="bna-routes" class="bg-[#0D1119] py-10 sm:py-20 lg:py-28 border-y border-white/[0.06]">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-14 items-start">
+  <section id="bna-routes" class="bg-[#0D1119] py-7 sm:py-20 lg:py-28 border-y border-white/[0.06]">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-14 items-start">
       <!-- Left: Clickable Flat BNA Zone Pills -->
-      <div class="reveal lg:col-span-5 space-y-4 sm:space-y-6">
-        <div class="space-y-1.5 sm:space-y-2">
+      <div class="reveal lg:col-span-5 space-y-3 sm:space-y-6">
+        <div class="space-y-1 sm:space-y-2">
           <p class="text-[11px] font-semibold uppercase tracking-[0.26em] text-gold">Transparent Pricing</p>
           <h2 class="font-serif text-2xl sm:text-4xl font-semibold tracking-tight text-white leading-tight">
             Flat BNA <span class="italic text-gold-light">Zone Rates</span>
@@ -384,48 +384,48 @@
           </p>
         </div>
 
-        <div id="ratesZonesTable" class="space-y-2.5"></div>
+        <div id="ratesZonesTable" class="grid grid-cols-2 sm:grid-cols-1 gap-2 sm:gap-2.5"></div>
         <div id="publicZonesPager" class="hidden"></div>
 
-        <a href="#reserve" class="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-transparent border border-gold/40 hover:bg-gold/10 text-gold-light text-xs font-semibold tracking-[0.14em] uppercase transition">
+        <a href="#reserve" class="inline-flex items-center gap-2 px-5 py-2.5 sm:px-6 sm:py-3 rounded-full bg-transparent border border-gold/40 hover:bg-gold/10 text-gold-light text-xs font-semibold tracking-[0.14em] uppercase transition">
           Customize Itinerary →
         </a>
       </div>
 
       <!-- Right: BNA Curbside Visual & 4 Service Pillars -->
       <div class="reveal lg:col-span-7 bs-elev-card bg-graphite/60 rounded-3xl border border-white/[0.07] overflow-hidden">
-        <div class="relative h-44 sm:h-60 bg-obsidian">
+        <div class="relative h-32 sm:h-60 bg-obsidian">
           <img src="/assets/suburban-bna-curbside.jpg" alt="2025 Black Chevrolet Suburban BNA Airport Curbside Arrival" loading="lazy" decoding="async" class="w-full h-full object-cover" />
-          <div class="absolute inset-0 bg-gradient-to-t from-obsidian/95 via-obsidian/30 to-transparent flex items-end justify-between gap-3 p-5 sm:p-6">
+          <div class="absolute inset-0 bg-gradient-to-t from-obsidian/95 via-obsidian/30 to-transparent flex items-end justify-between gap-3 p-4 sm:p-6">
             <div>
               <p class="text-[10px] font-semibold uppercase tracking-[0.22em] text-gold-light">Nashville International (BNA)</p>
-              <h3 class="font-serif text-xl sm:text-2xl font-semibold text-white">Curbside or Meet &amp; Greet</h3>
+              <h3 class="font-serif text-lg sm:text-2xl font-semibold text-white">Curbside or Meet &amp; Greet</h3>
             </div>
-            <span class="px-3 py-1 rounded-full bg-obsidian/80 border border-gold/30 text-gold-light text-[10px] font-medium tracking-wider uppercase backdrop-blur-sm shrink-0">45-Min Wait</span>
+            <span class="px-2.5 py-1 rounded-full bg-obsidian/80 border border-gold/30 text-gold-light text-[10px] font-medium tracking-wider uppercase backdrop-blur-sm shrink-0">45-Min Wait</span>
           </div>
         </div>
-        <div class="p-6 sm:p-7 space-y-5">
-          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.07] pb-3.5">
+        <div class="p-4 sm:p-7 space-y-3 sm:space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.07] pb-2.5 sm:pb-3.5">
             <p class="text-[11px] font-semibold uppercase tracking-[0.2em] text-gold">Service Rates</p>
             <span class="text-[11px] text-slate-400">24/7 by Reservation</span>
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-            <div class="p-4 rounded-2xl bg-obsidian/60 border border-white/[0.06]">
-              <p class="font-semibold text-white">Airport Transfers (BNA)</p>
-              <p class="text-slate-400 mt-1">Curbside or inside Meet &amp; Greet.</p>
+          <div class="grid grid-cols-2 gap-2 sm:gap-3 text-xs">
+            <div class="p-3 sm:p-4 rounded-2xl bg-obsidian/60 border border-white/[0.06]">
+              <p class="font-semibold text-white leading-snug">Airport Transfers</p>
+              <p class="text-[11px] sm:text-xs text-slate-400 mt-1">Curbside or Meet &amp; Greet.</p>
             </div>
-            <div class="p-4 rounded-2xl bg-obsidian/60 border border-white/[0.06]">
-              <p class="font-semibold text-white">Point-to-Point</p>
-              <p class="text-slate-400 mt-1 tabular-nums"><span id="rateBaseVal" class="text-gold-light">$25</span> base + <span id="rateMileVal" class="text-gold-light">$3/mi</span> (<span id="rateMinVal" class="text-gold-light">$50</span> min).</p>
+            <div class="p-3 sm:p-4 rounded-2xl bg-obsidian/60 border border-white/[0.06]">
+              <p class="font-semibold text-white leading-snug">Point-to-Point</p>
+              <p class="text-[11px] sm:text-xs text-slate-400 mt-1 tabular-nums"><span id="rateBaseVal" class="text-gold-light">$25</span> + <span id="rateMileVal" class="text-gold-light">$3/mi</span> (<span id="rateMinVal" class="text-gold-light">$50</span> min)</p>
             </div>
-            <div class="p-4 rounded-2xl bg-obsidian/60 border border-white/[0.06]">
-              <p class="font-semibold text-white">Hourly Charter</p>
-              <p class="text-slate-400 mt-1 tabular-nums">Standby at <span id="rateHourlyVal" class="text-gold-light">$65/hr (2-hr min)</span>.</p>
+            <div class="p-3 sm:p-4 rounded-2xl bg-obsidian/60 border border-white/[0.06]">
+              <p class="font-semibold text-white leading-snug">Hourly Charter</p>
+              <p class="text-[11px] sm:text-xs text-slate-400 mt-1 tabular-nums"><span id="rateHourlyVal" class="text-gold-light">$65/hr (2-hr min)</span></p>
             </div>
-            <div class="p-4 rounded-2xl bg-obsidian/60 border border-white/[0.06]">
-              <p class="font-semibold text-white">Corporate &amp; Events</p>
-              <p class="text-slate-400 mt-1">Boardrooms, concerts &amp; VIP nights.</p>
+            <div class="p-3 sm:p-4 rounded-2xl bg-obsidian/60 border border-white/[0.06]">
+              <p class="font-semibold text-white leading-snug">Corporate &amp; VIP</p>
+              <p class="text-[11px] sm:text-xs text-slate-400 mt-1">Boardrooms, events &amp; nights.</p>
             </div>
           </div>
         </div>
@@ -436,16 +436,16 @@
   <!-- ===================================================================== -->
   <!-- SECTION 3: CALM 2-STEP CONCIERGE RESERVATION ENGINE (#reserve)        -->
   <!-- ===================================================================== -->
-  <section id="reserve" class="bg-obsidian py-14 sm:py-20 lg:py-28">
+  <section id="reserve" class="bg-obsidian py-8 sm:py-20 lg:py-28">
     <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-      <div class="reveal flex flex-wrap items-end justify-between gap-3 mb-7 sm:mb-10">
-        <div class="space-y-1.5">
+      <div class="reveal flex flex-wrap items-end justify-between gap-2 mb-4 sm:mb-10">
+        <div class="space-y-1">
           <p class="text-[11px] font-semibold uppercase tracking-[0.26em] text-gold">Private Concierge Booking</p>
-          <h2 class="font-serif text-3xl sm:text-4xl font-semibold tracking-tight text-white">
+          <h2 class="font-serif text-2xl sm:text-4xl font-semibold tracking-tight text-white">
             Reserve Your <span class="italic text-gold-light">Chauffeur</span>
           </h2>
         </div>
-        <p class="text-xs text-slate-400">
+        <p class="hidden sm:block text-xs text-slate-400">
           Instant email, .ics &amp; SMS dispatch · Pay in-person.
         </p>
       </div>
@@ -507,11 +507,11 @@
       </div>
 
       <!-- Calm 2-Step Guided Form + Sticky Obsidian Fare Card -->
-      <form id="bookingForm" class="grid grid-cols-1 lg:grid-cols-12 gap-7 items-start" novalidate>
-        <div class="lg:col-span-8 bs-elev-card bg-graphite border border-white/10 rounded-3xl p-5 sm:p-8 space-y-6">
+      <form id="bookingForm" class="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-7 items-start" novalidate>
+        <div class="lg:col-span-8 bs-elev-card bg-graphite border border-white/10 rounded-3xl p-4 sm:p-8 space-y-4 sm:space-y-6">
 
           <!-- Clean Step Indicator with Animated Gold Progress Rail -->
-          <div class="flex items-center justify-between border-b border-white/10 pb-4">
+          <div class="flex items-center justify-between border-b border-white/10 pb-3 sm:pb-4">
             <div class="flex items-center gap-3">
               <button type="button" id="stepPill1" class="flex items-center gap-2 text-xs font-semibold text-white transition">
                 <span class="w-6 h-6 rounded-full bg-gold text-obsidian font-bold flex items-center justify-center text-[11px] transition-all">1</span>
@@ -529,7 +529,7 @@
           </div>
 
           <!-- STEP 1: TRIP DETAILS -->
-          <div id="formStep1" class="space-y-5">
+          <div id="formStep1" class="space-y-4 sm:space-y-5">
             <!-- Single 3-Way Segmented Switch with Gliding Gold Pill -->
             <div class="relative p-1.5 rounded-2xl bg-obsidian border border-white/10 grid grid-cols-3" id="pricingModeButtons">
               <div id="pricingModeSlider" aria-hidden="true" class="bs-mode-slider pointer-events-none absolute top-1.5 bottom-1.5 left-1.5 w-[calc((100%-0.75rem)/3)] rounded-xl bg-gradient-to-r from-gold-light via-gold to-gold-dark shadow-md shadow-gold/25"></div>
@@ -612,7 +612,7 @@
             </div>
 
             <!-- Connected A -> B Executive Route Card (Live Nashville Autocomplete + Pin on Map) -->
-            <div class="rounded-2xl bg-obsidian/75 border border-white/[0.09] p-4 sm:p-5 space-y-4">
+            <div class="rounded-2xl bg-obsidian/75 border border-white/[0.09] p-3.5 sm:p-5 space-y-3 sm:space-y-4">
               <div class="flex items-center justify-between gap-2">
                 <span class="text-[10px] font-semibold uppercase tracking-[0.2em] text-gold">Trip Route</span>
                 <div class="flex items-center gap-2.5">
@@ -663,17 +663,17 @@
               <select id="vehicleSelect" class="w-full min-h-[48px] px-4 py-3 rounded-xl bg-[#0B0E15] border border-white/15 text-sm text-white focus:outline-none focus:border-gold transition"></select>
             </div>
 
-            <!-- Date/Time + 1-Tap Tactile Party Steppers -->
-            <div class="grid grid-cols-1 sm:grid-cols-12 gap-4 items-end">
-              <div class="sm:col-span-6 space-y-1.5">
+            <!-- Date/Time + Side-by-Side Tactile Party Steppers (1 Row on Phone!) -->
+            <div class="grid grid-cols-2 sm:grid-cols-12 gap-3 sm:gap-4 items-end">
+              <div class="col-span-2 sm:col-span-6 space-y-1.5">
                 <label for="pickupDatetimeBtn" class="block text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-300">Pickup Date &amp; Time <span class="text-gold">*</span></label>
                 <input type="hidden" id="pickupDatetime" />
-                <button type="button" id="pickupDatetimeBtn" class="w-full min-h-[48px] px-3.5 py-3 rounded-xl bg-[#0B0E15] border border-white/15 hover:border-gold/60 text-sm text-white focus:outline-none focus:border-gold transition flex items-center justify-between gap-2 text-left">
+                <button type="button" id="pickupDatetimeBtn" class="w-full min-h-[46px] sm:min-h-[48px] px-3.5 py-2.5 sm:py-3 rounded-xl bg-[#0B0E15] border border-white/15 hover:border-gold/60 text-sm text-white focus:outline-none focus:border-gold transition flex items-center justify-between gap-2 text-left">
                   <span id="pickupDatetimeDisplay" class="truncate font-medium tabular-nums">Select date &amp; time</span>
                   <svg class="w-4 h-4 text-gold-light shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
                 </button>
               </div>
-              <div class="sm:col-span-3 space-y-1.5">
+              <div class="col-span-1 sm:col-span-3 space-y-1.5">
                 <label for="passengers" class="block text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-300">Passengers</label>
                 <select id="passengers" data-bs-native="1" aria-label="Passengers" class="sr-only">
                   <option value="1">1 Passenger</option>
@@ -684,13 +684,13 @@
                   <option value="6">6 Passengers</option>
                   <option value="7">7 Passengers (Max)</option>
                 </select>
-                <div class="min-h-[48px] px-2 rounded-xl bg-[#0B0E15] border border-white/15 flex items-center justify-between gap-1">
+                <div class="min-h-[46px] sm:min-h-[48px] px-2 rounded-xl bg-[#0B0E15] border border-white/15 flex items-center justify-between gap-1">
                   <button type="button" id="paxMinusBtn" aria-label="Decrease passengers" class="w-9 h-9 rounded-lg bg-white/[0.04] hover:bg-gold/15 text-slate-200 hover:text-gold-light text-base font-semibold flex items-center justify-center active:scale-95 transition">−</button>
                   <span id="paxStepperVal" class="text-sm font-semibold text-white tabular-nums">2</span>
                   <button type="button" id="paxPlusBtn" aria-label="Increase passengers" class="w-9 h-9 rounded-lg bg-white/[0.04] hover:bg-gold/15 text-slate-200 hover:text-gold-light text-base font-semibold flex items-center justify-center active:scale-95 transition">+</button>
                 </div>
               </div>
-              <div class="sm:col-span-3 space-y-1.5">
+              <div class="col-span-1 sm:col-span-3 space-y-1.5">
                 <label for="luggage" class="block text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-300">Luggage</label>
                 <select id="luggage" data-bs-native="1" aria-label="Luggage" class="sr-only">
                   <option value="0">0 Bags</option>
@@ -701,7 +701,7 @@
                   <option value="5">5 Bags</option>
                   <option value="6">6 Bags</option>
                 </select>
-                <div class="min-h-[48px] px-2 rounded-xl bg-[#0B0E15] border border-white/15 flex items-center justify-between gap-1">
+                <div class="min-h-[46px] sm:min-h-[48px] px-2 rounded-xl bg-[#0B0E15] border border-white/15 flex items-center justify-between gap-1">
                   <button type="button" id="lugMinusBtn" aria-label="Decrease luggage" class="w-9 h-9 rounded-lg bg-white/[0.04] hover:bg-gold/15 text-slate-200 hover:text-gold-light text-base font-semibold flex items-center justify-center active:scale-95 transition">−</button>
                   <span id="lugStepperVal" class="text-sm font-semibold text-white tabular-nums">2</span>
                   <button type="button" id="lugPlusBtn" aria-label="Increase luggage" class="w-9 h-9 rounded-lg bg-white/[0.04] hover:bg-gold/15 text-slate-200 hover:text-gold-light text-base font-semibold flex items-center justify-center active:scale-95 transition">+</button>
@@ -741,17 +741,17 @@
               </div>
             </div>
 
-            <!-- Airport Fields -->
-            <div id="airportFields" class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-3 border-t border-white/10">
+            <!-- Airport Fields (Side-by-Side 1 Row on Phone & Desktop) -->
+            <div id="airportFields" class="grid grid-cols-2 gap-2.5 sm:gap-4 pt-3 border-t border-white/10">
               <div class="space-y-1.5">
-                <label for="flightNumber" class="block text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-300">Flight Number (Optional)</label>
-                <input type="text" id="flightNumber" placeholder="e.g., DL 1428" class="w-full min-h-[48px] px-4 py-3 rounded-xl bg-[#0B0E15] border border-white/15 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-gold transition" />
+                <label for="flightNumber" class="block text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.12em] sm:tracking-[0.14em] text-slate-300 truncate">Flight # (Optional)</label>
+                <input type="text" id="flightNumber" placeholder="DL 1428" class="w-full min-h-[46px] sm:min-h-[48px] px-3 sm:px-4 py-2.5 sm:py-3 rounded-xl bg-[#0B0E15] border border-white/15 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-gold transition" />
               </div>
               <div class="space-y-1.5">
-                <label for="airportPickupStyle" class="block text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-300">BNA Pickup Style</label>
-                <select id="airportPickupStyle" class="w-full min-h-[48px] px-4 py-3 rounded-xl bg-[#0B0E15] border border-white/15 text-sm text-white focus:outline-none focus:border-gold transition">
-                  <option value="curbside">Curbside Pickup (Fastest)</option>
-                  <option value="meet_and_greet">Meet &amp; Greet (Inside Terminal)</option>
+                <label for="airportPickupStyle" class="block text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.12em] sm:tracking-[0.14em] text-slate-300 truncate">BNA Pickup Style</label>
+                <select id="airportPickupStyle" class="w-full min-h-[46px] sm:min-h-[48px] px-3 sm:px-4 py-2.5 sm:py-3 rounded-xl bg-[#0B0E15] border border-white/15 text-sm text-white focus:outline-none focus:border-gold transition">
+                  <option value="curbside">Curbside (Fastest)</option>
+                  <option value="meet_and_greet">Meet &amp; Greet</option>
                 </select>
               </div>
             </div>
@@ -845,18 +845,18 @@
 
         <!-- Sticky Obsidian Concierge Fare Card -->
         <aside class="lg:col-span-4 lg:sticky lg:top-24">
-          <div class="relative bs-elev-luxe overflow-hidden bg-obsidian text-white border border-gold/40 rounded-3xl p-6 sm:p-7 space-y-5">
+          <div class="relative bs-elev-luxe overflow-hidden bg-obsidian text-white border border-gold/40 rounded-3xl p-4 sm:p-7 space-y-3.5 sm:space-y-5">
             <div class="absolute top-0 inset-x-0 h-[2px] bg-gradient-to-r from-transparent via-gold to-transparent"></div>
-            <div class="flex items-center justify-between border-b border-white/10 pb-4">
+            <div class="flex items-center justify-between border-b border-white/10 pb-3 sm:pb-4">
               <div>
                 <p class="text-[10px] uppercase tracking-[0.22em] text-gold font-semibold">Estimated Fare</p>
-                <p id="summaryVehicle" class="text-xs text-slate-300 mt-1">2025 Black Chevrolet Suburban</p>
+                <p id="summaryVehicle" class="text-xs text-slate-300 mt-0.5 sm:mt-1">2025 Black Chevrolet Suburban</p>
               </div>
               <span class="px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 text-[10px] font-semibold tracking-wider uppercase">No Deposit</span>
             </div>
 
-            <!-- Live Mini Itinerary Preview -->
-            <div id="liveItineraryCard" class="p-3.5 rounded-2xl bg-graphite/75 border border-white/[0.07] space-y-2.5 text-[11px]">
+            <!-- Live Mini Itinerary Preview (Desktop Sticky Column; omitted on phone to cut scroll) -->
+            <div id="liveItineraryCard" class="hidden sm:block p-3.5 rounded-2xl bg-graphite/75 border border-white/[0.07] space-y-2.5 text-[11px]">
               <div class="flex items-start gap-2.5">
                 <div class="flex flex-col items-center pt-1 shrink-0">
                   <span class="w-2 h-2 rounded-full bg-gold"></span>
@@ -910,9 +910,9 @@
   <!-- ===================================================================== -->
   <!-- SECTION 4: HOW IT WORKS (Minimalist 3-Step Rhythm)                    -->
   <!-- ===================================================================== -->
-  <section id="how-it-works" class="bg-[#0D1119] py-10 sm:py-20 lg:py-24 border-t border-white/[0.06]">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6 sm:space-y-12">
-      <div class="reveal text-left sm:text-center max-w-xl sm:mx-auto space-y-1.5 sm:space-y-2.5">
+  <section id="how-it-works" class="bg-[#0D1119] py-7 sm:py-20 lg:py-24 border-t border-white/[0.06]">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-4 sm:space-y-12">
+      <div class="reveal text-left sm:text-center max-w-xl sm:mx-auto space-y-1 sm:space-y-2.5">
         <p class="text-[11px] font-semibold uppercase tracking-[0.26em] text-gold">The BlackSlate Experience</p>
         <h2 class="font-serif text-2xl sm:text-4xl font-semibold tracking-tight text-white">
           Effortless from <span class="italic text-gold-light">Inquiry to Arrival</span>
@@ -924,7 +924,7 @@
         <div class="hidden md:block pointer-events-none absolute top-[34px] left-[16%] right-[16%] h-[2px] bg-white/[0.08] rounded-full">
           <div id="journeyLineFill" class="h-full w-full origin-left scale-x-0 bg-gradient-to-r from-gold-dark via-gold to-gold-light rounded-full shadow-[0_0_12px_rgba(200,169,106,0.55)] will-change-transform"></div>
         </div>
-        <div class="reveal journey-step-card relative z-10 py-3.5 md:p-6 md:rounded-2xl md:bg-obsidian/80 md:border md:border-white/[0.08] md:hover:border-gold/40 flex items-center gap-4 md:block md:space-y-3 transition">
+        <div class="reveal journey-step-card relative z-10 py-2.5 md:p-6 md:rounded-2xl md:bg-obsidian/80 md:border md:border-white/[0.08] md:hover:border-gold/40 flex items-center gap-3.5 md:block md:space-y-3 transition">
           <span class="journey-step-num font-serif text-xl md:text-2xl font-semibold text-gold/80 shrink-0 inline-flex items-center justify-center md:w-10 md:h-10 md:rounded-full md:bg-obsidian md:border md:border-gold/35">01</span>
           <div class="min-w-0">
             <h3 class="text-sm font-semibold text-white">Select Route &amp; Fare</h3>
@@ -932,7 +932,7 @@
           </div>
         </div>
 
-        <div class="reveal journey-step-card relative z-10 py-3.5 md:p-6 md:rounded-2xl md:bg-obsidian/80 md:border md:border-white/[0.08] md:hover:border-gold/40 flex items-center gap-4 md:block md:space-y-3 transition">
+        <div class="reveal journey-step-card relative z-10 py-2.5 md:p-6 md:rounded-2xl md:bg-obsidian/80 md:border md:border-white/[0.08] md:hover:border-gold/40 flex items-center gap-3.5 md:block md:space-y-3 transition">
           <span class="journey-step-num font-serif text-xl md:text-2xl font-semibold text-gold/80 shrink-0 inline-flex items-center justify-center md:w-10 md:h-10 md:rounded-full md:bg-obsidian md:border md:border-gold/35">02</span>
           <div class="min-w-0">
             <h3 class="text-sm font-semibold text-white">Instant Dispatch</h3>
@@ -940,7 +940,7 @@
           </div>
         </div>
 
-        <div class="reveal journey-step-card relative z-10 py-3.5 md:p-6 md:rounded-2xl md:bg-obsidian/80 md:border md:border-white/[0.08] md:hover:border-gold/40 flex items-center gap-4 md:block md:space-y-3 transition">
+        <div class="reveal journey-step-card relative z-10 py-2.5 md:p-6 md:rounded-2xl md:bg-obsidian/80 md:border md:border-white/[0.08] md:hover:border-gold/40 flex items-center gap-3.5 md:block md:space-y-3 transition">
           <span class="journey-step-num font-serif text-xl md:text-2xl font-semibold text-gold/80 shrink-0 inline-flex items-center justify-center md:w-10 md:h-10 md:rounded-full md:bg-obsidian md:border md:border-gold/35">03</span>
           <div class="min-w-0">
             <h3 class="text-sm font-semibold text-white">Ride &amp; Pay In-Person</h3>
@@ -954,54 +954,54 @@
   <!-- ===================================================================== -->
   <!-- SECTION 5: STANDARDS & DISPATCH (All-Obsidian Minimalist Split)       -->
   <!-- ===================================================================== -->
-  <section id="policies" class="bg-obsidian py-10 sm:py-20 lg:py-24 border-t border-white/[0.06]">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-14 items-center">
+  <section id="policies" class="bg-obsidian py-7 sm:py-20 lg:py-24 border-t border-white/[0.06]">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-14 items-center">
       <!-- Left: Interactive Policy Accordion -->
-      <div class="reveal lg:col-span-6 space-y-6">
-        <div class="space-y-2">
+      <div class="reveal lg:col-span-6 space-y-4 sm:space-y-6">
+        <div class="space-y-1 sm:space-y-2">
           <p class="text-[11px] font-semibold uppercase tracking-[0.26em] text-gold">Chauffeur Standards</p>
-          <h2 class="font-serif text-3xl sm:text-4xl font-semibold tracking-tight text-white leading-tight">
+          <h2 class="font-serif text-2xl sm:text-4xl font-semibold tracking-tight text-white leading-tight">
             Peace of Mind Built Into <span class="italic text-gold-light">Every Reservation</span>
           </h2>
         </div>
 
         <div id="policyAccordion" class="divide-y divide-white/[0.08] border-y border-white/[0.08]">
           <div class="acc-item">
-            <button type="button" class="acc-trigger group w-full py-4 flex items-center justify-between gap-3 text-left rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-light/80">
-              <div class="flex items-center gap-3.5">
+            <button type="button" class="acc-trigger group w-full py-3 sm:py-4 flex items-center justify-between gap-3 text-left rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-light/80">
+              <div class="flex items-center gap-3">
                 <span class="font-serif text-base font-semibold text-gold/80 shrink-0 tabular-nums">01</span>
                 <span class="acc-title text-sm font-semibold text-white group-hover:text-gold-light transition">24h Free Cancellation &amp; Wait Time</span>
               </div>
               <span class="acc-icon w-6 h-6 rounded-full bg-white/[0.06] text-slate-300 flex items-center justify-center text-xs shrink-0 transition">+</span>
             </button>
-            <div class="acc-body hidden pb-4 pl-8 pr-2 text-xs text-slate-400 leading-relaxed">
+            <div class="acc-body hidden pb-3.5 pl-8 pr-2 text-xs text-slate-400 leading-relaxed">
               <p id="policyCancelText">Free cancellation up to 24 hours prior to scheduled pickup.</p>
               <p id="policyWaitText" class="mt-1.5">15 min complimentary wait (45 min for BNA airport arrivals).</p>
             </div>
           </div>
 
           <div class="acc-item">
-            <button type="button" class="acc-trigger group w-full py-4 flex items-center justify-between gap-3 text-left rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-light/80">
-              <div class="flex items-center gap-3.5">
+            <button type="button" class="acc-trigger group w-full py-3 sm:py-4 flex items-center justify-between gap-3 text-left rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-light/80">
+              <div class="flex items-center gap-3">
                 <span class="font-serif text-base font-semibold text-gold/80 shrink-0 tabular-nums">02</span>
                 <span class="acc-title text-sm font-semibold text-white group-hover:text-gold-light transition">2-Hour Advance Notice</span>
               </div>
               <span class="acc-icon w-6 h-6 rounded-full bg-white/[0.06] text-slate-300 flex items-center justify-center text-xs shrink-0 transition">+</span>
             </button>
-            <div class="acc-body hidden pb-4 pl-8 pr-2 text-xs text-slate-400 leading-relaxed">
+            <div class="acc-body hidden pb-3.5 pl-8 pr-2 text-xs text-slate-400 leading-relaxed">
               Requires <strong id="advanceNoticeText" class="text-white">2 hours</strong> notice online. Urgent ride? Call <a href="tel:6154406254" class="text-gold-light font-semibold tabular-nums">(615) 440-6254</a>.
             </div>
           </div>
 
           <div class="acc-item">
-            <button type="button" class="acc-trigger group w-full py-4 flex items-center justify-between gap-3 text-left rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-light/80">
-              <div class="flex items-center gap-3.5">
+            <button type="button" class="acc-trigger group w-full py-3 sm:py-4 flex items-center justify-between gap-3 text-left rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-light/80">
+              <div class="flex items-center gap-3">
                 <span class="font-serif text-base font-semibold text-gold/80 shrink-0 tabular-nums">03</span>
                 <span class="acc-title text-sm font-semibold text-white group-hover:text-gold-light transition">No Deposit · Pay In-Person</span>
               </div>
               <span class="acc-icon w-6 h-6 rounded-full bg-white/[0.06] text-slate-300 flex items-center justify-center text-xs shrink-0 transition">+</span>
             </button>
-            <div class="acc-body hidden pb-4 pl-8 pr-2 text-xs text-slate-400 leading-relaxed">
+            <div class="acc-body hidden pb-3.5 pl-8 pr-2 text-xs text-slate-400 leading-relaxed">
               <span id="policyPayText">Request &amp; Pay Later / In-Person — no deposit or card on file required.</span>
             </div>
           </div>
@@ -1010,28 +1010,28 @@
 
       <!-- Right: Why BlackSlate vs. Rideshare Card -->
       <div class="reveal lg:col-span-6">
-        <div class="relative bs-elev-luxe rounded-3xl overflow-hidden bg-graphite/60 text-white border border-gold/25 p-7 sm:p-8 space-y-5">
-          <div class="flex items-center gap-3.5 border-b border-white/[0.07] pb-4">
-            <img src="/assets/logo-gold-nsew.png" alt="BlackSlate Compass Crest" class="w-10 h-10 object-contain shrink-0" />
+        <div class="relative bs-elev-luxe rounded-3xl overflow-hidden bg-graphite/60 text-white border border-gold/25 p-4 sm:p-8 space-y-3.5 sm:space-y-5">
+          <div class="flex items-center gap-3 border-b border-white/[0.07] pb-3 sm:pb-4">
+            <img src="/assets/logo-gold-nsew.png" alt="BlackSlate Compass Crest" class="w-9 h-9 sm:w-10 sm:h-10 object-contain shrink-0" />
             <div>
               <p class="text-[10px] font-semibold uppercase tracking-[0.24em] text-gold">The Private Difference</p>
-              <h3 class="font-serif text-2xl font-semibold text-white">Why BlackSlate</h3>
+              <h3 class="font-serif text-xl sm:text-2xl font-semibold text-white">Why BlackSlate</h3>
             </div>
           </div>
-          <ul class="space-y-3.5 text-xs">
-            <li class="flex items-center gap-3.5">
+          <ul class="space-y-2.5 sm:space-y-3.5 text-xs">
+            <li class="flex items-center gap-3">
               <span class="w-5 h-5 rounded-full bg-gold/10 border border-gold/30 text-gold-light text-[10px] font-bold flex items-center justify-center shrink-0">✓</span>
               <p class="text-slate-300"><strong class="text-white">Zero Surge Pricing</strong> — Locked flat BNA &amp; upfront fares.</p>
             </li>
-            <li class="flex items-center gap-3.5">
+            <li class="flex items-center gap-3">
               <span class="w-5 h-5 rounded-full bg-gold/10 border border-gold/30 text-gold-light text-[10px] font-bold flex items-center justify-center shrink-0">✓</span>
               <p class="text-slate-300"><strong class="text-white">Guaranteed 2025 Suburban</strong> — Never a random rideshare.</p>
             </li>
-            <li class="flex items-center gap-3.5">
+            <li class="flex items-center gap-3">
               <span class="w-5 h-5 rounded-full bg-gold/10 border border-gold/30 text-gold-light text-[10px] font-bold flex items-center justify-center shrink-0">✓</span>
               <p class="text-slate-300"><strong class="text-white">Direct Chauffeur Line</strong> — Call/text <a href="tel:6154406254" class="text-gold-light font-semibold tabular-nums">(615) 440-6254</a>.</p>
             </li>
-            <li class="flex items-center gap-3.5">
+            <li class="flex items-center gap-3">
               <span class="w-5 h-5 rounded-full bg-gold/10 border border-gold/30 text-gold-light text-[10px] font-bold flex items-center justify-center shrink-0">✓</span>
               <p class="text-slate-300"><strong class="text-white">45-Min BNA Wait Time</strong> — Complimentary airport buffer.</p>
             </li>
@@ -1044,8 +1044,8 @@
   <!-- ===================================================================== -->
   <!-- SECTION 6: 6-HOUR RADIUS DESTINATIONS (Deep Midnight Slate Grid)      -->
   <!-- ===================================================================== -->
-  <section id="destinations" class="bg-[#0D1119] py-10 sm:py-20 lg:py-24 border-t border-white/[0.06]">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-5 sm:space-y-10">
+  <section id="destinations" class="bg-[#0D1119] py-7 sm:py-20 lg:py-24 border-t border-white/[0.06]">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-4 sm:space-y-10">
       <div class="reveal flex flex-wrap items-end justify-between gap-4">
         <div class="space-y-1.5">
           <p class="text-[11px] font-semibold uppercase tracking-[0.26em] text-gold">Regional Coverage</p>
@@ -1068,9 +1068,9 @@
   <!-- ===================================================================== -->
   <!-- SECTION 7: EXECUTIVE BIO / ABOUT BLACKSLATE (All-Obsidian Editorial)  -->
   <!-- ===================================================================== -->
-  <section id="about" class="bg-obsidian py-10 sm:py-20 lg:py-24 border-t border-white/[0.06]">
-    <div class="reveal max-w-3xl mx-auto px-4 sm:px-6 text-center space-y-3.5 sm:space-y-5">
-      <img id="aboutCompassCrest" src="/assets/logo-gold-nsew.png" alt="BlackSlate Crest" loading="lazy" decoding="async" class="bs-crest-glow w-10 h-10 sm:w-12 sm:h-12 mx-auto object-contain will-change-transform" />
+  <section id="about" class="bg-obsidian py-7 sm:py-20 lg:py-24 border-t border-white/[0.06]">
+    <div class="reveal max-w-3xl mx-auto px-4 sm:px-6 text-center space-y-2.5 sm:space-y-5">
+      <img id="aboutCompassCrest" src="/assets/logo-gold-nsew.png" alt="BlackSlate Crest" loading="lazy" decoding="async" class="bs-crest-glow w-9 h-9 sm:w-12 sm:h-12 mx-auto object-contain will-change-transform" />
       <p class="text-[11px] font-semibold uppercase tracking-[0.26em] text-gold">About BlackSlate Transportation</p>
       <h2 class="font-serif text-2xl sm:text-4xl font-semibold tracking-tight text-white">
         Personal, Discreet, <span class="italic text-gold-light">Nashville-Born</span>
@@ -1084,40 +1084,40 @@
   <!-- ===================================================================== -->
   <!-- SECTION 8: EXECUTIVE FAQ (Clean Collapsible Minimalist Accordion)     -->
   <!-- ===================================================================== -->
-  <section id="faq" class="bg-[#0D1119] py-10 sm:py-16 lg:py-20 border-t border-white/[0.06]">
-    <div class="max-w-3xl mx-auto px-4 sm:px-6 space-y-7">
-      <div class="reveal text-center space-y-2">
+  <section id="faq" class="bg-[#0D1119] py-7 sm:py-16 lg:py-20 border-t border-white/[0.06]">
+    <div class="max-w-3xl mx-auto px-4 sm:px-6 space-y-4 sm:space-y-7">
+      <div class="reveal text-left sm:text-center space-y-1 sm:space-y-2">
         <p class="text-[11px] font-semibold uppercase tracking-[0.26em] text-gold">Common Questions</p>
-        <h2 class="font-serif text-3xl sm:text-4xl font-semibold text-white">Before You <span class="italic text-gold-light">Reserve</span></h2>
+        <h2 class="font-serif text-2xl sm:text-4xl font-semibold text-white">Before You <span class="italic text-gold-light">Reserve</span></h2>
       </div>
-      <div class="space-y-2.5 text-xs sm:text-sm">
+      <div class="space-y-2 sm:space-y-2.5 text-xs sm:text-sm">
         <details class="reveal group rounded-2xl bg-graphite border border-white/10 open:border-gold/35 transition">
-          <summary class="px-5 py-4 font-semibold text-white cursor-pointer list-none flex items-center justify-between gap-3">
+          <summary class="px-4 py-3 sm:px-5 sm:py-4 font-semibold text-white cursor-pointer list-none flex items-center justify-between gap-3">
             <span>What if my flight into BNA is delayed?</span>
             <span class="text-gold-light text-base leading-none group-open:rotate-45 transition-transform">+</span>
           </summary>
-          <p class="px-5 pb-4 text-slate-400 text-xs leading-relaxed">Include your flight number when reserving. Airport pickups include 45 minutes of complimentary wait time, and you can text or call Kyle directly anytime.</p>
+          <p class="px-4 sm:px-5 pb-3.5 sm:pb-4 text-slate-400 text-xs leading-relaxed">Include your flight number when reserving. Airport pickups include 45 minutes of complimentary wait time, and you can text or call Kyle directly anytime.</p>
         </details>
         <details class="reveal group rounded-2xl bg-graphite border border-white/10 open:border-gold/35 transition">
-          <summary class="px-5 py-4 font-semibold text-white cursor-pointer list-none flex items-center justify-between gap-3">
+          <summary class="px-4 py-3 sm:px-5 sm:py-4 font-semibold text-white cursor-pointer list-none flex items-center justify-between gap-3">
             <span>How do Curbside vs. Meet &amp; Greet work?</span>
             <span class="text-gold-light text-base leading-none group-open:rotate-45 transition-transform">+</span>
           </summary>
-          <p class="px-5 pb-4 text-slate-400 text-xs leading-relaxed">With Curbside, step outside baggage claim and your 2025 Suburban pulls right up. With Meet &amp; Greet, your chauffeur meets you inside the terminal and assists with luggage.</p>
+          <p class="px-4 sm:px-5 pb-3.5 sm:pb-4 text-slate-400 text-xs leading-relaxed">With Curbside, step outside baggage claim and your 2025 Suburban pulls right up. With Meet &amp; Greet, your chauffeur meets you inside the terminal and assists with luggage.</p>
         </details>
         <details class="reveal group rounded-2xl bg-graphite border border-white/10 open:border-gold/35 transition">
-          <summary class="px-5 py-4 font-semibold text-white cursor-pointer list-none flex items-center justify-between gap-3">
+          <summary class="px-4 py-3 sm:px-5 sm:py-4 font-semibold text-white cursor-pointer list-none flex items-center justify-between gap-3">
             <span>How do I pay and get a corporate receipt?</span>
             <span class="text-gold-light text-base leading-none group-open:rotate-45 transition-transform">+</span>
           </summary>
-          <p class="px-5 pb-4 text-slate-400 text-xs leading-relaxed">No deposit is needed online—settle conveniently in-person at pickup. Print or save a branded Corporate PDF Receipt from your confirmation or the Check Status page.</p>
+          <p class="px-4 sm:px-5 pb-3.5 sm:pb-4 text-slate-400 text-xs leading-relaxed">No deposit is needed online—settle conveniently in-person at pickup. Print or save a branded Corporate PDF Receipt from your confirmation or the Check Status page.</p>
         </details>
         <details class="reveal group rounded-2xl bg-graphite border border-white/10 open:border-gold/35 transition">
-          <summary class="px-5 py-4 font-semibold text-white cursor-pointer list-none flex items-center justify-between gap-3">
+          <summary class="px-4 py-3 sm:px-5 sm:py-4 font-semibold text-white cursor-pointer list-none flex items-center justify-between gap-3">
             <span>Can I book multiple stops or out-of-state trips?</span>
             <span class="text-gold-light text-base leading-none group-open:rotate-45 transition-transform">+</span>
           </summary>
-          <p class="px-5 pb-4 text-slate-400 text-xs leading-relaxed">Yes—select Hourly Charter for multi-stop itineraries, or Point-to-Point for direct private travel anywhere within a 6-hour radius of Nashville.</p>
+          <p class="px-4 sm:px-5 pb-3.5 sm:pb-4 text-slate-400 text-xs leading-relaxed">Yes—select Hourly Charter for multi-stop itineraries, or Point-to-Point for direct private travel anywhere within a 6-hour radius of Nashville.</p>
         </details>
       </div>
     </div>
@@ -1127,8 +1127,8 @@
   <!-- FOOTER (Deep Obsidian Luxury Footer)                                  -->
   <!-- ===================================================================== -->
   <footer class="bg-obsidian text-slate-300 border-t border-gold/20 pb-20 md:pb-0">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-14 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-9 text-xs">
-      <div class="space-y-3.5">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-14 grid grid-cols-2 lg:grid-cols-4 gap-6 sm:gap-9 text-xs">
+      <div class="col-span-2 lg:col-span-1 space-y-2.5 sm:space-y-3.5">
         <div class="flex items-center gap-3">
           <img src="/assets/logo-gold-nsew.png" alt="BlackSlate Logo" class="w-10 h-10 object-contain shrink-0 drop-shadow-[0_0_8px_rgba(255,255,255,0.28)]" />
           <div>
@@ -1149,7 +1149,7 @@
           <li><a href="#bna-routes" class="hover:text-white transition">Flat BNA Rates</a></li>
         </ul>
       </div>
-      <div class="space-y-2.5">
+      <div class="order-3 lg:order-2 col-span-2 lg:col-span-1 space-y-2 sm:space-y-2.5">
         <p class="text-[10px] font-semibold uppercase tracking-[0.22em] text-gold-light">Direct Dispatch</p>
         <ul class="space-y-2 text-slate-400">
           <li><a id="aboutPhoneLink" href="tel:6154406254" class="hover:text-gold-light transition tabular-nums">(615) 440-6254</a></li>
@@ -1157,7 +1157,7 @@
           <li>Nashville, Tennessee · 6-Hour Radius</li>
         </ul>
       </div>
-      <div class="space-y-2.5">
+      <div class="order-2 lg:order-3 space-y-2 sm:space-y-2.5">
         <p class="text-[10px] font-semibold uppercase tracking-[0.22em] text-gold-light">Concierge</p>
         <ul class="space-y-2 text-slate-400">
           <li><a href="#reserve" class="hover:text-white transition">Reserve Your Chauffeur</a></li>
@@ -1396,7 +1396,7 @@
     </div>
   </div>
 
-  <script src="/bs-ui.js?v=20261221aa"></script>
-  <script src="/app.js?v=20261221aa"></script>
+  <script src="/bs-ui.js?v=20261221ab"></script>
+  <script src="/app.js?v=20261221ab"></script>
 </body>
 </html>
