@@ -536,11 +536,46 @@
     }
   }
 
+  // Universal Champagne Gold Click / Tap Shine (Desktop Click + Phone Tap)
+  function initGoldClickShine() {
+    if (window.__bsGoldShineBound) return;
+    window.__bsGoldShineBound = true;
+    document.addEventListener(
+      'pointerdown',
+      (e) => {
+        if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        const target = e.target.closest('.btn-gold-sheen, .bs-gold-shine, .pick-zone-pill, .dest-pill, #swapAddressesBtn, .open-map-btn');
+        if (!target || target.disabled) return;
+
+        // Trigger fresh diagonal gold glint sweep
+        target.classList.remove('bs-glint-click');
+        void target.offsetWidth;
+        target.classList.add('bs-glint-click');
+        clearTimeout(target.__bsGlintTimer);
+        target.__bsGlintTimer = setTimeout(() => target.classList.remove('bs-glint-click'), 620);
+
+        // Spawn crisp point-of-contact gold shine pulse
+        const rect = target.getBoundingClientRect();
+        const x = Number.isFinite(e.clientX) && e.clientX > 0 ? e.clientX - rect.left : rect.width / 2;
+        const y = Number.isFinite(e.clientY) && e.clientY > 0 ? e.clientY - rect.top : rect.height / 2;
+        const ripple = document.createElement('span');
+        ripple.className = 'bs-shine-ripple';
+        ripple.style.left = `${x}px`;
+        ripple.style.top = `${y}px`;
+        target.appendChild(ripple);
+        setTimeout(() => ripple.remove(), 600);
+      },
+      { passive: true }
+    );
+  }
+  initGoldClickShine();
+
   window.BlackSlateUI = {
     enhanceSelects,
     syncSelects,
     closeSelects,
     initSpotlight,
+    initGoldClickShine,
     animateNumber,
     sortItems,
     sortHeaderHtml,

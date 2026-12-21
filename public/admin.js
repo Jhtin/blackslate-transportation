@@ -340,7 +340,7 @@
                       <span>Call</span>
                     </a>`
               }
-              <button type="button" id="openNextRideBriefBtn" class="min-h-[40px] px-5 py-2 rounded-full bg-gold hover:bg-gold-light text-[#090B10] font-bold inline-flex items-center justify-center gap-1.5 active:scale-[0.98] transition">
+              <button type="button" id="openNextRideBriefBtn" class="btn-gold-sheen min-h-[40px] px-5 py-2 rounded-full bg-gradient-to-r from-gold-light via-gold to-gold-dark text-[#090B10] font-bold inline-flex items-center justify-center gap-1.5 active:scale-[0.98] transition">
                 ${ui.icon('map', 'w-3.5 h-3.5 shrink-0')}
                 <span>Live Map &amp; Brief</span>
               </button>
@@ -3945,7 +3945,7 @@
 
                 <!-- Single Clean Action Bar -->
                 <div class="flex items-center justify-end gap-2 pt-0.5">
-                  <button type="button" id="tbAdjApplyBtn" disabled class="w-full sm:w-auto min-h-[42px] px-5 py-2 rounded-full bg-gold hover:bg-gold-light text-[#090B10] font-bold text-xs inline-flex items-center justify-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed active:scale-[0.98] transition">
+                  <button type="button" id="tbAdjApplyBtn" disabled class="btn-gold-sheen w-full sm:w-auto min-h-[42px] px-5 py-2 rounded-full bg-gradient-to-r from-gold-light via-gold to-gold-dark text-[#090B10] font-bold text-xs inline-flex items-center justify-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed active:scale-[0.98] transition">
                     <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
                     <span>Save Trip Update</span>
                   </button>
@@ -4550,11 +4550,11 @@
             <span>Complete Ride</span>
           </button>`
         : b.status === 'pending'
-          ? `<button type="button" id="tbPrimaryDispatchBtn" class="flex-1 sm:flex-none min-h-[44px] px-6 py-2.5 rounded-full bg-gold hover:bg-gold-light text-[#090B10] font-bold text-xs inline-flex items-center justify-center gap-2 active:scale-[0.98] transition">
+          ? `<button type="button" id="tbPrimaryDispatchBtn" class="btn-gold-sheen flex-1 sm:flex-none min-h-[44px] px-6 py-2.5 rounded-full bg-gradient-to-r from-gold-light via-gold to-gold-dark text-[#090B10] font-bold text-xs inline-flex items-center justify-center gap-2 active:scale-[0.98] transition">
               <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
               <span>Validate &amp; Confirm</span>
             </button>`
-          : `<button type="button" id="tbPrimaryDispatchBtn" class="flex-1 sm:flex-none min-h-[44px] px-6 py-2.5 rounded-full bg-gold hover:bg-gold-light text-[#090B10] font-bold text-xs inline-flex items-center justify-center gap-2 active:scale-[0.98] transition">
+          : `<button type="button" id="tbPrimaryDispatchBtn" class="btn-gold-sheen flex-1 sm:flex-none min-h-[44px] px-6 py-2.5 rounded-full bg-gradient-to-r from-gold-light via-gold to-gold-dark text-[#090B10] font-bold text-xs inline-flex items-center justify-center gap-2 active:scale-[0.98] transition">
               <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
               <span>Reopen / Edit</span>
             </button>`;

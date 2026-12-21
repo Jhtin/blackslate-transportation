@@ -673,7 +673,7 @@
             </div>
           </div>
 
-          <a href="#reserve" class="w-full md:w-auto min-h-[50px] inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-[14px] md:rounded-[12px] bg-gold hover:bg-gold-light text-[#090B10] text-xs font-bold tracking-[0.06em] uppercase active:scale-[0.99] transition">
+          <a href="#reserve" class="btn-gold-sheen w-full md:w-auto min-h-[50px] inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-[14px] md:rounded-[12px] bg-gradient-to-r from-gold-light via-gold to-gold-dark text-[#090B10] text-xs font-bold tracking-[0.06em] uppercase active:scale-[0.99] transition">
             Reserve This Vehicle →
           </a>
         </div>
