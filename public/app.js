@@ -604,15 +604,23 @@
         state.pricingMode = 'flat_zone';
         state.flatZoneId = zId;
         sel.value = String(zId);
+        window.BlackSlateUI?.syncSelects?.();
         if (z) {
-          $('pickupAddress').value = z.origin_label;
-          $('dropoffAddress').value = z.destination_label;
+          if (state.bnaDirection === 'arriving') {
+            $('dropoffAddress').value = z.origin_label;
+          } else {
+            $('pickupAddress').value = z.origin_label;
+          }
         }
         setStep(1);
         syncModeVisibility();
+        syncBnaAddressLocks();
         window.__syncFlatZoneCards?.();
         refreshEstimate();
-        $('reserve').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        window.__setMobileAppTab?.('book');
+        if (window.innerWidth >= 768) {
+          $('reserve').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
       });
     });
   }
@@ -1229,24 +1237,59 @@
 
     window.BlackSlateUI?.initSpotlight();
 
-    // Sticky Mobile Concierge Bottom Bar: switch cleanly between Browsing & Booking modes
-    const reserveSection = $('reserve');
-    const barBrowse = $('mobileBarBrowse');
-    const barBooking = $('mobileBarBooking');
-    if (reserveSection && barBrowse && barBooking && 'IntersectionObserver' in window) {
-      const mobileBarObs = new IntersectionObserver(
-        (entries) => {
-          const inReserve = entries.some((e) => e.isIntersecting);
-          barBrowse.classList.toggle('hidden', inReserve);
-          barBooking.classList.toggle('hidden', !inReserve);
-        },
-        { threshold: 0.12 }
-      );
-      mobileBarObs.observe(reserveSection);
-    }
+    // Native iOS App-Shell Tab Controller (Phone < 768px only; Desktop unaffected)
+    const setMobileAppTab = (tabName, scrollTop = true) => {
+      const valid = ['book', 'rates', 'info'].includes(tabName) ? tabName : 'book';
+      document.body.classList.remove('bs-m-tab-book', 'bs-m-tab-rates', 'bs-m-tab-info');
+      document.body.classList.add(`bs-m-tab-${valid}`, 'bs-m-tab-switching');
+      setTimeout(() => document.body.classList.remove('bs-m-tab-switching'), 260);
 
-    $('mobileBarFareDetailsBtn')?.addEventListener('click', () => {
-      $('summaryVehicle')?.closest('aside')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      document.querySelectorAll('[data-m-tab-btn]').forEach((btn) => {
+        const active = btn.dataset.mTabBtn === valid;
+        btn.classList.toggle('text-gold-light', active);
+        btn.classList.toggle('font-semibold', active);
+        btn.classList.toggle('text-slate-400', !active);
+        if (active) btn.setAttribute('aria-current', 'page');
+        else btn.removeAttribute('aria-current');
+      });
+
+      if (scrollTop && window.innerWidth < 768) {
+        window.scrollTo({ top: 0, behavior: 'instant' });
+      }
+    };
+    window.__setMobileAppTab = setMobileAppTab;
+
+    document.querySelectorAll('[data-m-tab-btn]').forEach((btn) => {
+      btn.addEventListener('click', () => setMobileAppTab(btn.dataset.mTabBtn, true));
+    });
+    document.querySelectorAll('[data-m-tab-jump]').forEach((btn) => {
+      btn.addEventListener('click', () => setMobileAppTab(btn.dataset.mTabJump, true));
+    });
+
+    // Ensure hash anchor clicks (e.g. "Reserve This Suburban", "Customize Itinerary") jump to the right mobile tab
+    document.addEventListener('click', (e) => {
+      if (window.innerWidth >= 768) return;
+      const a = e.target.closest('a[href^="#"]');
+      if (!a) return;
+      const h = a.getAttribute('href');
+      if (h === '#reserve') {
+        e.preventDefault();
+        setMobileAppTab('book', true);
+      } else if (h === '#fleet' || h === '#bna-routes') {
+        e.preventDefault();
+        setMobileAppTab('rates', true);
+      } else if (h === '#policies' || h === '#destinations' || h === '#about' || h === '#faq' || h === '#how-it-works') {
+        e.preventDefault();
+        setMobileAppTab('info', true);
+      }
+    });
+
+    // Phone Top Bar Live Estimate Pill -> switch to Book tab & scroll smoothly to Fare / Promo card
+    $('mobileTopFarePill')?.addEventListener('click', () => {
+      setMobileAppTab('book', false);
+      setTimeout(() => {
+        $('fareSummaryAside')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 40);
     });
   }
 

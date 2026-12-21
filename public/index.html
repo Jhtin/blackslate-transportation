@@ -158,9 +158,22 @@
       border-bottom: 1px solid rgba(200, 169, 106, 0.18);
       box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
     }
+
+    /* Native iOS App-Shell Tab Routing on Phone (< 768px) — Desktop unchanged */
+    @keyframes bsAppTabIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @media (max-width: 767px) {
+      body.bs-m-tab-book [data-m-tab]:not([data-m-tab="book"]) { display: none !important; }
+      body.bs-m-tab-rates [data-m-tab]:not([data-m-tab="rates"]) { display: none !important; }
+      body.bs-m-tab-info [data-m-tab]:not([data-m-tab="info"]) { display: none !important; }
+      [data-m-tab] .reveal { opacity: 1 !important; transform: none !important; }
+      body.bs-m-tab-switching [data-m-tab] { animation: bsAppTabIn 0.22s ease-out; }
+    }
   </style>
 </head>
-<body class="font-sans antialiased bg-obsidian text-slate-100 overflow-x-clip selection:bg-gold/30 selection:text-white">
+<body class="bs-m-tab-book font-sans antialiased bg-obsidian text-slate-100 overflow-x-clip selection:bg-gold/30 selection:text-white">
   <a href="#reserve" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[120] focus:px-4 focus:py-2 focus:rounded-xl focus:bg-gold focus:text-obsidian focus:font-semibold focus:text-xs">Skip to reservation form</a>
 
   <!-- Signature BlackSlate Compass Emblem Preloader (Orbiting N·E·S·W Dial + Upright BS Core) -->
@@ -184,13 +197,13 @@
   <!-- ===================================================================== -->
   <!-- STICKY EXECUTIVE NAVIGATION (Transparent on Hero -> Frosted on Scroll)-->
   <!-- ===================================================================== -->
-  <header id="siteHeader" class="fixed top-0 inset-x-0 z-50 transition-all duration-300">
-    <div class="w-full px-4 sm:px-8 lg:px-12 h-16 sm:h-20 flex items-center justify-between gap-3">
-      <a href="#" class="flex items-center gap-3 min-w-0 group">
-        <img src="/assets/logo-gold-nsew.png" alt="BlackSlate Transportation Logo" class="w-9 h-9 sm:w-11 sm:h-11 object-contain shrink-0 drop-shadow-[0_0_10px_rgba(255,255,255,0.28)] group-hover:scale-105 transition duration-300" />
+  <header id="siteHeader" class="fixed top-0 inset-x-0 z-50 bg-obsidian/90 md:bg-transparent backdrop-blur-xl md:backdrop-blur-none border-b border-white/[0.08] md:border-b-0 transition-all duration-300">
+    <div class="w-full px-4 sm:px-8 lg:px-12 h-14 md:h-20 flex items-center justify-between gap-3">
+      <a href="#" class="flex items-center gap-2.5 sm:gap-3 min-w-0 group">
+        <img src="/assets/logo-gold-nsew.png" alt="BlackSlate Transportation Logo" class="w-8 h-8 md:w-11 md:h-11 object-contain shrink-0 drop-shadow-[0_0_10px_rgba(255,255,255,0.28)] group-hover:scale-105 transition duration-300" />
         <div class="truncate">
-          <p class="text-xs sm:text-sm font-semibold tracking-[0.22em] uppercase text-white truncate">BlackSlate</p>
-          <p class="text-[9px] sm:text-[10px] tracking-[0.26em] uppercase text-gold-light/90">Transportation</p>
+          <p class="text-xs md:text-sm font-semibold tracking-[0.22em] uppercase text-white truncate">BlackSlate</p>
+          <p class="text-[8px] md:text-[10px] tracking-[0.26em] uppercase text-gold-light/90">Transportation</p>
         </div>
       </a>
 
@@ -204,14 +217,20 @@
         <a href="/track" class="text-gold-light/90 hover:text-gold-light transition">Track Ride</a>
       </nav>
 
-      <div class="flex items-center gap-2.5 shrink-0">
-        <a id="navPhoneLink" href="tel:6154406254" class="hidden sm:inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-white/20 bg-white/5 hover:border-gold/60 text-xs font-medium text-white tracking-wide transition backdrop-blur-sm tabular-nums">
+      <div class="flex items-center gap-2 sm:gap-2.5 shrink-0">
+        <!-- Phone Native App Top Bar: Compact Live Estimate Pill (Taps to Fare / Promo) -->
+        <button type="button" id="mobileTopFarePill" class="md:hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-gold/15 border border-gold/40 text-gold-light text-xs font-semibold tabular-nums active:scale-95 transition" title="View fare breakdown &amp; promo code">
+          <span class="text-[9px] uppercase tracking-[0.14em] text-slate-300 font-medium">Est.</span>
+          <span id="mobileBarFareVal" class="font-serif text-sm font-bold text-gold-light leading-none">$40.00</span>
+        </button>
+
+        <a id="navPhoneLink" href="tel:6154406254" class="hidden md:inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-white/20 bg-white/5 hover:border-gold/60 text-xs font-medium text-white tracking-wide transition backdrop-blur-sm tabular-nums">
           <span id="navPhoneText">(615) 440-6254</span>
         </a>
-        <a href="#reserve" class="px-4 sm:px-5 py-2 rounded-full bg-gradient-to-r from-gold-light via-gold to-gold-dark hover:brightness-105 text-obsidian text-xs font-semibold tracking-wider uppercase transition shadow-lg shadow-gold/25">
+        <a href="#reserve" class="hidden md:inline-flex px-5 py-2 rounded-full bg-gradient-to-r from-gold-light via-gold to-gold-dark hover:brightness-105 text-obsidian text-xs font-semibold tracking-wider uppercase transition shadow-lg shadow-gold/25">
           Reserve
         </a>
-        <button type="button" id="mobileMenuBtn" aria-label="Toggle Menu" aria-expanded="false" class="lg:hidden w-10 h-10 rounded-full border border-white/20 bg-obsidian/60 flex items-center justify-center text-white hover:border-gold/60 transition">
+        <button type="button" id="mobileMenuBtn" aria-label="Toggle Menu" aria-expanded="false" class="hidden md:flex lg:hidden w-10 h-10 rounded-full border border-white/20 bg-obsidian/60 items-center justify-center text-white hover:border-gold/60 transition">
           <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg>
         </button>
       </div>
@@ -238,9 +257,9 @@
   </header>
 
   <!-- ===================================================================== -->
-  <!-- HERO STAGE (Full-Screen Edge-to-Edge Studio Suburban + Concierge Bar) -->
+  <!-- HERO STAGE (Desktop/Tablet Editorial Hero — Hidden on Phone App Shell)-->
   <!-- ===================================================================== -->
-  <section class="relative z-30 min-h-[82svh] sm:min-h-[100svh] w-full bg-obsidian text-white flex flex-col justify-between pt-20 sm:pt-24">
+  <section id="heroSection" class="hidden md:flex relative z-30 min-h-[100svh] w-full bg-obsidian text-white flex-col justify-between pt-24">
     <!-- Full-Bleed Edge-to-Edge Background Image (overflow-hidden stays isolated here so Hero dropdowns never clip) -->
     <div id="heroParallaxBg" class="absolute inset-0 z-0 overflow-hidden pointer-events-none will-change-transform">
       <img
@@ -361,16 +380,16 @@
   </section>
 
   <!-- ===================================================================== -->
-  <!-- SECTION 1: FLAGSHIP FLEET (Prioritized: What Vehicle Picks You Up)    -->
+  <!-- SECTION 1: FLAGSHIP FLEET (Optional 'Rates & SUV' Tab on Phone)       -->
   <!-- ===================================================================== -->
-  <section id="fleet" class="relative z-10 bg-obsidian py-7 sm:py-20 lg:py-28">
+  <section id="fleet" data-m-tab="rates" class="relative z-10 bg-obsidian pt-20 pb-6 md:py-20 lg:py-28">
     <div id="fleetContainer" class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8"></div>
   </section>
 
   <!-- ===================================================================== -->
-  <!-- SECTION 2: FLAT BNA RATES & SERVICES (Prioritized: Transparent Pricing)-->
+  <!-- SECTION 2: FLAT BNA RATES & SERVICES (Optional 'Rates & SUV' Tab)     -->
   <!-- ===================================================================== -->
-  <section id="bna-routes" class="bg-[#0D1119] py-7 sm:py-20 lg:py-28 border-y border-white/[0.06]">
+  <section id="bna-routes" data-m-tab="rates" class="bg-[#0D1119] pt-6 pb-28 md:py-20 lg:py-28 border-y border-white/[0.06]">
     <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-14 items-start">
       <!-- Left: Clickable Flat BNA Zone Pills -->
       <div class="reveal lg:col-span-5 space-y-3 sm:space-y-6">
@@ -434,11 +453,31 @@
   </section>
 
   <!-- ===================================================================== -->
+  <!-- MOBILE NATIVE APP COMPACT BANNER (Phone Default 'Book' Tab Top)       -->
+  <!-- ===================================================================== -->
+  <section id="mobileAppBanner" data-m-tab="book" class="md:hidden relative pt-16 pb-3 px-4 bg-obsidian overflow-hidden">
+    <div class="relative rounded-2xl overflow-hidden border border-gold/25 bg-graphite">
+      <img src="/assets/vip-skyline-hero.jpg" alt="2025 Black Chevrolet Suburban in Nashville" class="absolute inset-0 w-full h-full object-cover object-center opacity-45" />
+      <div class="absolute inset-0 bg-gradient-to-r from-obsidian/95 via-obsidian/80 to-obsidian/45"></div>
+      <div class="relative z-10 px-4 py-3.5 flex items-center justify-between gap-3">
+        <div class="min-w-0 space-y-0.5">
+          <p class="text-[9px] font-semibold uppercase tracking-[0.22em] text-gold-light">2025 Black Suburban · Nashville</p>
+          <h1 class="font-serif text-2xl font-semibold text-white leading-tight">Book Your <span class="italic text-gold-light">Chauffeur</span></h1>
+          <p class="text-[11px] text-slate-300">Pay in-person · No deposit · 24h free cancel</p>
+        </div>
+        <button type="button" data-m-tab-jump="rates" class="shrink-0 px-2.5 py-1.5 rounded-xl bg-obsidian/80 border border-gold/35 text-[10px] font-semibold text-gold-light uppercase tracking-wider active:scale-95 transition">
+          Rates →
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
   <!-- SECTION 3: CALM 2-STEP CONCIERGE RESERVATION ENGINE (#reserve)        -->
   <!-- ===================================================================== -->
-  <section id="reserve" class="bg-obsidian py-8 sm:py-20 lg:py-28">
+  <section id="reserve" data-m-tab="book" class="bg-obsidian pt-1 pb-4 md:py-20 lg:py-28">
     <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-      <div class="reveal flex flex-wrap items-end justify-between gap-2 mb-4 sm:mb-10">
+      <div class="reveal hidden md:flex flex-wrap items-end justify-between gap-2 mb-10">
         <div class="space-y-1">
           <p class="text-[11px] font-semibold uppercase tracking-[0.26em] text-gold">Private Concierge Booking</p>
           <h2 class="font-serif text-2xl sm:text-4xl font-semibold tracking-tight text-white">
@@ -840,20 +879,20 @@
           </div>
         </div>
 
-        <!-- Sticky Obsidian Concierge Fare Card -->
-        <aside class="lg:col-span-4 lg:sticky lg:top-24">
-          <div class="relative bs-elev-luxe overflow-hidden bg-obsidian text-white border border-gold/40 rounded-3xl p-4 sm:p-7 space-y-3.5 sm:space-y-5">
+        <!-- Sticky Obsidian Concierge Fare Card (Compact Single-Card Summary on Phone) -->
+        <aside id="fareSummaryAside" class="lg:col-span-4 lg:sticky lg:top-24">
+          <div class="relative bs-elev-luxe overflow-hidden bg-obsidian text-white border border-gold/35 rounded-2xl sm:rounded-3xl p-4 sm:p-7 space-y-3 sm:space-y-5">
             <div class="absolute top-0 inset-x-0 h-[2px] bg-gradient-to-r from-transparent via-gold to-transparent"></div>
-            <div class="flex items-center justify-between border-b border-white/10 pb-3 sm:pb-4">
+            <div class="hidden lg:flex items-center justify-between border-b border-white/10 pb-4">
               <div>
                 <p class="text-[10px] uppercase tracking-[0.22em] text-gold font-semibold">Estimated Fare</p>
-                <p id="summaryVehicle" class="text-xs text-slate-300 mt-0.5 sm:mt-1">2025 Black Chevrolet Suburban</p>
+                <p id="summaryVehicle" class="text-xs text-slate-300 mt-1">2025 Black Chevrolet Suburban</p>
               </div>
               <span class="px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 text-[10px] font-semibold tracking-wider uppercase">No Deposit</span>
             </div>
 
-            <!-- Live Mini Itinerary Preview (Desktop Sticky Column; omitted on phone to cut scroll) -->
-            <div id="liveItineraryCard" class="hidden sm:block p-3.5 rounded-2xl bg-graphite/75 border border-white/[0.07] space-y-2.5 text-[11px]">
+            <!-- Live Mini Itinerary Preview (Desktop Sticky Column only) -->
+            <div id="liveItineraryCard" class="hidden lg:block p-3.5 rounded-2xl bg-graphite/75 border border-white/[0.07] space-y-2.5 text-[11px]">
               <div class="flex items-start gap-2.5">
                 <div class="flex flex-col items-center pt-1 shrink-0">
                   <span class="w-2 h-2 rounded-full bg-gold"></span>
@@ -871,10 +910,10 @@
               </div>
             </div>
 
-            <div id="estimateLineItems" class="space-y-2.5 text-xs text-slate-300 tabular-nums"></div>
+            <div id="estimateLineItems" class="space-y-2 text-xs text-slate-300 tabular-nums"></div>
 
             <!-- Collapsible Promo Code -->
-            <div class="pt-3 border-t border-white/10">
+            <div class="pt-2.5 border-t border-white/10">
               <button type="button" id="togglePromoBtn" class="text-[11px] text-gold-light hover:underline font-medium">
                 + Have a promo or voucher code?
               </button>
@@ -887,12 +926,12 @@
               </div>
             </div>
 
-            <div class="pt-4 border-t border-white/15 flex items-baseline justify-between">
+            <div class="pt-3 border-t border-white/15 flex items-baseline justify-between">
               <span class="text-[11px] uppercase tracking-[0.18em] text-slate-400 font-medium">Estimated Total</span>
-              <span id="estimateTotalDisplay" class="font-serif text-3xl font-semibold text-gold-light tabular-nums">$40.00</span>
+              <span id="estimateTotalDisplay" class="font-serif text-2xl sm:text-3xl font-semibold text-gold-light tabular-nums">$40.00</span>
             </div>
 
-            <div class="grid grid-cols-2 gap-2 pt-2 border-t border-white/[0.07] text-[10px] text-slate-300">
+            <div class="hidden lg:grid grid-cols-2 gap-2 pt-2 border-t border-white/[0.07] text-[10px] text-slate-300">
               <span class="inline-flex items-center gap-1.5"><svg class="w-3.5 h-3.5 text-emerald-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>Pay In-Person</span>
               <span class="inline-flex items-center gap-1.5"><svg class="w-3.5 h-3.5 text-gold-light shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>24h Free Cancel</span>
               <span class="inline-flex items-center gap-1.5"><svg class="w-3.5 h-3.5 text-gold-light shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></svg>45m BNA Wait</span>
@@ -901,13 +940,28 @@
           </div>
         </aside>
       </form>
+
+      <!-- Phone-Only Optional Explore Chips & Legal Micro-Footer (Clears Bottom Tab Bar) -->
+      <div id="mobileBookQuickFooter" class="md:hidden mt-4 pb-24 space-y-3 text-center">
+        <div class="flex items-center justify-center gap-2">
+          <button type="button" data-m-tab-jump="rates" class="px-3.5 py-2 rounded-full bg-graphite border border-white/10 hover:border-gold/40 text-[11px] font-medium text-slate-200 active:scale-95 transition">2025 Suburban &amp; Rates</button>
+          <button type="button" data-m-tab-jump="info" class="px-3.5 py-2 rounded-full bg-graphite border border-white/10 hover:border-gold/40 text-[11px] font-medium text-slate-200 active:scale-95 transition">Policies, FAQ &amp; About</button>
+        </div>
+        <p class="text-[11px] text-slate-500">
+          <a href="/terms" class="hover:text-gold-light transition">Terms &amp; Cancellation</a>
+          <span class="mx-1.5">·</span>
+          <a href="/privacy" class="hover:text-gold-light transition">Privacy</a>
+          <span class="mx-1.5">·</span>
+          <a href="/admin" class="hover:text-gold-light transition">Chauffeur Login</a>
+        </p>
+      </div>
     </div>
   </section>
 
   <!-- ===================================================================== -->
-  <!-- SECTION 4: HOW IT WORKS (Minimalist 3-Step Rhythm)                    -->
+  <!-- SECTION 4: HOW IT WORKS (Optional 'Info' Tab on Phone)                -->
   <!-- ===================================================================== -->
-  <section id="how-it-works" class="bg-[#0D1119] py-7 sm:py-20 lg:py-24 border-t border-white/[0.06]">
+  <section id="how-it-works" data-m-tab="info" class="bg-[#0D1119] pt-20 pb-7 md:py-20 lg:py-24 border-t border-white/[0.06]">
     <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-4 sm:space-y-12">
       <div class="reveal text-left sm:text-center max-w-xl sm:mx-auto space-y-1 sm:space-y-2.5">
         <p class="text-[11px] font-semibold uppercase tracking-[0.26em] text-gold">The BlackSlate Experience</p>
@@ -951,7 +1005,7 @@
   <!-- ===================================================================== -->
   <!-- SECTION 5: STANDARDS & DISPATCH (All-Obsidian Minimalist Split)       -->
   <!-- ===================================================================== -->
-  <section id="policies" class="bg-obsidian py-7 sm:py-20 lg:py-24 border-t border-white/[0.06]">
+  <section id="policies" data-m-tab="info" class="bg-obsidian py-7 sm:py-20 lg:py-24 border-t border-white/[0.06]">
     <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-14 items-center">
       <!-- Left: Interactive Policy Accordion -->
       <div class="reveal lg:col-span-6 space-y-4 sm:space-y-6">
@@ -1059,7 +1113,7 @@
   <!-- ===================================================================== -->
   <!-- SECTION 6: 6-HOUR RADIUS DESTINATIONS (Deep Midnight Slate Grid)      -->
   <!-- ===================================================================== -->
-  <section id="destinations" class="bg-[#0D1119] py-7 sm:py-20 lg:py-24 border-t border-white/[0.06]">
+  <section id="destinations" data-m-tab="info" class="bg-[#0D1119] py-7 sm:py-20 lg:py-24 border-t border-white/[0.06]">
     <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-4 sm:space-y-10">
       <div class="reveal flex flex-wrap items-end justify-between gap-4">
         <div class="space-y-1.5">
@@ -1083,7 +1137,7 @@
   <!-- ===================================================================== -->
   <!-- SECTION 7: EXECUTIVE BIO / ABOUT BLACKSLATE (All-Obsidian Editorial)  -->
   <!-- ===================================================================== -->
-  <section id="about" class="bg-obsidian py-7 sm:py-20 lg:py-24 border-t border-white/[0.06]">
+  <section id="about" data-m-tab="info" class="bg-obsidian py-7 sm:py-20 lg:py-24 border-t border-white/[0.06]">
     <div class="reveal max-w-3xl mx-auto px-4 sm:px-6 text-center space-y-2.5 sm:space-y-5">
       <img id="aboutCompassCrest" src="/assets/logo-gold-nsew.png" alt="BlackSlate Crest" loading="lazy" decoding="async" class="bs-crest-glow w-9 h-9 sm:w-12 sm:h-12 mx-auto object-contain will-change-transform" />
       <p class="text-[11px] font-semibold uppercase tracking-[0.26em] text-gold">About BlackSlate Transportation</p>
@@ -1099,7 +1153,7 @@
   <!-- ===================================================================== -->
   <!-- SECTION 8: EXECUTIVE FAQ (Clean Collapsible Minimalist Accordion)     -->
   <!-- ===================================================================== -->
-  <section id="faq" class="bg-[#0D1119] py-7 sm:py-16 lg:py-20 border-t border-white/[0.06]">
+  <section id="faq" data-m-tab="info" class="bg-[#0D1119] py-7 sm:py-16 lg:py-20 border-t border-white/[0.06]">
     <div class="max-w-3xl mx-auto px-4 sm:px-6 space-y-4 sm:space-y-7">
       <div class="reveal text-left sm:text-center space-y-1 sm:space-y-2">
         <p class="text-[11px] font-semibold uppercase tracking-[0.26em] text-gold">Common Questions</p>
@@ -1141,7 +1195,7 @@
   <!-- ===================================================================== -->
   <!-- FOOTER (Deep Obsidian Luxury Footer)                                  -->
   <!-- ===================================================================== -->
-  <footer class="bg-obsidian text-slate-300 border-t border-gold/20 pb-20 md:pb-0">
+  <footer data-m-tab="info" class="bg-obsidian text-slate-300 border-t border-gold/20 pb-24 md:pb-0">
     <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-14 grid grid-cols-2 lg:grid-cols-4 gap-6 sm:gap-9 text-xs">
       <div class="col-span-2 lg:col-span-1 space-y-2.5 sm:space-y-3.5">
         <div class="flex items-center gap-3">
@@ -1376,40 +1430,32 @@
   </div>
 
   <!-- ===================================================================== -->
-  <!-- STICKY MOBILE CONCIERGE BOTTOM BAR (Phone-Only Thumb Navigation)      -->
+  <!-- NATIVE iOS 5-TAB BOTTOM APP BAR (Phone-Only App Shell Navigation)     -->
   <!-- ===================================================================== -->
-  <div id="mobileConciergeBar" class="md:hidden fixed bottom-0 inset-x-0 z-40 bg-obsidian/95 backdrop-blur-xl border-t border-gold/25 px-3.5 py-2.5 shadow-[0_-14px_38px_rgba(0,0,0,0.45)]" style="padding-bottom: max(0.65rem, env(safe-area-inset-bottom));">
-    <!-- Browsing Mode -->
-    <div id="mobileBarBrowse" class="flex items-center gap-2.5">
-      <a id="mobileBarCallLink" href="tel:6154406254" title="Call Chauffeur" aria-label="Call Chauffeur" class="w-11 h-11 rounded-xl bg-graphite border border-gold/35 text-gold-light flex items-center justify-center shrink-0 active:scale-95 transition">
-        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+  <nav id="mobileConciergeBar" aria-label="Mobile navigation" class="md:hidden fixed bottom-0 inset-x-0 z-40 bg-obsidian/95 backdrop-blur-2xl border-t border-white/10 px-2 pt-1.5 shadow-[0_-14px_38px_rgba(0,0,0,0.55)]" style="padding-bottom: max(0.55rem, env(safe-area-inset-bottom));">
+    <div class="grid grid-cols-5 items-center gap-0.5 text-[10px] font-medium">
+      <button type="button" data-m-tab-btn="book" aria-current="page" class="m-app-tab flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl text-gold-light transition active:scale-95">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>
+        <span>Book</span>
+      </button>
+      <button type="button" data-m-tab-btn="rates" class="m-app-tab flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl text-slate-400 hover:text-white transition active:scale-95">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><path d="M9 17h6"/><circle cx="17" cy="17" r="2"/></svg>
+        <span>Rates</span>
+      </button>
+      <button type="button" data-m-tab-btn="info" class="m-app-tab flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl text-slate-400 hover:text-white transition active:scale-95">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
+        <span>Info</span>
+      </button>
+      <a href="/track" class="flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl text-slate-400 hover:text-gold-light transition active:scale-95">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M13 5v2"/><path d="M13 17v2"/><path d="M13 11v2"/></svg>
+        <span>Track</span>
       </a>
-      <a href="/track" title="Track Reservation" aria-label="Track Reservation" class="w-11 h-11 rounded-xl bg-graphite border border-white/15 text-slate-200 flex items-center justify-center shrink-0 active:scale-95 transition">
-        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-      </a>
-      <a href="#reserve" class="btn-gold-sheen flex-1 h-11 rounded-xl bg-gradient-to-r from-gold-light via-gold to-gold-dark text-obsidian font-bold text-xs tracking-[0.15em] uppercase flex items-center justify-center gap-2 shadow-lg shadow-gold/20 active:scale-[0.99] transition">
-        <span>Reserve Chauffeur</span>
-        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+      <a id="mobileBarCallLink" href="tel:6154406254" class="flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl text-slate-400 hover:text-gold-light transition active:scale-95">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+        <span>Call</span>
       </a>
     </div>
-
-    <!-- Booking-Form Active Mode (Shows Live Fare at Thumb Level) -->
-    <div id="mobileBarBooking" class="hidden flex items-center justify-between gap-3">
-      <div class="min-w-0">
-        <p class="text-[9px] uppercase tracking-[0.18em] text-gold font-semibold">Live Estimate · No Deposit</p>
-        <p id="mobileBarFareVal" class="font-serif text-xl font-bold text-white leading-tight tabular-nums">$40.00</p>
-      </div>
-      <div class="flex items-center gap-2 shrink-0">
-        <a id="mobileBarCallLink2" href="tel:6154406254" title="Call Chauffeur" aria-label="Call Chauffeur" class="w-10 h-10 rounded-xl bg-graphite border border-gold/35 text-gold-light flex items-center justify-center">
-          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
-        </a>
-        <button type="button" id="mobileBarFareDetailsBtn" class="h-10 px-4 rounded-xl bg-gold text-obsidian font-bold text-[11px] uppercase tracking-[0.12em] inline-flex items-center gap-1.5 shadow-md">
-          <span>Breakdown</span>
-          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="6 9 12 15 18 9"/></svg>
-        </button>
-      </div>
-    </div>
-  </div>
+  </nav>
 
   <script src="/bs-ui.js?v=20261221ab"></script>
   <script src="/app.js?v=20261221ab"></script>
