@@ -73,6 +73,37 @@ export function validateServiceArea(params: {
   return { valid: true };
 }
 
+export function validateFlatZoneBnaEndpoint(params: {
+  pricingMode: 'flat_zone' | 'distance' | 'hourly';
+  pickupAddress: string;
+  dropoffAddress: string | null;
+  pickupLat: number | null;
+  pickupLng: number | null;
+  dropoffLat: number | null;
+  dropoffLng: number | null;
+}): { valid: boolean; error?: string } {
+  if (params.pricingMode !== 'flat_zone') return { valid: true };
+  const bnaRegex = /\bbna\b|nashville international airport|terminal dr/i;
+  const textHasBna =
+    bnaRegex.test(params.pickupAddress || '') || bnaRegex.test(params.dropoffAddress || '');
+  const pinNearBna =
+    (params.pickupLat !== null &&
+      params.pickupLng !== null &&
+      haversineAirMiles(BNA_CENTER.lat, BNA_CENTER.lng, params.pickupLat, params.pickupLng) <= 5) ||
+    (params.dropoffLat !== null &&
+      params.dropoffLng !== null &&
+      haversineAirMiles(BNA_CENTER.lat, BNA_CENTER.lng, params.dropoffLat, params.dropoffLng) <= 5);
+
+  if (!textHasBna && !pinNearBna) {
+    return {
+      valid: false,
+      error:
+        'Flat BNA Airport rates require Nashville International Airport (BNA) as either the pickup or drop-off. Please select Point-to-Point for non-airport trips.',
+    };
+  }
+  return { valid: true };
+}
+
 function roundMoney(value: number): number {
   return Math.round(value * 100) / 100;
 }

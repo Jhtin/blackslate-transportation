@@ -25,7 +25,7 @@ import {
   validateReturnLegTiming,
 } from '../src/lib/export';
 import { generateBookingIcs } from '../src/lib/ics';
-import { calculateEstimate, validateServiceArea } from '../src/lib/pricing';
+import { calculateEstimate, validateFlatZoneBnaEndpoint, validateServiceArea } from '../src/lib/pricing';
 import { renderCorporateReceiptHtml } from '../src/lib/receipt';
 import { evaluateBookingSchedule } from '../src/lib/scheduling';
 import type {
@@ -1408,4 +1408,43 @@ test('22. Point-to-Point reroute charges mileage fairly (replace vs extra_stop +
   assert.equal(body.preview.mileage_fee, 30);
   assert.equal(body.preview.time_fee, 16.25);
   assert.equal(body.booking.estimated_total, 101.25);
+});
+
+test('23. Flat BNA zone booking rejects non-BNA pickup/drop-off pairs and accepts BNA endpoints', () => {
+  // Neither endpoint is BNA -> blocked (must use Point-to-Point)
+  const invalid = validateFlatZoneBnaEndpoint({
+    pricingMode: 'flat_zone',
+    pickupAddress: '2664, Albion Street, Nashville',
+    dropoffAddress: '6512, Premier Drive, Charlotte Park',
+    pickupLat: 36.16542,
+    pickupLng: -86.81736,
+    dropoffLat: 36.14601,
+    dropoffLng: -86.87777,
+  });
+  assert.equal(invalid.valid, false);
+  assert.match(invalid.error || '', /Point-to-Point/i);
+
+  // Arriving at BNA -> valid
+  const arriving = validateFlatZoneBnaEndpoint({
+    pricingMode: 'flat_zone',
+    pickupAddress: 'Nashville International Airport (BNA)',
+    dropoffAddress: '6512, Premier Drive, Charlotte Park',
+    pickupLat: 36.1263,
+    pickupLng: -86.6774,
+    dropoffLat: 36.14601,
+    dropoffLng: -86.87777,
+  });
+  assert.equal(arriving.valid, true);
+
+  // Departing to BNA -> valid
+  const departing = validateFlatZoneBnaEndpoint({
+    pricingMode: 'flat_zone',
+    pickupAddress: 'Franklin, TN',
+    dropoffAddress: 'Nashville International Airport (BNA)',
+    pickupLat: 35.9251,
+    pickupLng: -86.8689,
+    dropoffLat: 36.1263,
+    dropoffLng: -86.6774,
+  });
+  assert.equal(departing.valid, true);
 });

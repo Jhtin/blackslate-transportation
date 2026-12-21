@@ -872,7 +872,7 @@
     }
     const swapBtn = $('swapAddressesBtn');
     if (swapBtn) {
-      swapBtn.classList.toggle('hidden', mode !== 'distance');
+      swapBtn.classList.toggle('hidden', mode === 'hourly');
     }
 
     document.querySelectorAll('.mode-btn').forEach((btn) => {
@@ -1568,8 +1568,9 @@
                 .filter(Boolean)
                 .join(', ');
               const full = [title, p.city && !title.includes(p.city) ? p.city : null, p.state].filter(Boolean).join(', ');
+              const county = p.county || '';
               const [lng, lat] = f.geometry.coordinates;
-              return `<button type="button" data-lat="${lat}" data-lng="${lng}" data-full="${escapeHtml(full)}" class="w-full px-3.5 py-2.5 text-left hover:bg-white/[0.06] transition block">
+              return `<button type="button" data-lat="${lat}" data-lng="${lng}" data-full="${escapeHtml(full)}" data-county="${escapeHtml(county)}" class="w-full px-3.5 py-2.5 text-left hover:bg-white/[0.06] transition block">
                 <span class="block font-semibold text-white leading-snug break-words">${escapeHtml(title)}</span>
                 ${sub ? `<span class="block text-[11px] text-slate-400 leading-snug break-words mt-0.5">${escapeHtml(sub)}</span>` : ''}
               </button>`;
@@ -1579,11 +1580,21 @@
 
           list.querySelectorAll('button').forEach((btn) => {
             btn.addEventListener('click', async () => {
+              const lat = Number(btn.dataset.lat);
+              const lng = Number(btn.dataset.lng);
               input.value = btn.dataset.full;
-              state.pins[pinSlot] = { lat: Number(btn.dataset.lat), lng: Number(btn.dataset.lng) };
+              state.pins[pinSlot] = { lat, lng };
               list.classList.add('hidden');
               updatePinBadges();
               syncLiveItineraryPreview();
+              if (state.pricingMode === 'flat_zone') {
+                await reconcileBnaFlatZoneFromLocation({
+                  address: btn.dataset.full,
+                  county: btn.dataset.county || '',
+                  lat,
+                  lng,
+                });
+              }
               if (state.pricingMode === 'distance' && $('pickupAddress').value.trim() && $('dropoffAddress').value.trim()) {
                 await autoSyncP2PDistanceOnTabSwitch();
               } else {
@@ -1845,19 +1856,107 @@
     }
 
     updatePinBadges();
+    syncLiveItineraryPreview();
 
-    document.querySelectorAll('.bna-dir-btn').forEach((btn) => {
-      const active = btn.dataset.dir === state.bnaDirection;
-      btn.className = `bna-dir-btn px-3 py-1 rounded-lg transition ${
-        active
-          ? 'bg-gold text-obsidian font-semibold'
-          : 'text-slate-400 hover:text-white font-medium'
-      }`;
-    });
+    const dirBadge = $('bnaDirectionBadge');
+    if (dirBadge) {
+      dirBadge.textContent =
+        state.bnaDirection === 'arriving' ? 'BNA → Destination' : 'Destination → BNA';
+    }
+
+    // Keep Leaflet map lock state synced if map was already opened
+    if (mapInstance) {
+      syncMapBnaLockedState();
+    }
   }
 
   function applyBnaDirectionAutofill() {
     syncBnaAddressLocks();
+  }
+
+  const GAYLORD_ANCHOR = { lat: 36.2116, lng: -86.6943 };
+
+  function matchFlatZoneForLocation({ address = '', county = '', lat = null, lng = null }) {
+    const zones = state.config?.flat_zones || [];
+    if (!zones.length) return { zone: null, outsideFlatCounties: false };
+    const t = `${address} ${county}`.toLowerCase();
+
+    // 1. Check Gaylord Opryland Resort first (exact name or within 1.0 mi of resort)
+    const nearGaylord =
+      Number.isFinite(lat) &&
+      Number.isFinite(lng) &&
+      airMilesBetween(GAYLORD_ANCHOR, { lat, lng }) <= 1.0;
+    if (nearGaylord || /(gaylord|opryland|2800 opryland)/i.test(t)) {
+      const gz = zones.find((z) => /gaylord|opryland/i.test(z.name + ' ' + z.origin_label));
+      if (gz) return { zone: gz, outsideFlatCounties: false };
+    }
+
+    // 2. Check >75 air miles from BNA -> definitely outside flat airport zones (switch to P2P)
+    if (
+      Number.isFinite(lat) &&
+      Number.isFinite(lng) &&
+      airMilesBetween(BNA_ANCHOR, { lat, lng }) > MAX_BNA_FLAT_MILES
+    ) {
+      return { zone: null, outsideFlatCounties: true };
+    }
+
+    // 3. Explicit county match (authoritative from Nominatim / Photon)
+    const c = String(county || '').toLowerCase();
+    if (c) {
+      if (/williamson/.test(c)) {
+        return {
+          zone: zones.find((z) => /williamson/i.test(z.name + ' ' + z.origin_label)) || null,
+          outsideFlatCounties: false,
+        };
+      }
+      if (/sumner/.test(c)) {
+        return {
+          zone: zones.find((z) => /sumner/i.test(z.name + ' ' + z.origin_label)) || null,
+          outsideFlatCounties: false,
+        };
+      }
+      if (/davidson/.test(c)) {
+        return {
+          zone: zones.find((z) => /davidson/i.test(z.name + ' ' + z.origin_label)) || null,
+          outsideFlatCounties: false,
+        };
+      }
+      // County is explicitly known and NOT one of the 3 covered BNA counties (e.g., Rutherford, Wilson, Montgomery)
+      return { zone: null, outsideFlatCounties: true };
+    }
+
+    // 4. Fallback city/keyword match when county metadata is unavailable
+    if (/(franklin|brentwood|spring hill|thompson.?s station|nolensville|fairview|williamson)/i.test(t)) {
+      return {
+        zone: zones.find((z) => /williamson/i.test(z.name + ' ' + z.origin_label)) || null,
+        outsideFlatCounties: false,
+      };
+    }
+    if (/(hendersonville|gallatin|goodlettsville|white house|portland|millersville|sumner)/i.test(t)) {
+      return {
+        zone: zones.find((z) => /sumner/i.test(z.name + ' ' + z.origin_label)) || null,
+        outsideFlatCounties: false,
+      };
+    }
+    if (/(murfreesboro|smyrna|la vergne|mt\.?\s*juliet|mount juliet|lebanon|clarksville|columbia|knoxville|chattanooga|memphis|bowling green|huntsville|rutherford|wilson county|montgomery county)/i.test(t)) {
+      return { zone: null, outsideFlatCounties: true };
+    }
+    if (/(nashville|davidson|bellevue|hermitage|antioch|madison|donelson|inglewood|charlotte park|belle meade|berry hill|oak hill|forest hills|old hickory|joelton|germantown|east nashville|music row|gulch|broadway|midtown|vanderbilt|sobro)/i.test(t)) {
+      return {
+        zone: zones.find((z) => /davidson/i.test(z.name + ' ' + z.origin_label)) || null,
+        outsideFlatCounties: false,
+      };
+    }
+
+    // If current zone is Gaylord but user typed/pinned a non-Gaylord address, default up to Davidson County
+    const current = zones.find((z) => Number(z.id) === Number(state.flatZoneId));
+    if (current && /gaylord|opryland/i.test(current.name + ' ' + current.origin_label)) {
+      return {
+        zone: zones.find((z) => /davidson/i.test(z.name + ' ' + z.origin_label)) || null,
+        outsideFlatCounties: false,
+      };
+    }
+    return { zone: null, outsideFlatCounties: false };
   }
 
   function detectBnaZoneMismatch(addressText) {
@@ -1865,32 +1964,44 @@
     const zones = state.config?.flat_zones || [];
     const current = zones.find((z) => Number(z.id) === Number(state.flatZoneId));
     if (!current) return null;
-    const t = addressText.toLowerCase();
-
-    const isCurrentGaylord = /gaylord|opryland/i.test(current.name + ' ' + current.origin_label);
-    const mentionsGaylord = /(gaylord|opryland|2800 opryland)/i.test(t);
-
-    const target =
-      /(franklin|brentwood|spring hill|thompson.?s station|nolensville|williamson)/i.test(t)
-        ? zones.find((z) => /williamson/i.test(z.name + ' ' + z.origin_label))
-        : /(hendersonville|gallatin|goodlettsville|white house|portland|sumner)/i.test(t)
-        ? zones.find((z) => /sumner/i.test(z.name + ' ' + z.origin_label))
-        : isCurrentGaylord && !mentionsGaylord
-        ? zones.find((z) => /davidson/i.test(z.name + ' ' + z.origin_label))
-        : null;
-
-    if (target && Number(target.id) !== Number(current.id) && target.flat_rate > current.flat_rate) {
-      return target;
+    const { zone } = matchFlatZoneForLocation({ address: addressText });
+    if (zone && Number(zone.id) !== Number(current.id)) {
+      return zone;
     }
     return null;
   }
 
-  document.querySelectorAll('.bna-dir-btn').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      state.bnaDirection = btn.dataset.dir;
-      applyBnaDirectionAutofill();
-    });
-  });
+  async function reconcileBnaFlatZoneFromLocation({ address = '', county = '', lat = null, lng = null }) {
+    if (state.pricingMode !== 'flat_zone') return { action: 'none' };
+    const { zone, outsideFlatCounties } = matchFlatZoneForLocation({ address, county, lat, lng });
+
+    // Outside the 4 flat BNA zones -> automatically switch to Point-to-Point so pricing is 100% accurate
+    if (outsideFlatCounties) {
+      state.pricingMode = 'distance';
+      syncModeVisibility();
+      syncBnaAddressLocks();
+      if (mapInstance) syncMapBnaLockedState();
+      await autoSyncP2PDistanceOnTabSwitch();
+      return {
+        action: 'switched_to_p2p',
+        note: 'Outside flat BNA county zones — switched to Point-to-Point pricing',
+      };
+    }
+
+    if (zone && Number(zone.id) !== Number(state.flatZoneId)) {
+      state.flatZoneId = Number(zone.id);
+      if ($('flatZoneSelect')) $('flatZoneSelect').value = String(zone.id);
+      window.BlackSlateUI?.syncSelects?.();
+      window.__syncFlatZoneCards?.();
+      await refreshEstimate();
+      return {
+        action: 'updated_zone',
+        zone,
+        note: `Matched ${zone.name} (${fmtMoney(zone.flat_rate)})`,
+      };
+    }
+    return { action: 'none' };
+  }
 
   $('flatZoneSelect').addEventListener('change', (e) => {
     state.flatZoneId = Number(e.target.value);
@@ -1936,16 +2047,22 @@
     const pText = $('pickupAddress').value.trim();
     const dText = $('dropoffAddress').value.trim();
 
-    // Check BNA flat zone county mismatch first (e.g. Gaylord $40 selected but Franklin typed)
+    // Check BNA flat zone county mismatch or outside-county P2P handoff first
     if (state.pricingMode === 'flat_zone') {
       const nonBnaAddr = state.bnaDirection === 'arriving' ? dText : pText;
-      const betterZone = detectBnaZoneMismatch(nonBnaAddr);
-      if (betterZone) {
-        state.flatZoneId = betterZone.id;
-        $('flatZoneSelect').value = String(betterZone.id);
-        window.__syncFlatZoneCards?.();
-        await refreshEstimate();
-        err.textContent = `Updated your flat airport zone to ${betterZone.name} (${fmtMoney(betterZone.flat_rate)}) to match "${nonBnaAddr}". Click Continue again to confirm.`;
+      const nonBnaPin = state.bnaDirection === 'arriving' ? state.pins.dropoff : state.pins.pickup;
+      const rec = await reconcileBnaFlatZoneFromLocation({
+        address: nonBnaAddr,
+        lat: nonBnaPin?.lat ?? null,
+        lng: nonBnaPin?.lng ?? null,
+      });
+      if (rec?.action === 'switched_to_p2p') {
+        err.textContent = `"${nonBnaAddr}" is outside our flat BNA airport county zones — switched automatically to Point-to-Point pricing. Review your updated fare and click Continue again to confirm.`;
+        err.classList.remove('hidden');
+        return false;
+      }
+      if (rec?.action === 'updated_zone' && rec.zone) {
+        err.textContent = `Updated your flat airport zone to ${rec.zone.name} (${fmtMoney(rec.zone.flat_rate)}) to match "${nonBnaAddr}". Click Continue again to confirm.`;
         err.classList.remove('hidden');
         return false;
       }
@@ -2410,36 +2527,115 @@
     }
   }
 
-  function setMapTarget(target) {
-    activePinTarget = target;
+  function getLockedBnaPinSlot() {
+    if (state.pricingMode !== 'flat_zone') return null;
+    return state.bnaDirection === 'arriving' ? 'pickup' : 'dropoff';
+  }
+
+  function syncMapBnaLockedState() {
+    const lockedSlot = getLockedBnaPinSlot();
     const pBtn = $('mapTargetPickup');
     const dBtn = $('mapTargetDropoff');
-    if (target === 'pickup') {
-      pBtn.className = 'px-4 py-1.5 rounded-full bg-gold text-obsidian font-semibold inline-flex items-center gap-1.5 shadow-sm transition whitespace-nowrap';
-      dBtn.className = 'px-4 py-1.5 rounded-full text-slate-300 hover:text-white font-medium inline-flex items-center gap-1.5 transition whitespace-nowrap';
-      $('mapStatusPill').textContent = 'Tap anywhere on the map to drop your Pickup pin';
+    const pSpan = pBtn?.querySelector('span');
+    const dSpan = dBtn?.querySelector('span');
+
+    if (pBtn) pBtn.disabled = lockedSlot === 'pickup';
+    if (dBtn) dBtn.disabled = lockedSlot === 'dropoff';
+    if (pSpan) pSpan.textContent = lockedSlot === 'pickup' ? 'BNA (Locked)' : 'Pickup';
+    if (dSpan) dSpan.textContent = lockedSlot === 'dropoff' ? 'BNA (Locked)' : 'Drop-off';
+
+    // Ensure Leaflet markers reflect locked/draggable state cleanly
+    if (mapInstance) {
+      if (pickupMarker) {
+        if (lockedSlot === 'pickup') {
+          pickupMarker.setLatLng([BNA_ANCHOR.lat, BNA_ANCHOR.lng]);
+          pickupMarker.dragging?.disable();
+          pickupMarker.setIcon(makePinIcon('#C8A96A', 'BNA (LOCKED)'));
+        } else {
+          pickupMarker.dragging?.enable();
+          pickupMarker.setIcon(makePinIcon('#C8A96A', 'PICKUP'));
+        }
+      }
+      if (dropoffMarker) {
+        if (lockedSlot === 'dropoff') {
+          dropoffMarker.setLatLng([BNA_ANCHOR.lat, BNA_ANCHOR.lng]);
+          dropoffMarker.dragging?.disable();
+          dropoffMarker.setIcon(makePinIcon('#34D399', 'BNA (LOCKED)'));
+        } else {
+          dropoffMarker.dragging?.enable();
+          dropoffMarker.setIcon(makePinIcon('#34D399', 'DROP-OFF'));
+        }
+      }
+    }
+
+    if (lockedSlot === 'pickup' && activePinTarget === 'pickup') {
+      setMapTarget('dropoff');
+    } else if (lockedSlot === 'dropoff' && activePinTarget === 'dropoff') {
+      setMapTarget('pickup');
     } else {
-      dBtn.className = 'px-4 py-1.5 rounded-full bg-emerald-400 text-obsidian font-semibold inline-flex items-center gap-1.5 shadow-sm transition whitespace-nowrap';
-      pBtn.className = 'px-4 py-1.5 rounded-full text-slate-300 hover:text-white font-medium inline-flex items-center gap-1.5 transition whitespace-nowrap';
-      $('mapStatusPill').textContent = 'Tap anywhere on the map to drop your Drop-off pin';
+      setMapTarget(activePinTarget);
+    }
+  }
+
+  function setMapTarget(target) {
+    const lockedSlot = getLockedBnaPinSlot();
+    const effectiveTarget = lockedSlot && target === lockedSlot
+      ? (lockedSlot === 'pickup' ? 'dropoff' : 'pickup')
+      : target;
+    activePinTarget = effectiveTarget;
+    const pBtn = $('mapTargetPickup');
+    const dBtn = $('mapTargetDropoff');
+    const pLocked = lockedSlot === 'pickup';
+    const dLocked = lockedSlot === 'dropoff';
+
+    if (pBtn) pBtn.disabled = pLocked;
+    if (dBtn) dBtn.disabled = dLocked;
+
+    if (effectiveTarget === 'pickup') {
+      pBtn.className = 'px-3.5 sm:px-4 py-1.5 rounded-full bg-gold text-obsidian font-semibold inline-flex items-center gap-1.5 shadow-sm transition whitespace-nowrap';
+      dBtn.className = dLocked
+        ? 'px-3.5 sm:px-4 py-1.5 rounded-full text-slate-500 opacity-65 cursor-not-allowed font-medium inline-flex items-center gap-1.5 whitespace-nowrap'
+        : 'px-3.5 sm:px-4 py-1.5 rounded-full text-slate-300 hover:text-white font-medium inline-flex items-center gap-1.5 transition whitespace-nowrap';
+      $('mapStatusPill').textContent = dLocked
+        ? 'BNA Drop-off is locked · Tap map to pin your Pickup address'
+        : 'Tap anywhere on the map to drop your Pickup pin';
+    } else {
+      dBtn.className = 'px-3.5 sm:px-4 py-1.5 rounded-full bg-emerald-400 text-obsidian font-semibold inline-flex items-center gap-1.5 shadow-sm transition whitespace-nowrap';
+      pBtn.className = pLocked
+        ? 'px-3.5 sm:px-4 py-1.5 rounded-full text-slate-500 opacity-65 cursor-not-allowed font-medium inline-flex items-center gap-1.5 whitespace-nowrap'
+        : 'px-3.5 sm:px-4 py-1.5 rounded-full text-slate-300 hover:text-white font-medium inline-flex items-center gap-1.5 transition whitespace-nowrap';
+      $('mapStatusPill').textContent = pLocked
+        ? 'BNA Pickup is locked · Tap map to pin your Drop-off address'
+        : 'Tap anywhere on the map to drop your Drop-off pin';
+    }
+  }
+
+  async function reverseGeocodeDetails(lat, lng) {
+    try {
+      const res = await fetch(
+        `https://nominatim.openstreetmap.org/reverse?format=jsonv2&addressdetails=1&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lng)}`,
+        { headers: { Accept: 'application/json' } }
+      );
+      if (!res.ok) return { label: `${lat.toFixed(5)}, ${lng.toFixed(5)}`, county: '', city: '', state: '' };
+      const data = await res.json();
+      const addrObj = data.address || {};
+      const label = data.display_name
+        ? data.display_name.split(',').slice(0, 3).join(',').trim()
+        : `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+      return {
+        label,
+        county: addrObj.county || '',
+        city: addrObj.city || addrObj.town || addrObj.village || addrObj.suburb || '',
+        state: addrObj.state || '',
+      };
+    } catch {
+      return { label: `${lat.toFixed(5)}, ${lng.toFixed(5)}`, county: '', city: '', state: '' };
     }
   }
 
   async function reverseGeocode(lat, lng) {
-    try {
-      const res = await fetch(
-        `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lng)}`,
-        { headers: { Accept: 'application/json' } }
-      );
-      if (!res.ok) return null;
-      const data = await res.json();
-      if (data.display_name) {
-        return data.display_name.split(',').slice(0, 3).join(',').trim();
-      }
-    } catch {
-      // Fallback to coordinates
-    }
-    return `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+    const info = await reverseGeocodeDetails(lat, lng);
+    return info.label;
   }
 
   const NASHVILLE_ANCHOR = { lat: 36.1627, lng: -86.7816 };
@@ -2460,13 +2656,9 @@
 
   function checkPinServiceArea(pin, label) {
     if (!pin) return null;
-    const isFlat = state.pricingMode === 'flat_zone';
-    const maxR = isFlat ? MAX_BNA_FLAT_MILES : MAX_SERVICE_MILES;
-    const dist = airMilesBetween(isFlat ? BNA_ANCHOR : NASHVILLE_ANCHOR, pin);
-    if (dist > maxR) {
-      return isFlat
-        ? `${label} pin is ${Math.round(dist)} miles from BNA — flat airport rates apply only within Middle Tennessee (switch to Point-to-Point for regional trips).`
-        : `${label} pin is outside our Nashville 6-hour service area (~${MAX_SERVICE_MILES} miles). Please pin a location within our service region.`;
+    const dist = airMilesBetween(NASHVILLE_ANCHOR, pin);
+    if (dist > MAX_SERVICE_MILES) {
+      return `${label} pin is outside our Nashville 6-hour service area (~${MAX_SERVICE_MILES} miles). Please pin a location within our service region.`;
     }
     return null;
   }
@@ -2534,6 +2726,17 @@
   }
 
   async function placePin(target, lat, lng, knownAddress, opts = {}) {
+    const lockedSlot = getLockedBnaPinSlot();
+    if (lockedSlot && target === lockedSlot && !opts.allowLockedSync) {
+      // Never allow overwriting the locked BNA airport endpoint inside BNA Airport mode
+      const editableTarget = lockedSlot === 'pickup' ? 'dropoff' : 'pickup';
+      setMapTarget(editableTarget);
+      if ($('mapStatusPill')) {
+        $('mapStatusPill').textContent = `BNA ${lockedSlot === 'pickup' ? 'Pickup' : 'Drop-off'} is locked · Tap Swap in Trip Route to flip`;
+      }
+      return;
+    }
+
     const areaErr = checkPinServiceArea({ lat, lng }, target === 'pickup' ? 'Pickup' : 'Drop-off');
     if (areaErr) {
       $('mapStatusPill').textContent = 'Outside Nashville 6-hour service area';
@@ -2543,15 +2746,24 @@
 
     state.pins[target] = { lat, lng };
     const isPickup = target === 'pickup';
+    const isThisLocked = lockedSlot === target;
+    const markerLabel = isThisLocked ? 'BNA (LOCKED)' : isPickup ? 'PICKUP' : 'DROP-OFF';
     const existing = isPickup ? pickupMarker : dropoffMarker;
     if (existing) {
       existing.setLatLng([lat, lng]);
+      existing.setIcon(makePinIcon(isPickup ? '#C8A96A' : '#34D399', markerLabel));
+      if (isThisLocked) existing.dragging?.disable();
+      else existing.dragging?.enable();
     } else {
       const m = L.marker([lat, lng], {
-        draggable: true,
-        icon: makePinIcon(isPickup ? '#C8A96A' : '#34D399', isPickup ? 'PICKUP' : 'DROP-OFF'),
+        draggable: !isThisLocked,
+        icon: makePinIcon(isPickup ? '#C8A96A' : '#34D399', markerLabel),
       }).addTo(mapInstance);
       m.on('dragend', async () => {
+        if (getLockedBnaPinSlot() === target) {
+          m.setLatLng([BNA_ANCHOR.lat, BNA_ANCHOR.lng]);
+          return;
+        }
         const pos = m.getLatLng();
         await placePin(target, pos.lat, pos.lng, null, { autoAdvance: false });
       });
@@ -2559,11 +2771,12 @@
       else dropoffMarker = m;
     }
 
-    // Auto-advance from Pickup -> Drop-off immediately so the next tap/search drops Drop-off
+    // Auto-advance from Pickup -> Drop-off immediately when Drop-off is not locked to BNA
     const canAdvanceToDropoff =
       isPickup &&
       opts.autoAdvance !== false &&
-      !(state.pricingMode === 'flat_zone' && state.bnaDirection === 'departing');
+      lockedSlot !== 'dropoff' &&
+      !isThisLocked;
     if (canAdvanceToDropoff) {
       setMapTarget('dropoff');
       if ($('mapStatusPill')) {
@@ -2577,25 +2790,60 @@
     }
 
     updatePinBadges();
-    const addr = knownAddress || (await reverseGeocode(lat, lng));
-    if (addr) {
-      if (isPickup) $('pickupAddress').value = addr;
-      else $('dropoffAddress').value = addr;
+    let geoInfo = { label: knownAddress || '', county: opts.county || '' };
+    if (!isThisLocked) {
+      if (!knownAddress || (state.pricingMode === 'flat_zone' && !opts.county)) {
+        const rev = await reverseGeocodeDetails(lat, lng);
+        geoInfo = {
+          label: knownAddress || rev.label,
+          county: opts.county || rev.county || '',
+        };
+      }
+      if (geoInfo.label) {
+        if (isPickup) $('pickupAddress').value = geoInfo.label;
+        else $('dropoffAddress').value = geoInfo.label;
+      }
     }
     syncModalAddressReadouts();
+    syncLiveItineraryPreview();
+
+    let zoneNotice = '';
+    if (!isThisLocked && state.pricingMode === 'flat_zone') {
+      const rec = await reconcileBnaFlatZoneFromLocation({
+        address: geoInfo.label,
+        county: geoInfo.county,
+        lat,
+        lng,
+      });
+      if (rec?.note) {
+        zoneNotice = rec.note;
+        if ($('mapStatusPill')) $('mapStatusPill').textContent = zoneNotice;
+      }
+    }
+
     await updatePinnedRoute();
+    if (zoneNotice && $('mapRouteSummary')) {
+      $('mapRouteSummary').innerHTML += `<p class="text-[11px] text-emerald-300 mt-0.5">${escapeHtml(zoneNotice)}</p>`;
+    }
   }
 
   function openMapModal(target) {
     $('mapModal').classList.remove('hidden');
-    const isBnaDeparting = state.pricingMode === 'flat_zone' && state.bnaDirection === 'departing';
+    const lockedSlot = getLockedBnaPinSlot();
     const initialTarget =
-      !isBnaDeparting && state.pins.pickup && !state.pins.dropoff
+      lockedSlot === 'pickup'
+        ? 'dropoff'
+        : lockedSlot === 'dropoff'
+        ? 'pickup'
+        : state.pins.pickup && !state.pins.dropoff
         ? 'dropoff'
         : target || 'pickup';
+    syncMapBnaLockedState();
     setMapTarget(initialTarget);
     if (state.pins.pickup && state.pins.dropoff && $('mapStatusPill')) {
-      $('mapStatusPill').textContent = 'Both pins set ✓ — Drag pins to adjust or tap Confirm';
+      $('mapStatusPill').textContent = lockedSlot
+        ? `BNA ${lockedSlot === 'pickup' ? 'Pickup' : 'Drop-off'} locked · Drag pin or tap map to adjust`
+        : 'Both pins set ✓ — Drag pins to adjust or tap Confirm';
     }
 
     if (!mapInstance && typeof L !== 'undefined') {
@@ -2617,13 +2865,19 @@
     }
     setTimeout(async () => {
       mapInstance?.invalidateSize();
-      // Sync any pins already set from Hero Quick-Booking Bar
-      if (state.pins.pickup && !pickupMarker) {
-        await placePin('pickup', state.pins.pickup.lat, state.pins.pickup.lng, $('pickupAddress').value.trim(), { autoAdvance: false });
+      if (state.pins.pickup) {
+        await placePin('pickup', state.pins.pickup.lat, state.pins.pickup.lng, $('pickupAddress').value.trim(), {
+          autoAdvance: false,
+          allowLockedSync: true,
+        });
       }
-      if (state.pins.dropoff && !dropoffMarker) {
-        await placePin('dropoff', state.pins.dropoff.lat, state.pins.dropoff.lng, $('dropoffAddress').value.trim(), { autoAdvance: false });
+      if (state.pins.dropoff) {
+        await placePin('dropoff', state.pins.dropoff.lat, state.pins.dropoff.lng, $('dropoffAddress').value.trim(), {
+          autoAdvance: false,
+          allowLockedSync: true,
+        });
       }
+      syncMapBnaLockedState();
       syncModalAddressReadouts();
     }, 120);
   }
@@ -2668,8 +2922,9 @@
             const p = f.properties || {};
             const title = p.name || [p.housenumber, p.street].filter(Boolean).join(' ') || p.city || 'Location';
             const full = [title, p.city && !title.includes(p.city) ? p.city : null, p.state].filter(Boolean).join(', ');
+            const county = p.county || '';
             const [lng, lat] = f.geometry.coordinates;
-            return `<button type="button" data-lat="${lat}" data-lng="${lng}" data-full="${escapeHtml(full)}" class="w-full px-3.5 py-2.5 text-left hover:bg-white/10 transition block">
+            return `<button type="button" data-lat="${lat}" data-lng="${lng}" data-full="${escapeHtml(full)}" data-county="${escapeHtml(county)}" class="w-full px-3.5 py-2.5 text-left hover:bg-white/10 transition block">
               <span class="block font-semibold text-white leading-snug break-words">${escapeHtml(title)}</span>
               <span class="block text-[11px] text-slate-400 leading-snug break-words mt-0.5">${escapeHtml(full)}</span>
             </button>`;
@@ -2682,7 +2937,7 @@
               input.value = btn.dataset.full;
               list.classList.add('hidden');
               mapInstance?.setView([lat, lng], 15);
-              await placePin(activePinTarget, lat, lng, btn.dataset.full);
+              await placePin(activePinTarget, lat, lng, btn.dataset.full, { county: btn.dataset.county || '' });
             });
           });
         } catch {}
@@ -2700,12 +2955,17 @@
   $('mapTargetDropoff')?.addEventListener('click', () => setMapTarget('dropoff'));
 
   $('clearPinsBtn')?.addEventListener('click', () => {
-    state.pins.pickup = null;
-    state.pins.dropoff = null;
-    if (pickupMarker) { mapInstance.removeLayer(pickupMarker); pickupMarker = null; }
-    if (dropoffMarker) { mapInstance.removeLayer(dropoffMarker); dropoffMarker = null; }
+    const lockedSlot = getLockedBnaPinSlot();
+    if (lockedSlot !== 'pickup') {
+      state.pins.pickup = null;
+      if (pickupMarker) { mapInstance.removeLayer(pickupMarker); pickupMarker = null; }
+    }
+    if (lockedSlot !== 'dropoff') {
+      state.pins.dropoff = null;
+      if (dropoffMarker) { mapInstance.removeLayer(dropoffMarker); dropoffMarker = null; }
+    }
     if (routePolyline) { mapInstance.removeLayer(routePolyline); routePolyline = null; }
-    setMapTarget(state.pricingMode === 'flat_zone' && state.bnaDirection === 'arriving' ? 'dropoff' : 'pickup');
+    setMapTarget(lockedSlot === 'pickup' ? 'dropoff' : 'pickup');
     updatePinBadges();
     syncModalAddressReadouts();
     updatePinnedRoute();
@@ -2715,6 +2975,12 @@
     btn.addEventListener('click', () => {
       const [lat, lng] = btn.dataset.jump.split(',').map(Number);
       mapInstance?.setView([lat, lng], 14);
+      // In BNA Airport mode, BNA is already pinned to the locked slot; avoid dropping a duplicate BNA-to-BNA pin
+      const isBnaJump = airMilesBetween(BNA_ANCHOR, { lat, lng }) < 0.5;
+      if (getLockedBnaPinSlot() && isBnaJump) {
+        if ($('mapStatusPill')) $('mapStatusPill').textContent = 'BNA Airport is already set — tap your destination on the map';
+        return;
+      }
       placePin(activePinTarget, lat, lng);
     });
   });
@@ -3247,23 +3513,36 @@
     const pIn = $('pickupAddress');
     const dIn = $('dropoffAddress');
     if (!pIn || !dIn) return;
-    const tmpVal = pIn.value;
-    pIn.value = dIn.value;
-    dIn.value = tmpVal;
 
-    const tmpPins = state.pins.pickup;
-    state.pins.pickup = state.pins.dropoff;
-    state.pins.dropoff = tmpPins;
+    if (state.pricingMode === 'flat_zone') {
+      // Flip Arriving at BNA <-> Heading to BNA cleanly via Trip Route Swap!
+      const prevNonBnaVal = state.bnaDirection === 'arriving' ? dIn.value : pIn.value;
+      const prevNonBnaPin = state.bnaDirection === 'arriving' ? state.pins.dropoff : state.pins.pickup;
+      state.bnaDirection = state.bnaDirection === 'arriving' ? 'departing' : 'arriving';
 
-    const pBadge = $('pickupPinBadge');
-    const dBadge = $('dropoffPinBadge');
-    if (pBadge && dBadge) {
-      const tmpText = pBadge.textContent;
-      const tmpHidden = pBadge.classList.contains('hidden');
-      pBadge.textContent = dBadge.textContent;
-      pBadge.classList.toggle('hidden', dBadge.classList.contains('hidden'));
-      dBadge.textContent = tmpText;
-      dBadge.classList.toggle('hidden', tmpHidden);
+      if (state.bnaDirection === 'arriving') {
+        dIn.value = prevNonBnaVal;
+        state.pins.dropoff = prevNonBnaPin;
+      } else {
+        pIn.value = prevNonBnaVal;
+        state.pins.pickup = prevNonBnaPin;
+      }
+      syncBnaAddressLocks();
+      if (mapInstance) {
+        if (pickupMarker) { mapInstance.removeLayer(pickupMarker); pickupMarker = null; }
+        if (dropoffMarker) { mapInstance.removeLayer(dropoffMarker); dropoffMarker = null; }
+        if (routePolyline) { mapInstance.removeLayer(routePolyline); routePolyline = null; }
+      }
+    } else {
+      const tmpVal = pIn.value;
+      pIn.value = dIn.value;
+      dIn.value = tmpVal;
+
+      const tmpPins = state.pins.pickup;
+      state.pins.pickup = state.pins.dropoff;
+      state.pins.dropoff = tmpPins;
+
+      updatePinBadges();
     }
 
     const icon = $('swapAddressesBtn')?.querySelector('svg');
@@ -3273,7 +3552,11 @@
       icon.classList.add('bs-swap-spin');
     }
     syncLiveItineraryPreview();
-    autoSyncP2PDistanceOnTabSwitch();
+    if (state.pricingMode === 'distance') {
+      autoSyncP2PDistanceOnTabSwitch();
+    } else {
+      refreshEstimate();
+    }
   });
 
   function focusInvalidField(el) {

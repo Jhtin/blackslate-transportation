@@ -37,6 +37,7 @@ import {
   calculateEstimate,
   generateBookingReference,
   validateAdvanceNotice,
+  validateFlatZoneBnaEndpoint,
   validateServiceArea,
 } from './lib/pricing';
 import type {
@@ -730,6 +731,18 @@ async function handleRequest(
         }
         if ((body.pricing_mode === 'distance' || body.pricing_mode === 'flat_zone') && !body.dropoff_address?.trim()) {
           return json({ ok: false, error: 'Drop-off address is required for this trip type.' }, 400);
+        }
+        const bnaEndpointCheck = validateFlatZoneBnaEndpoint({
+          pricingMode: body.pricing_mode,
+          pickupAddress: body.pickup_address.trim(),
+          dropoffAddress: body.dropoff_address?.trim() || null,
+          pickupLat: body.pickup_lat ?? null,
+          pickupLng: body.pickup_lng ?? null,
+          dropoffLat: body.dropoff_lat ?? null,
+          dropoffLng: body.dropoff_lng ?? null,
+        });
+        if (!bnaEndpointCheck.valid) {
+          return json({ ok: false, error: bnaEndpointCheck.error }, 400);
         }
         if (!body.customer_name?.trim() || !body.customer_email?.trim() || !body.customer_phone?.trim()) {
           return json({ ok: false, error: 'Full name, email, and mobile phone are required.' }, 400);

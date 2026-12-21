@@ -548,12 +548,9 @@
             </div>
 
             <div id="flatZoneSection" class="space-y-2">
-              <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center justify-between gap-2">
                 <label for="flatZoneSelect" class="block text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-300">Flat BNA Airport Zone <span class="text-gold">*</span></label>
-                <div class="inline-flex rounded-xl bg-obsidian border border-white/10 p-0.5 text-[11px]" id="bnaDirectionToggle">
-                  <button type="button" data-dir="arriving" class="bna-dir-btn px-3 py-1 rounded-lg bg-gold text-obsidian font-semibold transition">Arriving at BNA</button>
-                  <button type="button" data-dir="departing" class="bna-dir-btn px-3 py-1 rounded-lg text-slate-400 hover:text-white font-medium transition">Heading to BNA</button>
-                </div>
+                <span id="bnaDirectionBadge" class="text-[11px] text-gold-light/90 font-medium">BNA → Destination</span>
               </div>
               <select id="flatZoneSelect" aria-label="Flat BNA Airport Zone" class="w-full min-h-[48px] px-4 py-3 rounded-xl bg-[#0B0E15] border border-white/15 text-sm text-white focus:outline-none focus:border-gold transition"></select>
             </div>
@@ -616,7 +613,7 @@
               <div class="flex items-center justify-between gap-2">
                 <span class="text-[10px] font-semibold uppercase tracking-[0.2em] text-gold">Trip Route</span>
                 <div class="flex items-center gap-2.5">
-                  <button type="button" id="swapAddressesBtn" title="Swap Pickup &amp; Drop-off" aria-label="Swap Pickup and Drop-off" class="hidden inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/[0.05] hover:bg-gold/15 border border-white/10 hover:border-gold/40 text-[11px] font-medium text-slate-300 hover:text-gold-light transition">
+                  <button type="button" id="swapAddressesBtn" title="Swap Pickup &amp; Drop-off" aria-label="Swap Pickup and Drop-off" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/[0.05] hover:bg-gold/15 border border-white/10 hover:border-gold/40 text-[11px] font-medium text-slate-300 hover:text-gold-light transition">
                     <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m16 3 4 4-4 4"/><path d="M20 7H4"/><path d="m8 21-4-4 4-4"/><path d="M4 17h16"/></svg>
                     <span>Swap</span>
                   </button>
