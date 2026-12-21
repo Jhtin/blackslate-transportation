@@ -1,6 +1,6 @@
 # BlackSlate Transportation — Context & Turnover Notes
 
-**Last Updated:** December 21, 2026 (`1947800`)  
+**Last Updated:** December 21, 2026 (`cf53a8e`)  
 **Live Production URL:** https://blackslate-transportation.builtbyjstin.workers.dev  
 **Live Admin Portal:** https://blackslate-transportation.builtbyjstin.workers.dev/admin  
 **Live Rider Status Lookup:** https://blackslate-transportation.builtbyjstin.workers.dev/track  
@@ -110,7 +110,7 @@ npx.cmd wrangler dev --port 8787 --local
 - `public/track.html` — Self-service **Executive Rider Status Lookup (`/track`)** with `?ref=BS-XXXXXX` auto-prefill (linked directly from Confirmation Email CTA, Booking Confirmation screen, Desktop Navbar `Track Ride`, Mobile Drawer/Bar, Footer, and Kyle's 1-tap `Text: Confirmed` SMS), frameless Obsidian & Gold result card, copyable reference, 3-step check stepper, visual gold→emerald route timeline, Lucide metadata chips, and balanced 2-tier pill actions (`Print / Save PDF Receipt`, `Add to Calendar (.ics)`, `Text`, `Call`, `Share`)
 - `public/business-card.html` — Print-ready **Single-Sided 3.5"×2" Business Card** combining the BlackSlate brand header, Kyle's name/contact with Lucide stroke icons, and live Direct Booking QR code (vehicle info removed per client feedback `89eccf2`) (`/business-card`)
 - `deliverables/PHASE1_BRAND_DELIVERABLES.md` — 3 Executive Bio options, `.com` domain ideas, and ready-to-send client review message
-- `OUT_OF_SCOPE_LOG.md` — Living log of all 15 complimentary value-add upgrades & future paid upsell roadmap
+- `OUT_OF_SCOPE_LOG.md` — Living log of all 21 complimentary value-add upgrades & future paid upsell roadmap
 - `public/assets/` — `logo-gold-nsew.png` & `logo.png` (approved Champagne Gold `N·S·E·W` compass emblem used site-wide, in preloader, receipts, and PWA icons), `logo-white-nsew.png` (alternate white proof on `/business-card`), `vip-skyline-hero.jpg` (active full-screen hero), `suburban-hero.jpg`, `suburban-interior.jpg`, `suburban-bna-curbside.jpg`
 
 ---
@@ -144,8 +144,8 @@ npx.cmd wrangler dev --port 8787 --local
 
 ### Brand & UX Rules (Finalized Preferences)
 1. **Unified Palette — All-Obsidian Midnight & Brushed Gold:** Base Obsidian (`#090B10`), Midnight Slate (`#0D1119`), Graphite (`#11151E`), Ivory/White text, and Brushed Gold (`#C8A96A` / `#E3CC9A`). No Light/Dark toggle.
-2. **Shadows & Motion Preferences:** Keep sculptural dark elevation shadows (`.bs-elev-card`, `.bs-elev-luxe`, `.bs-elev-pill`), seamless hero opacity fade (never downward `translate3d` parallax that clips sections below), staggered reveals, rolling fare/KPI counters, and `.btn-gold-sheen`. **Do NOT re-add mouse-reactive gold spotlight** (removed per user preference).
-3. **Custom Executive Controls:** All `<select>` dropdowns use `BlackSlateUI.enhanceSelects()` (auto-expanding `min-w-full w-max` Obsidian & Gold menus with viewport edge flipping and zero text truncation); Date & Time across **both** Customer (`#dtPickerModal`) and Admin (`#adminDtModal`) uses the **Apple iOS Frameless Calendar + 3-Column Scroll-Wheel Time Drum** (floating dates with gold circle on selected day, `Hour : Min · AM/PM` snap wheels, quiet 1-line live availability status, and `Next Open` beside `Confirm` in the footer); Chauffeur Standards accordion is frameless hairline rows with zero boxy backgrounds.
+2. **Shadows & Motion Preferences:** Keep sculptural dark elevation shadows (`.bs-elev-card`, `.bs-elev-luxe`, `.bs-elev-pill`), seamless hero opacity fade (never downward `translate3d` parallax that clips sections below), GSAP `matchMedia` scroll reveals/zoom-settle, Journey Route line (`01 → 02 → 03`), compass crest scroll rotation, rolling fare/KPI counters, and `.btn-gold-sheen`. **Do NOT re-add mouse-reactive gold spotlight or SVG/cartoon rolling car strips** (both removed per user preference).
+3. **Custom Executive Controls & Tailwind Hygiene:** All `<select>` dropdowns use `BlackSlateUI.enhanceSelects()` (auto-expanding `min-w-full w-max` Obsidian & Gold menus with viewport edge flipping and zero text truncation); avoid walls of boxed buttons inside forms (BNA uses 1 clean zone selector + direction toggle; Hourly uses 1 unified Brushed-Gold Duration Slider + compact `− / +` stepper); Date & Time across **both** Customer (`#dtPickerModal`) and Admin (`#adminDtModal`) uses the **Apple iOS Frameless Calendar + 3-Column Scroll-Wheel Time Drum** (`92dvh` mobile-safe); Pin-on-Map modal auto-advances `Pickup → Drop-off` with inside-map `Pickup | Drop-off` & `My Location · Theme · Reset` controls; Chauffeur Standards accordion is frameless hairline rows; and **strictly use valid Tailwind v3 opacity/spacing steps** (no `/12`, `/18`, `/22`, `/92`, or `py-22`).
 4. **Executive Icon Language:** Prefer crisp Lucide-style stroke icons (`1.8`–`2` stroke-width with `title`/`aria-label`) over text-heavy utility buttons.
 5. **Concise Copy & Mobile Rhythm:** Keep copy scannable (collapsed Policies & FAQ by default, 4-tile Fleet specs, horizontal mobile Experience swipe strip, 2-col mobile Regional/Services grids, sticky mobile bottom bars & bottom-sheet modals).
 6. **Out-of-Scope Tracking:** Always log any new feature beyond Phase 1 (`Ref 0F80FC91`) in `OUT_OF_SCOPE_LOG.md`.
