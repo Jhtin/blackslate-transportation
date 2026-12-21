@@ -480,10 +480,23 @@
                 <span class="text-slate-400">Max Luggage</span>
                 <input type="number" id="newFleetLuggage" value="8" class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian border border-white/15 text-white" />
               </label>
-              <label class="space-y-1">
-                <span class="text-slate-400">Photo URL</span>
-                <input type="text" id="newFleetImage" value="/assets/suburban-hero.jpg" class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian border border-white/15 text-white" />
-              </label>
+              <div class="sm:col-span-3 space-y-2">
+                <span class="block text-slate-400">Vehicle Photo (Upload directly or paste URL)</span>
+                <div id="newFleetUploadDrop" class="p-3 rounded-xl bg-obsidian border border-dashed border-white/15 hover:border-gold/50 flex flex-col sm:flex-row items-start sm:items-center gap-3 transition">
+                  <img id="newFleetPreview" src="/assets/suburban-hero.jpg?v=20261221bench" alt="Vehicle Preview" class="w-24 h-16 rounded-lg object-cover border border-white/10 shrink-0" />
+                  <div class="flex-1 min-w-0 w-full space-y-2">
+                    <div class="flex flex-wrap items-center gap-2">
+                      <input type="file" id="newFleetFileInput" accept="image/jpeg,image/png,image/webp" class="hidden" />
+                      <button type="button" id="newFleetUploadBtn" class="px-3.5 py-2 rounded-lg bg-gold/15 hover:bg-gold/25 border border-gold/40 text-gold-light font-semibold text-xs inline-flex items-center gap-1.5 transition">
+                        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg>
+                        <span>Upload Photo</span>
+                      </button>
+                      <span id="newFleetUploadStatus" class="text-[11px] text-slate-400">JPG, PNG, or WebP · Auto-optimized</span>
+                    </div>
+                    <input type="text" id="newFleetImage" value="/assets/suburban-hero.jpg?v=20261221bench" placeholder="Or paste /assets/... or https://... URL" class="w-full px-3 py-1.5 rounded-lg bg-graphite border border-white/10 text-[11px] text-slate-300 focus:outline-none focus:border-gold/60" />
+                  </div>
+                </div>
+              </div>
               <label class="sm:col-span-3 space-y-1">
                 <span class="text-slate-400">Executive Description</span>
                 <textarea id="newFleetDesc" rows="2" placeholder="Describe cabin features and comfort..." class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian border border-white/15 text-white"></textarea>
@@ -1386,7 +1399,7 @@
     </div>
   </div>
 
-  <script src="/bs-ui.js?v=20261222qa"></script>
-  <script src="/admin.js?v=20261222qa"></script>
+  <script src="/bs-ui.js?v=20261222upload"></script>
+  <script src="/admin.js?v=20261222upload"></script>
 </body>
 </html>

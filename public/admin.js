@@ -1324,6 +1324,131 @@
     });
   }
 
+  // =========================================================================
+  // DIRECT VEHICLE PHOTO UPLOAD (Client-Side Smart Resize + D1 Media API)
+  // =========================================================================
+  async function compressFleetImageFile(file) {
+    if (!file || !file.type || !/^image\/(jpeg|jpg|png|webp|heic|heif)$/i.test(file.type)) {
+      throw new Error('Please choose a JPG, PNG, or WebP photo.');
+    }
+    const imgUrl = URL.createObjectURL(file);
+    try {
+      const img = await new Promise((resolve, reject) => {
+        const el = new Image();
+        el.onload = () => resolve(el);
+        el.onerror = () => reject(new Error('Could not read that image file. Try JPG, PNG, or WebP.'));
+        el.src = imgUrl;
+      });
+
+      const encodeAt = async (maxDim, quality) => {
+        const scale = Math.min(1, maxDim / Math.max(img.naturalWidth || 1, img.naturalHeight || 1));
+        const w = Math.max(1, Math.round((img.naturalWidth || 1) * scale));
+        const h = Math.max(1, Math.round((img.naturalHeight || 1) * scale));
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, w, h);
+        const blob = await new Promise((res) => canvas.toBlob(res, 'image/jpeg', quality));
+        if (!blob) throw new Error('Unable to optimize photo.');
+        return blob;
+      };
+
+      let blob = await encodeAt(1400, 0.85);
+      if (blob.size > 650000) blob = await encodeAt(1200, 0.78);
+      if (blob.size > 850000) blob = await encodeAt(1000, 0.7);
+      if (blob.size > 900000) throw new Error('Photo is still too large after compression. Try a smaller image.');
+      return blob;
+    } finally {
+      URL.revokeObjectURL(imgUrl);
+    }
+  }
+
+  async function uploadFleetPhotoFile(file, { urlInput, previewImg, cardImg, statusEl, uploadBtn }) {
+    if (!file) return;
+    if (uploadBtn) uploadBtn.disabled = true;
+    if (statusEl) {
+      statusEl.className = 'text-[11px] text-gold-light';
+      statusEl.textContent = 'Optimizing photo...';
+    }
+    try {
+      const blob = await compressFleetImageFile(file);
+      if (statusEl) statusEl.textContent = `Uploading (${Math.max(1, Math.round(blob.size / 1024))} KB)...`;
+
+      const res = await fetch('/api/admin/media', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': blob.type || 'image/jpeg' },
+        body: blob,
+      });
+      const data = await res.json().catch(() => ({ ok: false, error: 'Upload failed.' }));
+      if (!res.ok || !data.ok || !data.url) {
+        throw new Error(data.error || 'Could not upload photo.');
+      }
+
+      if (urlInput) urlInput.value = data.url;
+      if (previewImg) previewImg.src = data.url;
+      if (cardImg) cardImg.src = data.url;
+      if (statusEl) {
+        statusEl.className = 'text-[11px] text-emerald-300 font-medium';
+        statusEl.textContent = `✓ Uploaded (${Math.max(1, Math.round((data.byte_size || blob.size) / 1024))} KB) — click Save Vehicle`;
+      }
+      toast('Photo uploaded — click Save Vehicle to publish');
+    } catch (err) {
+      if (statusEl) {
+        statusEl.className = 'text-[11px] text-rose-300';
+        statusEl.textContent = err?.message || 'Upload failed';
+      }
+      toast(err?.message || 'Could not upload photo', true);
+    } finally {
+      if (uploadBtn) uploadBtn.disabled = false;
+    }
+  }
+
+  function bindFleetPhotoDropzone({ dropEl, fileInput, uploadBtn, urlInput, previewImg, cardImg, statusEl }) {
+    if (!fileInput || !uploadBtn) return;
+    uploadBtn.addEventListener('click', () => fileInput.click());
+    fileInput.addEventListener('change', async () => {
+      const f = fileInput.files?.[0];
+      if (f) await uploadFleetPhotoFile(f, { urlInput, previewImg, cardImg, statusEl, uploadBtn });
+      fileInput.value = '';
+    });
+    if (urlInput && previewImg) {
+      urlInput.addEventListener('change', () => {
+        const val = urlInput.value.trim();
+        if (val) previewImg.src = val;
+      });
+    }
+    if (dropEl) {
+      ['dragenter', 'dragover'].forEach((ev) => {
+        dropEl.addEventListener(ev, (e) => {
+          e.preventDefault();
+          dropEl.classList.add('border-gold', 'bg-gold/10');
+        });
+      });
+      ['dragleave', 'drop'].forEach((ev) => {
+        dropEl.addEventListener(ev, (e) => {
+          e.preventDefault();
+          dropEl.classList.remove('border-gold', 'bg-gold/10');
+        });
+      });
+      dropEl.addEventListener('drop', async (e) => {
+        const f = e.dataTransfer?.files?.[0];
+        if (f) await uploadFleetPhotoFile(f, { urlInput, previewImg, cardImg, statusEl, uploadBtn });
+      });
+    }
+  }
+
+  // Bind + Add Vehicle photo uploader once
+  bindFleetPhotoDropzone({
+    dropEl: $('newFleetUploadDrop'),
+    fileInput: $('newFleetFileInput'),
+    uploadBtn: $('newFleetUploadBtn'),
+    urlInput: $('newFleetImage'),
+    previewImg: $('newFleetPreview'),
+    statusEl: $('newFleetUploadStatus'),
+  });
+
   function renderFleetList() {
     const ui = window.BlackSlateUI;
     const paged = ui.paginateItems(fleetCache, fleetPage, 5);
@@ -1334,7 +1459,7 @@
         (v) => `
       <div data-fleet-card="${v.id}" class="rounded-2xl bg-graphite border border-white/10 overflow-hidden text-xs">
         <div class="p-4 sm:p-5 flex flex-col sm:flex-row items-start sm:items-center gap-4">
-          <img src="${esc(v.image_url)}" alt="${esc(v.name)}" class="w-full sm:w-36 h-32 sm:h-24 object-cover rounded-xl border border-white/10 shrink-0" />
+          <img src="${esc(v.image_url)}" alt="${esc(v.name)}" data-fleet-card-img="${v.id}" class="w-full sm:w-36 h-32 sm:h-24 object-cover rounded-xl border border-white/10 shrink-0" />
           <div class="min-w-0 flex-1 space-y-1.5">
             <div class="flex flex-wrap items-center gap-2">
               <h4 class="text-sm sm:text-base font-semibold text-white truncate">${esc(v.name)}</h4>
@@ -1389,10 +1514,6 @@
               <span class="text-slate-400">Max Luggage</span>
               <input name="max_luggage" type="number" value="${v.max_luggage}" class="w-full px-3 py-2 rounded-xl bg-obsidian border border-white/15 text-white" />
             </label>
-            <label class="sm:col-span-2 space-y-1">
-              <span class="text-slate-400">Photo URL</span>
-              <input name="image_url" value="${esc(v.image_url)}" class="w-full px-3 py-2 rounded-xl bg-obsidian border border-white/15 text-white" />
-            </label>
             <label class="space-y-1">
               <span class="text-slate-400">Color</span>
               <input name="color" value="${esc(v.color)}" class="w-full px-3 py-2 rounded-xl bg-obsidian border border-white/15 text-white" />
@@ -1401,6 +1522,23 @@
               <span class="text-slate-400">Year</span>
               <input name="year" type="number" value="${v.year}" class="w-full px-3 py-2 rounded-xl bg-obsidian border border-white/15 text-white" />
             </label>
+            <div class="sm:col-span-4 space-y-1.5">
+              <span class="block text-slate-400">Vehicle Photo (Upload directly or paste URL)</span>
+              <div class="fleet-photo-drop p-3 rounded-xl bg-obsidian border border-dashed border-white/15 hover:border-gold/50 flex flex-col sm:flex-row items-start sm:items-center gap-3 transition">
+                <img src="${esc(v.image_url)}" alt="${esc(v.name)} preview" class="fleet-photo-preview w-24 h-16 rounded-lg object-cover border border-white/10 shrink-0" />
+                <div class="flex-1 min-w-0 w-full space-y-2">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <input type="file" accept="image/jpeg,image/png,image/webp" class="fleet-photo-file hidden" />
+                    <button type="button" class="fleet-photo-upload-btn px-3.5 py-2 rounded-lg bg-gold/15 hover:bg-gold/25 border border-gold/40 text-gold-light font-semibold text-xs inline-flex items-center gap-1.5 transition">
+                      <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg>
+                      <span>Upload Photo</span>
+                    </button>
+                    <span class="fleet-photo-status text-[11px] text-slate-400">JPG, PNG, or WebP · Drag &amp; drop or tap to choose</span>
+                  </div>
+                  <input name="image_url" value="${esc(v.image_url)}" placeholder="Or paste /assets/... or https://... URL" class="w-full px-3 py-1.5 rounded-lg bg-graphite border border-white/10 text-[11px] text-slate-300 focus:outline-none focus:border-gold/60" />
+                </div>
+              </div>
+            </div>
             <label class="sm:col-span-4 space-y-1">
               <span class="text-slate-400">Description</span>
               <textarea name="description" rows="3" class="w-full px-3 py-2 rounded-xl bg-obsidian border border-white/15 text-white">${esc(v.description)}</textarea>
@@ -1474,6 +1612,16 @@
     });
 
     document.querySelectorAll('.fleet-edit-form').forEach((form) => {
+      const card = form.closest('[data-fleet-card]');
+      bindFleetPhotoDropzone({
+        dropEl: form.querySelector('.fleet-photo-drop'),
+        fileInput: form.querySelector('.fleet-photo-file'),
+        uploadBtn: form.querySelector('.fleet-photo-upload-btn'),
+        urlInput: form.querySelector('input[name="image_url"]'),
+        previewImg: form.querySelector('.fleet-photo-preview'),
+        cardImg: card?.querySelector('[data-fleet-card-img]'),
+        statusEl: form.querySelector('.fleet-photo-status'),
+      });
       form.addEventListener('submit', async (e) => {
         e.preventDefault();
         await withSubmitLock(form, async () => {
@@ -3059,6 +3207,11 @@
         return;
       }
       e.target.reset();
+      if ($('newFleetPreview')) $('newFleetPreview').src = '/assets/suburban-hero.jpg?v=20261221bench';
+      if ($('newFleetUploadStatus')) {
+        $('newFleetUploadStatus').className = 'text-[11px] text-slate-400';
+        $('newFleetUploadStatus').textContent = 'JPG, PNG, or WebP · Auto-optimized';
+      }
       collapseDrawer('addFleetWrap');
       toast('Vehicle added to fleet');
       loadFleet();

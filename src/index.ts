@@ -95,6 +95,70 @@ function json(data: unknown, status = 200, extraHeaders?: Record<string, string>
 }
 
 const MAX_JSON_BODY_BYTES = 65536; // 64 KiB
+const MAX_MEDIA_UPLOAD_BYTES = 921600; // 900 KiB compressed fleet image cap
+
+function detectImageMimeFromBytes(bytes: Uint8Array): { mime: string; ext: string } | null {
+  if (bytes.length < 12) return null;
+  // JPEG: FF D8 FF
+  if (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) {
+    return { mime: 'image/jpeg', ext: 'jpg' };
+  }
+  // PNG: 89 50 4E 47 0D 0A 1A 0A
+  if (
+    bytes[0] === 0x89 &&
+    bytes[1] === 0x50 &&
+    bytes[2] === 0x4e &&
+    bytes[3] === 0x47 &&
+    bytes[4] === 0x0d &&
+    bytes[5] === 0x0a &&
+    bytes[6] === 0x1a &&
+    bytes[7] === 0x0a
+  ) {
+    return { mime: 'image/png', ext: 'png' };
+  }
+  // WebP: RIFF....WEBP
+  if (
+    bytes[0] === 0x52 &&
+    bytes[1] === 0x49 &&
+    bytes[2] === 0x46 &&
+    bytes[3] === 0x46 &&
+    bytes[8] === 0x57 &&
+    bytes[9] === 0x45 &&
+    bytes[10] === 0x42 &&
+    bytes[11] === 0x50
+  ) {
+    return { mime: 'image/webp', ext: 'webp' };
+  }
+  return null;
+}
+
+function uint8ToBase64(bytes: Uint8Array): string {
+  let binary = '';
+  const chunkSize = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunkSize) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + chunkSize));
+  }
+  return btoa(binary);
+}
+
+function base64ToUint8(b64: string): Uint8Array {
+  const binary = atob(b64);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  return bytes;
+}
+
+function sanitizeFleetImageUrl(raw?: string | null): string | null {
+  const val = String(raw || '').trim();
+  if (!val) return '/assets/suburban-hero.jpg?v=20261221bench';
+  if (val.length > 512 || /[\r\n<>"'`]/.test(val)) return null;
+  if (val.startsWith('/assets/') || val.startsWith('/api/media/') || val.startsWith('https://')) {
+    return val;
+  }
+  return null;
+}
 
 const HTML_CSP = [
   "default-src 'self'",
@@ -508,6 +572,42 @@ async function handleRequest(
           200,
           { 'Cache-Control': PUBLIC_EDGE_CACHE_CONTROL, 'X-Cache': 'MISS' }
         );
+        if (cache) {
+          ctx.waitUntil(cache.put(cacheKey, res.clone()));
+        }
+        return res;
+      }
+
+      // --- PUBLIC SERVE UPLOADED FLEET MEDIA (Immutable Edge-Cached Image) ---
+      const mediaMatch = pathname.match(/^\/api\/media\/([a-zA-Z0-9_-]{8,64}\.(?:jpg|png|webp))$/);
+      if (mediaMatch && method === 'GET') {
+        const mediaId = mediaMatch[1];
+        const cache = getEdgeCache();
+        const cacheKey = new Request(`${url.origin}/api/media/${mediaId}`, { method: 'GET' });
+        if (cache) {
+          const cached = await cache.match(cacheKey);
+          if (cached) {
+            const hit = new Response(cached.body, cached);
+            hit.headers.set('X-Cache', 'HIT');
+            return hit;
+          }
+        }
+        const row = await env.DB.prepare('SELECT mime_type, data_b64 FROM media_assets WHERE id = ?')
+          .bind(mediaId)
+          .first<{ mime_type: string; data_b64: string }>();
+        if (!row) {
+          return json({ ok: false, error: 'Image not found.' }, 404);
+        }
+        const bytes = base64ToUint8(row.data_b64);
+        const res = new Response(bytes.buffer as ArrayBuffer, {
+          status: 200,
+          headers: {
+            'Content-Type': row.mime_type,
+            'Cache-Control': 'public, max-age=31536000, immutable',
+            'X-Content-Type-Options': 'nosniff',
+            'X-Cache': 'MISS',
+          },
+        });
         if (cache) {
           ctx.waitUntil(cache.put(cacheKey, res.clone()));
         }
@@ -2669,6 +2769,64 @@ async function handleRequest(
           return json({ ok: true });
         }
 
+        // --- ADMIN DIRECT PHOTO UPLOAD (Fleet Vehicles — $0 D1 Media Store) ---
+        if (pathname === '/api/admin/media' && method === 'POST') {
+          const contentLen = Number(request.headers.get('Content-Length') || 0);
+          if (contentLen > MAX_MEDIA_UPLOAD_BYTES + 8192) {
+            return json({ ok: false, error: 'Image is too large (max 900 KB after compression).' }, 413);
+          }
+
+          let rawBytes: Uint8Array | null = null;
+          const ct = (request.headers.get('Content-Type') || '').toLowerCase();
+          if (ct.includes('multipart/form-data')) {
+            try {
+              const form = await request.formData();
+              const file = form.get('file');
+              if (file && typeof file !== 'string') {
+                rawBytes = new Uint8Array(await file.arrayBuffer());
+              }
+            } catch {
+              return json({ ok: false, error: 'Invalid image upload form.' }, 400);
+            }
+          } else {
+            rawBytes = new Uint8Array(await request.arrayBuffer());
+          }
+
+          if (!rawBytes || rawBytes.length === 0) {
+            return json({ ok: false, error: 'Please choose an image file to upload.' }, 400);
+          }
+          if (rawBytes.length > MAX_MEDIA_UPLOAD_BYTES) {
+            return json({ ok: false, error: 'Image is too large (max 900 KB after compression).' }, 413);
+          }
+
+          const detected = detectImageMimeFromBytes(rawBytes);
+          if (!detected) {
+            return json({ ok: false, error: 'Unsupported file format. Please upload a JPG, PNG, or WebP photo.' }, 400);
+          }
+
+          const rand = crypto.getRandomValues(new Uint8Array(8));
+          const hex = Array.from(rand, (b) => b.toString(16).padStart(2, '0')).join('');
+          const mediaId = `veh-${hex}.${detected.ext}`;
+          const b64 = uint8ToBase64(rawBytes);
+
+          await env.DB.prepare(
+            `INSERT INTO media_assets (id, mime_type, data_b64, byte_size) VALUES (?, ?, ?, ?)`
+          )
+            .bind(mediaId, detected.mime, b64, rawBytes.length)
+            .run();
+
+          return json(
+            {
+              ok: true,
+              id: mediaId,
+              url: `/api/media/${mediaId}`,
+              mime_type: detected.mime,
+              byte_size: rawBytes.length,
+            },
+            201
+          );
+        }
+
         // --- FLEET ---
         if (pathname === '/api/admin/fleet' && method === 'GET') {
           const fleet = await getFleet(env.DB, false);
@@ -2705,6 +2863,11 @@ async function handleRequest(
             return json({ ok: false, error: 'Max luggage must be between 0 and 30.' }, 400);
           }
 
+          const safeImageUrl = sanitizeFleetImageUrl(body.image_url);
+          if (!safeImageUrl) {
+            return json({ ok: false, error: 'Photo URL must be an uploaded photo, /assets/ path, or https:// URL.' }, 400);
+          }
+
           const res = await env.DB.prepare(
             `INSERT INTO fleet (name, year, make_model, color, max_passengers, max_luggage, image_url, description, amenities_json, active)
              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
@@ -2716,7 +2879,7 @@ async function handleRequest(
               body.color?.trim() || 'Obsidian Black',
               Math.round(fPax),
               Math.round(fLug),
-              body.image_url?.trim() || '/assets/suburban-hero.jpg',
+              safeImageUrl,
               body.description?.trim() || '',
               JSON.stringify(Array.isArray(body.amenities) ? body.amenities : []),
               body.active === false ? 0 : 1
@@ -2766,6 +2929,11 @@ async function handleRequest(
             }
           }
 
+          const safeImageUrl = sanitizeFleetImageUrl(body.image_url);
+          if (!safeImageUrl) {
+            return json({ ok: false, error: 'Photo URL must be an uploaded photo, /assets/ path, or https:// URL.' }, 400);
+          }
+
           await env.DB.prepare(
             `UPDATE fleet
              SET name = ?, year = ?, make_model = ?, color = ?, max_passengers = ?, max_luggage = ?,
@@ -2779,7 +2947,7 @@ async function handleRequest(
               body.color?.trim() || 'Obsidian Black',
               Math.round(fPax),
               Math.round(fLug),
-              body.image_url?.trim() || '/assets/suburban-hero.jpg',
+              safeImageUrl,
               body.description?.trim() || '',
               JSON.stringify(Array.isArray(body.amenities) ? body.amenities : []),
               nextActive,
