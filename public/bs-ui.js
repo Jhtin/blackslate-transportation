@@ -120,7 +120,7 @@
       const menu = document.createElement('div');
       menu.setAttribute('role', 'listbox');
       menu.className =
-        'bs-select-menu bs-dark-scroll hidden absolute left-0 min-w-full w-max max-w-[min(calc(100vw-2rem),26rem)] z-[80] bg-obsidian text-white border border-gold/35 rounded-2xl shadow-[0_22px_55px_rgba(9,11,16,0.55)] py-1.5 max-h-64 overflow-y-auto divide-y divide-white/[0.06]';
+        'bs-select-menu bs-dark-scroll hidden absolute left-0 min-w-full w-max max-w-[min(calc(100vw-2rem),26rem)] z-[80] bg-[#12151C] text-white border border-white/[0.12] rounded-2xl shadow-[0_24px_60px_rgba(0,0,0,0.68)] py-1.5 max-h-64 overflow-y-auto divide-y divide-white/[0.06]';
       wrap.appendChild(menu);
 
       const entry = { select, wrap, trigger, labelEl, chevron, menu };

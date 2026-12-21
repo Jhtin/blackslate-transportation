@@ -10,8 +10,8 @@
   <link rel="manifest" href="/manifest.json" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/bs-ui.css?v=20261221z" />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/bs-ui.css?v=20261222lg3" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" media="print" onload="this.media='all'" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -22,7 +22,7 @@
       theme: {
         extend: {
           fontFamily: {
-            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+            sans: ['"Plus Jakarta Sans"', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
             serif: ['"Cormorant Garamond"', 'Georgia', 'serif']
           },
           colors: {
@@ -69,10 +69,10 @@
   <!-- ===================================================================== -->
   <!-- SIGN-IN GATE                                                          -->
   <!-- ===================================================================== -->
-  <section id="loginView" class="min-h-screen flex items-center justify-center p-4 bg-[radial-gradient(circle_at_top,rgba(200,169,106,0.12),transparent_55%)]">
-    <div class="w-full max-w-md bs-elev-luxe bg-graphite border border-gold/35 rounded-3xl p-8 space-y-6 gold-top-accent">
+  <section id="loginView" class="min-h-screen flex items-center justify-center p-4 bg-[#080A0F]">
+    <div class="w-full max-w-md bs-modal-sheet border rounded-[22px] p-8 space-y-6">
       <div class="text-center space-y-2.5">
-        <img src="/assets/logo-gold-nsew.png" alt="BlackSlate Logo" class="bs-crest-glow w-16 h-16 mx-auto object-contain" />
+        <img src="/assets/logo-gold-nsew.png" alt="BlackSlate Logo" class="w-16 h-16 mx-auto object-contain" />
         <p class="text-[10px] font-semibold uppercase tracking-[0.26em] text-gold">BlackSlate Transportation</p>
         <h1 class="font-serif text-3xl font-semibold text-white">Dispatch Command Center</h1>
         <p class="text-xs text-slate-400">Sign in to manage reservations, fleet, BNA flat rates, promos, and SMS/Email dispatch.</p>
@@ -80,10 +80,10 @@
       <form id="loginForm" class="space-y-4">
         <div class="space-y-1.5">
           <label for="adminPassword" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-300">Admin Password</label>
-          <input type="password" id="adminPassword" required autocomplete="current-password" placeholder="Enter your password" class="w-full min-h-[48px] px-4 py-3 rounded-xl bg-obsidian border border-white/15 text-white placeholder-slate-500 focus:outline-none focus:border-gold transition" />
+          <input type="password" id="adminPassword" required autocomplete="current-password" placeholder="Enter your password" class="w-full min-h-[48px] px-4 py-3 rounded-xl bg-[#0B0E14] border border-white/[0.12] text-white placeholder-slate-500 focus:outline-none focus:border-gold/60 transition" />
         </div>
         <p id="loginError" class="hidden text-xs text-red-300 bg-red-500/15 border border-red-400/40 rounded-xl px-3.5 py-2.5"></p>
-        <button type="submit" id="loginBtn" class="btn-gold-sheen w-full min-h-[48px] py-3 rounded-xl bg-gradient-to-r from-gold-light via-gold to-gold-dark hover:brightness-105 text-obsidian font-semibold text-xs tracking-[0.16em] uppercase transition shadow-lg shadow-gold/20">
+        <button type="submit" id="loginBtn" class="w-full min-h-[48px] py-3 rounded-xl bg-[#F4F1EA] hover:bg-white text-[#090B10] font-bold text-xs tracking-[0.14em] uppercase active:scale-[0.99] transition">
           Sign In
         </button>
       </form>
@@ -816,10 +816,9 @@
   <!-- ===================================================================== -->
   <!-- QUICK MANUAL PHONE / TEXT BOOKING MODAL (Calm Progressive Disclosure) -->
   <!-- ===================================================================== -->
-  <div id="manualBookingModal" class="hidden fixed inset-0 z-50 bg-obsidian/80 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="bs-modal-panel-in relative w-full max-w-xl bg-graphite border-t sm:border border-gold/35 rounded-t-3xl sm:rounded-3xl shadow-[0_32px_90px_rgba(0,0,0,0.7)] overflow-hidden max-h-[92vh] flex flex-col">
-      <div class="absolute top-0 inset-x-0 h-[2px] bg-gradient-to-r from-transparent via-gold to-transparent"></div>
-      <div class="sm:hidden pt-2.5 flex justify-center"><span class="w-10 h-1 rounded-full bg-white/20"></span></div>
+  <div id="manualBookingModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-xl flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bs-modal-sheet bs-modal-panel-in relative w-full max-w-xl border-t sm:border rounded-t-[24px] sm:rounded-[20px] overflow-hidden max-h-[92vh] flex flex-col">
+      <div class="sm:hidden pt-2.5 flex justify-center"><span class="w-9 h-1 rounded-full bg-white/20"></span></div>
       <div class="px-6 py-4 border-b border-white/10 flex items-center justify-between gap-3">
         <div>
           <p class="text-[10px] font-semibold uppercase tracking-[0.22em] text-gold">Direct Dispatch</p>
@@ -1014,7 +1013,7 @@
         <div id="mbErrorAlert" class="hidden p-3.5 rounded-xl bg-red-500/10 border border-red-400/40 text-red-200 text-xs leading-relaxed space-y-2"></div>
         <div class="flex justify-end gap-2 pt-3 border-t border-white/10">
           <button type="button" id="cancelManualBookingBtn" class="px-4 py-2.5 rounded-full bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 text-slate-200 font-medium transition">Cancel</button>
-          <button type="submit" id="mbSubmitBtn" class="btn-gold-sheen px-5 sm:px-6 py-2.5 rounded-full bg-gradient-to-r from-gold-light via-gold to-gold-dark text-obsidian font-semibold inline-flex items-center gap-1.5 shadow-lg transition">
+          <button type="submit" id="mbSubmitBtn" class="px-5 sm:px-6 py-2.5 rounded-full bg-[#F4F1EA] hover:bg-white text-[#090B10] font-bold inline-flex items-center gap-1.5 active:scale-[0.98] transition">
             <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
             <span>Save &amp; Add to Calendar</span>
           </button>
@@ -1026,10 +1025,9 @@
   <!-- ===================================================================== -->
   <!-- SMART DISPATCH & SCHEDULING VALIDATION MODAL                          -->
   <!-- ===================================================================== -->
-  <div id="dispatchModal" class="hidden fixed inset-0 z-50 bg-obsidian/85 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="bs-modal-panel-in relative w-full max-w-2xl bg-graphite border-t sm:border border-gold/35 rounded-t-3xl sm:rounded-3xl shadow-[0_32px_90px_rgba(0,0,0,0.7)] overflow-hidden max-h-[92vh] flex flex-col">
-      <div class="absolute top-0 inset-x-0 h-[2px] bg-gradient-to-r from-transparent via-gold to-transparent"></div>
-      <div class="sm:hidden pt-2.5 flex justify-center"><span class="w-10 h-1 rounded-full bg-white/20"></span></div>
+  <div id="dispatchModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-xl flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bs-modal-sheet bs-modal-panel-in relative w-full max-w-2xl border-t sm:border rounded-t-[24px] sm:rounded-[20px] overflow-hidden max-h-[92vh] flex flex-col">
+      <div class="sm:hidden pt-2.5 flex justify-center"><span class="w-9 h-1 rounded-full bg-white/20"></span></div>
       <div class="px-6 py-4 border-b border-white/10 flex items-center justify-between gap-3">
         <div>
           <p class="text-[10px] font-semibold uppercase tracking-[0.22em] text-gold">Smart Dispatch Validation</p>
@@ -1102,10 +1100,9 @@
   <!-- ===================================================================== -->
   <!-- ADMIN APPLE iOS DATE & TIME PICKER MODAL (Frameless Calendar + Wheel) -->
   <!-- ===================================================================== -->
-  <div id="adminDtModal" class="hidden fixed inset-0 z-[60] bg-obsidian/80 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-5">
-    <div class="bs-modal-panel-in relative w-full max-w-2xl bg-obsidian text-white border-t sm:border border-gold/35 rounded-t-3xl sm:rounded-3xl shadow-[0_32px_90px_rgba(0,0,0,0.75)] overflow-hidden flex flex-col max-h-[90vh] sm:max-h-[92vh]">
-      <div class="absolute top-0 inset-x-0 h-[2px] bg-gradient-to-r from-transparent via-gold to-transparent"></div>
-      <div class="sm:hidden pt-2.5 flex justify-center"><span class="w-10 h-1 rounded-full bg-white/20"></span></div>
+  <div id="adminDtModal" class="hidden fixed inset-0 z-[60] bg-black/75 backdrop-blur-xl flex items-end sm:items-center justify-center p-0 sm:p-5">
+    <div class="bs-modal-sheet bs-modal-panel-in relative w-full max-w-2xl text-white border-t sm:border rounded-t-[24px] sm:rounded-[20px] overflow-hidden flex flex-col max-h-[90vh] sm:max-h-[92vh]">
+      <div class="sm:hidden pt-2.5 flex justify-center"><span class="w-9 h-1 rounded-full bg-white/20"></span></div>
 
       <div class="px-5 sm:px-6 py-4 border-b border-white/10 flex items-center justify-between gap-3">
         <div>
@@ -1169,7 +1166,7 @@
           <button type="button" id="adminDtNextOpenBtn" class="px-4 py-2.5 rounded-full bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 hover:border-gold/40 text-slate-200 hover:text-gold-light font-medium text-xs transition">
             Next Open
           </button>
-          <button type="button" id="confirmAdminDtBtn" class="btn-gold-sheen px-5 sm:px-6 py-2.5 rounded-full bg-gradient-to-r from-gold-light via-gold to-gold-dark text-obsidian font-semibold text-xs uppercase tracking-[0.14em] inline-flex items-center gap-1.5 transition shadow-lg">
+          <button type="button" id="confirmAdminDtBtn" class="px-5 sm:px-6 py-2.5 rounded-full bg-[#F4F1EA] hover:bg-white text-[#090B10] font-bold text-xs uppercase tracking-[0.08em] inline-flex items-center gap-1.5 active:scale-[0.98] transition">
             <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
             <span>Confirm</span>
           </button>
@@ -1181,10 +1178,9 @@
   <!-- ===================================================================== -->
   <!-- CHAUFFEUR TRIP BRIEF & LIVE ROUTE MAP MODAL (Grab / Uber Driver UX)   -->
   <!-- ===================================================================== -->
-  <div id="tripBriefModal" class="hidden fixed inset-0 z-50 bg-obsidian/85 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="bs-modal-panel-in relative w-full max-w-2xl bg-graphite border-t sm:border border-gold/35 rounded-t-3xl sm:rounded-3xl shadow-[0_32px_90px_rgba(0,0,0,0.75)] overflow-hidden max-h-[94vh] flex flex-col">
-      <div class="absolute top-0 inset-x-0 h-[2px] bg-gradient-to-r from-transparent via-gold to-transparent"></div>
-      <div class="sm:hidden pt-2.5 flex justify-center"><span class="w-10 h-1 rounded-full bg-white/20"></span></div>
+  <div id="tripBriefModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-xl flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bs-modal-sheet bs-modal-panel-in relative w-full max-w-2xl border-t sm:border rounded-t-[24px] sm:rounded-[20px] overflow-hidden max-h-[94vh] flex flex-col">
+      <div class="sm:hidden pt-2.5 flex justify-center"><span class="w-9 h-1 rounded-full bg-white/20"></span></div>
 
       <!-- Compact Driver Header: Time, Status, Fare & Close -->
       <div class="px-5 sm:px-6 py-3.5 border-b border-white/10 flex items-center justify-between gap-3 shrink-0">
@@ -1232,11 +1228,11 @@
         <!-- 4. COMPACT LIVE ROUTE MAP -->
         <div class="relative rounded-2xl overflow-hidden border border-white/10 bg-obsidian admin-map-dark">
           <div id="tbMapCanvas" class="w-full h-44 sm:h-52 z-0"></div>
-          <div id="tbMapStats" class="absolute top-2.5 right-2.5 z-[400] px-2.5 py-1 rounded-full bg-obsidian/90 backdrop-blur-md border border-gold/35 text-[11px] text-slate-200 shadow-lg">
+          <div id="tbMapStats" class="bs-liquid-pill absolute top-2.5 right-2.5 z-[400] px-3 py-1 rounded-full text-[11px] text-slate-100">
             Loading live route...
           </div>
           <div id="tbMapOverlayLink" class="absolute bottom-2.5 right-2.5 z-[400]"></div>
-          <div class="absolute bottom-2.5 left-2.5 z-[400] flex items-center gap-2 text-[10px] bg-obsidian/85 backdrop-blur-md border border-white/10 px-2.5 py-1 rounded-full">
+          <div class="bs-liquid-pill absolute bottom-2.5 left-2.5 z-[400] flex items-center gap-2 text-[10px] px-2.5 py-1 rounded-full">
             <span class="inline-flex items-center gap-1 text-gold-light"><span class="w-2 h-2 rounded-full bg-gold"></span>Pickup</span>
             <span class="text-white/20">·</span>
             <span class="inline-flex items-center gap-1 text-emerald-300"><span class="w-2 h-2 rounded-full bg-emerald-400"></span>Drop-off</span>
@@ -1255,10 +1251,9 @@
   <!-- ===================================================================== -->
   <!-- GRAB / UBER PAYMENT COLLECTION & COMPLETE TRIP SUMMARY MODAL          -->
   <!-- ===================================================================== -->
-  <div id="completeTripModal" class="hidden fixed inset-0 z-[60] bg-obsidian/85 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="bs-modal-panel-in relative w-full max-w-md bg-graphite border-t sm:border border-emerald-400/35 rounded-t-3xl sm:rounded-3xl shadow-[0_32px_90px_rgba(0,0,0,0.8)] overflow-hidden max-h-[92vh] flex flex-col">
-      <div class="absolute top-0 inset-x-0 h-[2px] bg-gradient-to-r from-transparent via-emerald-400 to-transparent"></div>
-      <div class="sm:hidden pt-2.5 flex justify-center"><span class="w-10 h-1 rounded-full bg-white/20"></span></div>
+  <div id="completeTripModal" class="hidden fixed inset-0 z-[60] bg-black/75 backdrop-blur-xl flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bs-modal-sheet bs-modal-panel-in relative w-full max-w-md border-t sm:border rounded-t-[24px] sm:rounded-[20px] overflow-hidden max-h-[92vh] flex flex-col">
+      <div class="sm:hidden pt-2.5 flex justify-center"><span class="w-9 h-1 rounded-full bg-white/20"></span></div>
 
       <!-- Top Close + Eyebrow -->
       <div class="px-5 pt-4 pb-2 flex items-center justify-between gap-2 shrink-0">
@@ -1319,7 +1314,7 @@
         <button type="button" id="cancelCompleteModalBtn" class="min-h-[44px] px-4 py-2.5 rounded-full bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 text-slate-200 font-medium text-xs transition">
           Back
         </button>
-        <button type="button" id="confirmCompleteTripBtn" class="btn-gold-sheen flex-1 min-h-[46px] px-5 py-2.5 rounded-full bg-gradient-to-r from-emerald-400 to-emerald-500 text-obsidian font-semibold text-xs inline-flex items-center justify-center gap-2 shadow-lg shadow-emerald-500/25 active:scale-[0.98] transition">
+        <button type="button" id="confirmCompleteTripBtn" class="flex-1 min-h-[46px] px-5 py-2.5 rounded-full bg-emerald-400 hover:bg-emerald-300 text-[#090B10] font-bold text-xs inline-flex items-center justify-center gap-2 active:scale-[0.98] transition">
           <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
           <span>Payment Collected · Complete Ride</span>
         </button>
@@ -1339,7 +1334,7 @@
         <span>Calendar</span>
       </button>
       <div class="flex flex-col items-center justify-center -mt-3.5">
-        <button type="button" id="mobileNewBookingBtn" title="Log Phone Booking" aria-label="Log Phone Booking" class="w-12 h-12 rounded-2xl bg-gradient-to-br from-gold-light via-gold to-gold-dark text-obsidian shadow-lg shadow-gold/30 flex items-center justify-center active:scale-95 transition">
+        <button type="button" id="mobileNewBookingBtn" title="Log Phone Booking" aria-label="Log Phone Booking" class="w-12 h-12 rounded-2xl bg-[#F4F1EA] hover:bg-white text-[#090B10] shadow-[0_12px_28px_rgba(0,0,0,0.45)] flex items-center justify-center active:scale-95 transition">
           <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
         </button>
         <span class="text-[9px] font-semibold text-gold-light mt-1">Book</span>
@@ -1357,8 +1352,8 @@
   </nav>
 
   <!-- Mobile "More" Bottom Sheet (Fleet / Rates / Vouchers / Settings / Live Site) -->
-  <div id="adminMobileMoreSheet" class="hidden lg:hidden fixed inset-0 z-50 bg-obsidian/80 backdrop-blur-sm flex items-end justify-center">
-    <div class="w-full max-w-md bg-graphite border-t border-gold/35 rounded-t-3xl p-5 space-y-4 shadow-2xl" style="padding-bottom: max(1.25rem, env(safe-area-inset-bottom));">
+  <div id="adminMobileMoreSheet" class="hidden lg:hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-xl flex items-end justify-center">
+    <div class="bs-modal-sheet w-full max-w-md border-t rounded-t-[24px] p-5 space-y-4" style="padding-bottom: max(1.25rem, env(safe-area-inset-bottom));">
       <div class="flex justify-center"><span class="w-10 h-1 rounded-full bg-white/20"></span></div>
       <div class="flex items-center justify-between">
         <p class="text-[10px] font-semibold uppercase tracking-[0.22em] text-gold">Chauffeur Controls</p>
@@ -1391,7 +1386,7 @@
     </div>
   </div>
 
-  <script src="/bs-ui.js?v=20261221z"></script>
-  <script src="/admin.js?v=20261221z"></script>
+  <script src="/bs-ui.js?v=20261222lg3"></script>
+  <script src="/admin.js?v=20261222lg3"></script>
 </body>
 </html>

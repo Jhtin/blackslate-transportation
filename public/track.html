@@ -10,15 +10,15 @@
   <link rel="manifest" href="/manifest.json" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/bs-ui.css?v=20261221r" />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/bs-ui.css?v=20261222lg3" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
       theme: {
         extend: {
           fontFamily: {
-            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+            sans: ['"Plus Jakarta Sans"', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
             serif: ['"Cormorant Garamond"', 'Georgia', 'serif']
           },
           colors: {
@@ -56,24 +56,24 @@
       <p class="text-xs sm:text-sm text-slate-400">Enter your booking reference and email (or last 4 digits of your phone) to view status, download your .ics invite, or print a corporate receipt.</p>
     </div>
 
-    <form id="lookupForm" class="bs-elev-luxe p-6 rounded-3xl bg-graphite border border-gold/35 space-y-4">
+    <form id="lookupForm" class="p-6 rounded-2xl bg-[#12151C] border border-white/[0.08] space-y-4">
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <label class="space-y-1.5 text-xs">
-          <span class="text-slate-300 font-semibold uppercase tracking-wider text-[11px]">Booking Reference *</span>
-          <input type="text" id="refInput" required placeholder="e.g., BS-497EF5" class="w-full min-h-[48px] px-4 py-3 rounded-xl bg-obsidian border border-white/15 text-white uppercase font-mono placeholder-slate-500 focus:outline-none focus:border-gold" />
+          <span class="text-slate-400 font-medium uppercase tracking-wider text-[10px]">Booking Reference *</span>
+          <input type="text" id="refInput" required placeholder="e.g., BS-497EF5" class="w-full min-h-[48px] px-4 py-3 rounded-xl bg-[#0B0E14] border border-white/[0.09] text-white uppercase font-mono placeholder-slate-500 focus:outline-none focus:border-white/30" />
         </label>
         <label class="space-y-1.5 text-xs">
-          <span class="text-slate-300 font-semibold uppercase tracking-wider text-[11px]">Email or Last 4 of Phone *</span>
-          <input type="text" id="contactInput" required placeholder="you@company.com or 0199" class="w-full min-h-[48px] px-4 py-3 rounded-xl bg-obsidian border border-white/15 text-white placeholder-slate-500 focus:outline-none focus:border-gold" />
+          <span class="text-slate-400 font-medium uppercase tracking-wider text-[10px]">Email or Last 4 of Phone *</span>
+          <input type="text" id="contactInput" required placeholder="you@company.com or 0199" class="w-full min-h-[48px] px-4 py-3 rounded-xl bg-[#0B0E14] border border-white/[0.09] text-white placeholder-slate-500 focus:outline-none focus:border-white/30" />
         </label>
       </div>
-      <p id="lookupError" class="hidden text-xs text-red-300 bg-red-500/15 border border-red-400/40 rounded-xl px-4 py-2.5"></p>
-      <button type="submit" id="lookupBtn" class="btn-gold-sheen w-full min-h-[48px] py-3 rounded-xl bg-gradient-to-r from-gold-light via-gold to-gold-dark text-obsidian font-semibold text-xs uppercase tracking-[0.16em] transition shadow-lg">
+      <p id="lookupError" class="hidden text-xs text-rose-100 bg-rose-950/65 border border-rose-500/60 rounded-xl px-4 py-2.5"></p>
+      <button type="submit" id="lookupBtn" class="w-full min-h-[48px] py-3 rounded-[12px] bg-[#F4F1EA] hover:bg-white text-[#090B10] font-bold text-xs uppercase tracking-[0.1em] active:scale-[0.99] transition">
         Check Reservation Status
       </button>
     </form>
 
-    <section id="resultCard" class="hidden bs-modal-panel-in relative overflow-hidden bs-elev-luxe rounded-3xl bg-graphite border border-gold/35"></section>
+    <section id="resultCard" class="hidden bs-modal-panel-in relative overflow-hidden rounded-2xl bg-[#12151C] border border-white/[0.09]"></section>
   </main>
 
   <footer class="border-t border-white/10 py-6 text-center text-xs text-slate-500 space-y-2">

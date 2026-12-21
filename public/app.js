@@ -570,14 +570,14 @@
     $('ratesZonesTable').innerHTML = paged.slice
       .map(
         (z) => `
-      <button type="button" data-pick-zone="${z.id}" class="pick-zone-pill md:bs-elev-pill w-full px-4 py-3.5 md:px-5 md:py-4 rounded-none md:rounded-2xl bg-transparent md:bg-graphite/60 md:border md:border-white/[0.07] md:hover:border-gold/45 active:bg-white/[0.04] flex items-center justify-between gap-3 text-left transition group">
+      <button type="button" data-pick-zone="${z.id}" class="pick-zone-pill w-full px-4 py-3.5 md:px-5 md:py-4 bg-transparent hover:bg-white/[0.03] active:bg-white/[0.05] flex items-center justify-between gap-3 text-left transition group">
         <div class="min-w-0">
-          <p class="text-[13px] md:text-sm font-semibold text-white leading-snug truncate">${escapeHtml(z.name)}</p>
+          <p class="text-[13px] md:text-sm font-semibold text-white group-hover:text-gold-light leading-snug truncate transition">${escapeHtml(z.name)}</p>
           <p class="text-[11px] text-slate-400 mt-0.5 truncate">${escapeHtml(z.origin_label)}</p>
         </div>
         <div class="flex items-center gap-2.5 shrink-0">
-          <span class="font-serif text-lg sm:text-xl font-semibold text-white md:text-gold-light tabular-nums">${fmtMoney(z.flat_rate)}</span>
-          <span class="text-slate-500 md:w-8 md:h-8 md:rounded-full md:bg-obsidian/80 md:border md:border-white/10 md:group-hover:border-gold/40 md:group-hover:bg-gold md:text-gold-light md:group-hover:text-obsidian flex items-center justify-center transition">
+          <span class="font-serif text-lg sm:text-xl font-semibold text-white tabular-nums">${fmtMoney(z.flat_rate)}</span>
+          <span class="text-slate-500 group-hover:text-white flex items-center justify-center transition">
             <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
           </span>
         </div>
@@ -632,58 +632,48 @@
 
     $('summaryVehicle').textContent = v.name;
     $('fleetContainer').innerHTML = `
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-14 items-center">
-        <div class="lg:col-span-6 space-y-2 sm:space-y-3 -mx-4 md:mx-0">
-          <div class="relative md:bs-elev-luxe rounded-none md:rounded-3xl overflow-hidden bg-graphite md:border md:border-white/[0.08]">
-            <img id="fleetMainImg" src="${escapeHtml(v.image_url)}" alt="${escapeHtml(v.name)} Exterior" loading="lazy" decoding="async" class="w-full h-64 sm:h-80 object-cover transition duration-300" />
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-12 items-center">
+        <div class="lg:col-span-6 -mx-4 md:mx-0">
+          <div class="relative rounded-none md:rounded-2xl overflow-hidden bg-[#12151C] md:border md:border-white/[0.08]">
+            <img id="fleetMainImg" src="${escapeHtml(v.image_url)}" alt="${escapeHtml(v.name)} Exterior" loading="lazy" decoding="async" class="w-full h-64 sm:h-[360px] object-cover transition duration-300" />
             <div class="md:hidden absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-[#080A0F]/75 to-transparent pointer-events-none"></div>
-            <div class="md:hidden absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#080A0F] via-[#080A0F]/60 to-transparent pointer-events-none"></div>
-            <!-- Phone Floating Liquid Glass Angle Switcher -->
-            <div class="md:hidden absolute bottom-3 left-4 z-10 bs-liquid-pill p-1 rounded-full inline-flex items-center gap-1 text-[11px] font-medium">
-              <button type="button" data-fleet-src="${escapeHtml(v.image_url)}" class="fleet-thumb px-3 py-1 rounded-full bg-white/15 text-white border border-transparent transition">Exterior</button>
-              <button type="button" data-fleet-src="/assets/suburban-interior.jpg?v=20261221bench" class="fleet-thumb px-3 py-1 rounded-full text-slate-300 border border-transparent transition">8-Seat Bench</button>
+            <div class="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#080A0F]/85 via-[#080A0F]/35 to-transparent pointer-events-none"></div>
+            <!-- Unified Floating Liquid Glass Angle Switcher (Phone & Desktop) -->
+            <div class="absolute bottom-3.5 left-4 z-10 bs-liquid-pill p-1 rounded-full inline-flex items-center gap-1 text-[11px] font-medium">
+              <button type="button" data-fleet-src="${escapeHtml(v.image_url)}" class="fleet-thumb px-3.5 py-1.5 rounded-full bg-white/15 text-white border border-transparent transition">Exterior</button>
+              <button type="button" data-fleet-src="/assets/suburban-interior.jpg?v=20261221bench" class="fleet-thumb px-3.5 py-1.5 rounded-full text-slate-300 hover:text-white border border-transparent transition">8-Seat Bench</button>
             </div>
           </div>
-          <div class="hidden md:grid grid-cols-2 gap-3">
-            <button type="button" data-fleet-src="${escapeHtml(v.image_url)}" class="fleet-thumb group relative rounded-2xl overflow-hidden border border-gold shadow-md text-left">
-              <img src="${escapeHtml(v.image_url)}" alt="2025 Suburban Exterior" loading="lazy" decoding="async" class="w-full h-24 object-cover group-hover:scale-105 transition" />
-              <span class="absolute bottom-1 left-2 px-2 py-0.5 rounded bg-obsidian/85 text-[10px] font-medium text-white">Exterior</span>
-            </button>
-            <button type="button" data-fleet-src="/assets/suburban-interior.jpg?v=20261221bench" class="fleet-thumb group relative rounded-2xl overflow-hidden border border-white/10 hover:border-gold/50 shadow-md text-left">
-              <img src="/assets/suburban-interior.jpg?v=20261221bench" alt="2025 Suburban 8-Seater Bench Leather Cabin" loading="lazy" decoding="async" class="w-full h-24 object-cover group-hover:scale-105 transition" />
-              <span class="absolute bottom-1 left-2 px-2 py-0.5 rounded bg-obsidian/85 text-[10px] font-medium text-gold-light">8-Seat Bench Cabin</span>
-            </button>
-          </div>
         </div>
-        <div class="lg:col-span-6 space-y-3.5 sm:space-y-6">
-          <div class="space-y-1 md:space-y-3">
-            <p class="text-[10px] md:text-[11px] font-medium md:font-semibold uppercase tracking-[0.2em] md:tracking-[0.26em] text-slate-400 md:text-gold">Flagship Vehicle</p>
+        <div class="lg:col-span-6 space-y-4 sm:space-y-6">
+          <div class="space-y-1.5 md:space-y-2.5">
+            <p class="text-[10px] md:text-[11px] font-medium uppercase tracking-[0.2em] text-slate-400">Flagship Vehicle</p>
             <h2 class="font-serif text-[28px] sm:text-4xl font-semibold tracking-tight text-white leading-tight">
               ${escapeHtml(v.name)}
             </h2>
-            <p id="fleetDescText" class="hidden md:block text-sm text-slate-300/90 leading-relaxed font-light">${escapeHtml(v.description)}</p>
+            <p id="fleetDescText" class="hidden md:block text-sm text-slate-400 leading-relaxed">${escapeHtml(v.description)}</p>
           </div>
 
-          <div class="rounded-2xl md:rounded-none bg-[#12151C] md:bg-transparent border border-white/[0.07] md:border-0 divide-y divide-white/[0.07] md:divide-y-0 md:grid md:grid-cols-2 md:gap-3 text-xs overflow-hidden md:overflow-visible">
-            <div class="px-4 py-3 md:p-4 md:rounded-2xl md:bg-graphite/50 md:border md:border-white/[0.07] flex items-center justify-between md:block">
-              <p class="text-[11px] md:text-[10px] md:uppercase md:tracking-[0.16em] text-slate-400 md:text-gold">Capacity</p>
-              <p class="font-semibold text-white md:mt-1">${v.max_passengers} Guests · ${v.max_luggage} Bags</p>
+          <div class="rounded-2xl bg-[#12151C] border border-white/[0.07] divide-y divide-white/[0.07] text-xs overflow-hidden">
+            <div class="px-4 py-3.5 flex items-center justify-between gap-3">
+              <p class="text-[11px] text-slate-400">Capacity</p>
+              <p class="font-semibold text-white">${v.max_passengers} Guests · ${v.max_luggage} Bags</p>
             </div>
-            <div class="px-4 py-3 md:p-4 md:rounded-2xl md:bg-graphite/50 md:border md:border-white/[0.07] flex items-center justify-between md:block">
-              <p class="text-[11px] md:text-[10px] md:uppercase md:tracking-[0.16em] text-slate-400 md:text-gold">Seating</p>
-              <p class="font-semibold text-white md:mt-1">3-Across Middle Bench · Leather</p>
+            <div class="px-4 py-3.5 flex items-center justify-between gap-3">
+              <p class="text-[11px] text-slate-400">Seating</p>
+              <p class="font-semibold text-white">3-Across Middle Bench · Leather</p>
             </div>
-            <div class="px-4 py-3 md:p-4 md:rounded-2xl md:bg-graphite/50 md:border md:border-white/[0.07] flex items-center justify-between md:block">
-              <p class="text-[11px] md:text-[10px] md:uppercase md:tracking-[0.16em] text-slate-400 md:text-gold">Amenities</p>
-              <p class="font-semibold text-white md:mt-1">Chilled Water · USB-C</p>
+            <div class="px-4 py-3.5 flex items-center justify-between gap-3">
+              <p class="text-[11px] text-slate-400">Amenities</p>
+              <p class="font-semibold text-white">Chilled Water · USB-C</p>
             </div>
-            <div class="px-4 py-3 md:p-4 md:rounded-2xl md:bg-graphite/50 md:border md:border-white/[0.07] flex items-center justify-between md:block">
-              <p class="text-[11px] md:text-[10px] md:uppercase md:tracking-[0.16em] text-slate-400 md:text-gold">Service</p>
-              <p class="font-semibold text-white md:mt-1">24/7 by Reservation</p>
+            <div class="px-4 py-3.5 flex items-center justify-between gap-3">
+              <p class="text-[11px] text-slate-400">Service</p>
+              <p class="font-semibold text-white">24/7 by Reservation</p>
             </div>
           </div>
 
-          <a href="#reserve" class="md:btn-gold-sheen w-full md:w-auto min-h-[48px] inline-flex items-center justify-center gap-2 px-6 py-3 rounded-[14px] md:rounded-full bg-[#F4F1EA] md:bg-gradient-to-r md:from-gold-light md:via-gold md:to-gold-dark text-[#090B10] text-xs font-bold tracking-[0.04em] md:tracking-[0.14em] md:uppercase active:scale-[0.99] transition md:shadow-lg md:shadow-gold/20">
+          <a href="#reserve" class="w-full md:w-auto min-h-[48px] inline-flex items-center justify-center gap-2 px-6 py-3 rounded-[14px] md:rounded-[12px] bg-[#F4F1EA] hover:bg-white text-[#090B10] text-xs font-bold tracking-[0.06em] uppercase active:scale-[0.99] transition">
             Reserve This Vehicle →
           </a>
         </div>
@@ -2660,7 +2650,7 @@
     if (dBtn) dBtn.disabled = dLocked;
 
     if (effectiveTarget === 'pickup') {
-      pBtn.className = 'px-3.5 sm:px-4 py-1.5 rounded-full bg-gold text-obsidian font-semibold inline-flex items-center gap-1.5 shadow-sm transition whitespace-nowrap';
+      pBtn.className = 'px-3.5 sm:px-4 py-1.5 rounded-full bg-[#F4F1EA] text-[#090B10] font-semibold inline-flex items-center gap-1.5 transition whitespace-nowrap';
       dBtn.className = dLocked
         ? 'px-3.5 sm:px-4 py-1.5 rounded-full text-slate-500 opacity-65 cursor-not-allowed font-medium inline-flex items-center gap-1.5 whitespace-nowrap'
         : 'px-3.5 sm:px-4 py-1.5 rounded-full text-slate-300 hover:text-white font-medium inline-flex items-center gap-1.5 transition whitespace-nowrap';
@@ -2668,7 +2658,7 @@
         ? 'BNA Drop-off is locked · Tap map to pin your Pickup address'
         : 'Tap anywhere on the map to drop your Pickup pin';
     } else {
-      dBtn.className = 'px-3.5 sm:px-4 py-1.5 rounded-full bg-emerald-400 text-obsidian font-semibold inline-flex items-center gap-1.5 shadow-sm transition whitespace-nowrap';
+      dBtn.className = 'px-3.5 sm:px-4 py-1.5 rounded-full bg-emerald-400 text-[#090B10] font-semibold inline-flex items-center gap-1.5 transition whitespace-nowrap';
       pBtn.className = pLocked
         ? 'px-3.5 sm:px-4 py-1.5 rounded-full text-slate-500 opacity-65 cursor-not-allowed font-medium inline-flex items-center gap-1.5 whitespace-nowrap'
         : 'px-3.5 sm:px-4 py-1.5 rounded-full text-slate-300 hover:text-white font-medium inline-flex items-center gap-1.5 transition whitespace-nowrap';
