@@ -2183,16 +2183,61 @@
       return {
         action: 'updated_zone',
         zone,
-        note: `Matched ${zone.name} (${fmtMoney(zone.flat_rate)})`,
+        note: `Updated to ${zone.name} (${fmtMoney(zone.flat_rate)} flat)`,
+      };
+    }
+
+    const currentZone = (state.config?.flat_zones || []).find((z) => Number(z.id) === Number(state.flatZoneId));
+    if (zone && currentZone && Number(zone.id) === Number(currentZone.id)) {
+      const zoneArea = String(currentZone.name || '').replace(/\s*↔\s*BNA/i, '').trim() || currentZone.origin_label;
+      return {
+        action: 'matched_zone',
+        zone: currentZone,
+        note: `✓ Inside ${zoneArea} — flat ${fmtMoney(currentZone.flat_rate)} rate applies`,
       };
     }
     return { action: 'none' };
   }
 
-  $('flatZoneSelect').addEventListener('change', (e) => {
-    state.flatZoneId = Number(e.target.value);
+  $('flatZoneSelect').addEventListener('change', () => {
+    const nextZoneId = Number($('flatZoneSelect').value);
+    const nextZone = (state.config?.flat_zones || []).find((z) => Number(z.id) === nextZoneId);
+    state.flatZoneId = nextZoneId;
+
+    // Clear stale or mismatched non-BNA address/pin whenever switching flat BNA zone presets
+    if (state.pricingMode === 'flat_zone' && nextZone) {
+      const isArriving = state.bnaDirection === 'arriving';
+      const nonBnaInput = $(isArriving ? 'dropoffAddress' : 'pickupAddress');
+      const pinKey = isArriving ? 'dropoff' : 'pickup';
+      const isNextGaylord = /gaylord|opryland/i.test(nextZone.name + ' ' + nextZone.origin_label);
+      const gaylordPreset = 'Gaylord Opryland Resort, 2800 Opryland Dr, Nashville, TN';
+
+      if (nonBnaInput) {
+        if (isNextGaylord) {
+          nonBnaInput.value = gaylordPreset;
+          state.pins[pinKey] = { lat: GAYLORD_ANCHOR.lat, lng: GAYLORD_ANCHOR.lng };
+        } else {
+          const curVal = nonBnaInput.value.trim();
+          const curPin = state.pins[pinKey];
+          const isOldGaylord = /gaylord|opryland|2800 opryland/i.test(curVal);
+          const match = curVal ? matchFlatZoneForLocation({ address: curVal, lat: curPin?.lat ?? null, lng: curPin?.lng ?? null }) : null;
+          if (isOldGaylord || (match?.zone && Number(match.zone.id) !== nextZoneId) || match?.outsideFlatCounties) {
+            nonBnaInput.value = '';
+            state.pins[pinKey] = null;
+          }
+        }
+      }
+      if (mapInstance) {
+        if (pickupMarker) { mapInstance.removeLayer(pickupMarker); pickupMarker = null; }
+        if (dropoffMarker) { mapInstance.removeLayer(dropoffMarker); dropoffMarker = null; }
+        if (routePolyline) { mapInstance.removeLayer(routePolyline); routePolyline = null; }
+      }
+    }
+
     window.__syncFlatZoneCards?.();
     syncBnaAddressLocks();
+    updatePinBadges();
+    syncLiveItineraryPreview();
     refreshEstimate();
   });
 
@@ -2805,14 +2850,43 @@
       if (!res.ok) return { label: `${lat.toFixed(5)}, ${lng.toFixed(5)}`, county: '', city: '', state: '' };
       const data = await res.json();
       const addrObj = data.address || {};
-      const label = data.display_name
-        ? data.display_name.split(',').slice(0, 3).join(',').trim()
-        : `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+      const city = addrObj.city || addrObj.town || addrObj.village || addrObj.suburb || '';
+      const county = addrObj.county || '';
+      const stateName = addrObj.state || '';
+      const stateCode = /tennessee/i.test(stateName)
+        ? 'TN'
+        : /kentucky/i.test(stateName)
+        ? 'KY'
+        : /alabama/i.test(stateName)
+        ? 'AL'
+        : /georgia/i.test(stateName)
+        ? 'GA'
+        : /indiana/i.test(stateName)
+        ? 'IN'
+        : '';
+
+      // Build clean street + city label so riders can immediately verify which city/county they pinned
+      const parts = data.display_name ? data.display_name.split(',').map((s) => s.trim()).filter(Boolean) : [];
+      const streetParts = [];
+      if (addrObj.house_number && addrObj.road) {
+        streetParts.push(`${addrObj.house_number} ${addrObj.road}`);
+      } else if (parts.length) {
+        streetParts.push(...parts.slice(0, 2));
+      }
+      if (city && !streetParts.some((s) => s.toLowerCase().includes(city.toLowerCase()))) {
+        streetParts.push(city);
+      }
+      if (stateCode && !streetParts.some((s) => s === stateCode || s.toLowerCase().includes(stateName.toLowerCase()))) {
+        streetParts.push(stateCode);
+      }
+      const label = streetParts.length
+        ? streetParts.join(', ')
+        : parts.slice(0, 3).join(', ') || `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
       return {
         label,
-        county: addrObj.county || '',
-        city: addrObj.city || addrObj.town || addrObj.village || addrObj.suburb || '',
-        state: addrObj.state || '',
+        county,
+        city,
+        state: stateName,
       };
     } catch {
       return { label: `${lat.toFixed(5)}, ${lng.toFixed(5)}`, county: '', city: '', state: '' };
@@ -3004,6 +3078,10 @@
       if (rec?.note) {
         zoneNotice = rec.note;
         if ($('mapStatusPill')) $('mapStatusPill').textContent = zoneNotice;
+        const badgeEl = $(isPickup ? 'pickupPinBadge' : 'dropoffPinBadge');
+        if (badgeEl && !badgeEl.classList.contains('hidden')) {
+          badgeEl.textContent = `${rec.note} (${lat.toFixed(4)}, ${lng.toFixed(4)})`;
+        }
       }
     }
 
