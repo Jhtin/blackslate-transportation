@@ -570,12 +570,109 @@
   }
   initGoldClickShine();
 
+  // Smooth Desktop Mouse-Wheel Step + Click-Drag Spin for iOS Time Drums
+  function bindWheelMouseControls(col, { itemHeight = 44, maxIndex = 0, getIndex, setIndex }) {
+    if (!col || col.dataset.bsWheelMouseBound === '1') return;
+    col.dataset.bsWheelMouseBound = '1';
+    col.setAttribute('data-lenis-prevent', '');
+
+    let wheelAccum = 0;
+    let lastWheelStep = 0;
+    col.addEventListener(
+      'wheel',
+      (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        const deltaPx =
+          e.deltaMode === 1 ? e.deltaY * 32 : e.deltaMode === 2 ? e.deltaY * itemHeight : e.deltaY;
+        if (!deltaPx) return;
+
+        // Discrete mouse wheel notch (usually >= 40px) steps immediately once
+        const now = performance.now();
+        const isDiscrete = Math.abs(deltaPx) >= 40;
+        if (isDiscrete) {
+          if (now - lastWheelStep < 75) return;
+          lastWheelStep = now;
+          wheelAccum = 0;
+          const dir = deltaPx > 0 ? 1 : -1;
+          const next = Math.min(maxIndex, Math.max(0, getIndex() + dir));
+          if (next !== getIndex()) setIndex(next);
+          return;
+        }
+
+        // Smooth trackpad accumulation
+        wheelAccum += deltaPx;
+        if (Math.abs(wheelAccum) >= 28) {
+          const dir = wheelAccum > 0 ? 1 : -1;
+          wheelAccum = 0;
+          const next = Math.min(maxIndex, Math.max(0, getIndex() + dir));
+          if (next !== getIndex()) setIndex(next);
+        }
+      },
+      { passive: false }
+    );
+
+    // Mouse-only click-and-drag to spin the wheel like a real iPhone drum
+    let dragging = false;
+    let moved = false;
+    let startY = 0;
+    let startScrollTop = 0;
+
+    col.addEventListener('pointerdown', (e) => {
+      if (e.pointerType !== 'mouse' || e.button !== 0) return;
+      dragging = true;
+      moved = false;
+      startY = e.clientY;
+      startScrollTop = col.scrollTop;
+      col.classList.add('is-dragging');
+    });
+
+    const onMove = (e) => {
+      if (!dragging) return;
+      const dy = e.clientY - startY;
+      if (Math.abs(dy) > 4) moved = true;
+      if (moved) {
+        const nextTop = Math.min(maxIndex * itemHeight, Math.max(0, startScrollTop - dy));
+        col.scrollTop = nextTop;
+      }
+    };
+
+    const onUp = () => {
+      if (!dragging) return;
+      dragging = false;
+      col.classList.remove('is-dragging');
+      if (moved) {
+        const nextIdx = Math.min(maxIndex, Math.max(0, Math.round(col.scrollTop / itemHeight)));
+        setIndex(nextIdx);
+        col.dataset.bsSuppressClick = '1';
+        setTimeout(() => delete col.dataset.bsSuppressClick, 120);
+      }
+    };
+
+    window.addEventListener('pointermove', onMove, { passive: true });
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onUp);
+
+    col.addEventListener(
+      'click',
+      (e) => {
+        if (col.dataset.bsSuppressClick === '1') {
+          e.preventDefault();
+          e.stopPropagation();
+          delete col.dataset.bsSuppressClick;
+        }
+      },
+      true
+    );
+  }
+
   window.BlackSlateUI = {
     enhanceSelects,
     syncSelects,
     closeSelects,
     initSpotlight,
     initGoldClickShine,
+    bindWheelMouseControls,
     animateNumber,
     sortItems,
     sortHeaderHtml,

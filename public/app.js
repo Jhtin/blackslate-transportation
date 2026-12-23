@@ -3337,38 +3337,63 @@
     if (wheelBound) return;
     wheelBound = true;
 
-    const bindCol = (colId, values, onIndexChange) => {
+    const bindCol = (colId, values, getCurIdx, onIndexChange) => {
       const col = $(colId);
       if (!col) return;
       let settleTimer = null;
       col.addEventListener('scroll', () => {
-        if (wheelSyncing) return;
+        if (wheelSyncing || col.classList.contains('is-dragging')) return;
         clearTimeout(settleTimer);
         settleTimer = setTimeout(() => {
           const idx = Math.min(values.length - 1, Math.max(0, Math.round(col.scrollTop / WHEEL_ITEM_H)));
           onIndexChange(values[idx]);
-        }, 70);
+        }, 90);
       }, { passive: true });
+
+      window.BlackSlateUI?.bindWheelMouseControls?.(col, {
+        itemHeight: WHEEL_ITEM_H,
+        maxIndex: values.length - 1,
+        getIndex: getCurIdx,
+        setIndex: (idx) => {
+          scrollWheelToIndex(col, idx, true);
+          onIndexChange(values[idx]);
+        },
+      });
     };
 
-    bindCol('dtWheelHour', WHEEL_HOURS, (h12) => {
-      if (dtState.selectedHour12 !== h12) {
-        dtState.selectedHour12 = h12;
-        renderDtTimeSlots(false, false);
+    bindCol(
+      'dtWheelHour',
+      WHEEL_HOURS,
+      () => Math.max(0, WHEEL_HOURS.indexOf(dtState.selectedHour12)),
+      (h12) => {
+        if (dtState.selectedHour12 !== h12) {
+          dtState.selectedHour12 = h12;
+          renderDtTimeSlots(false, false);
+        }
       }
-    });
-    bindCol('dtWheelMinute', WHEEL_MINUTES, (min) => {
-      if (dtState.selectedMinute !== min) {
-        dtState.selectedMinute = min;
-        renderDtTimeSlots(false, false);
+    );
+    bindCol(
+      'dtWheelMinute',
+      WHEEL_MINUTES,
+      () => Math.max(0, WHEEL_MINUTES.indexOf(dtState.selectedMinute)),
+      (min) => {
+        if (dtState.selectedMinute !== min) {
+          dtState.selectedMinute = min;
+          renderDtTimeSlots(false, false);
+        }
       }
-    });
-    bindCol('dtWheelMeridiem', WHEEL_MERIDIEMS, (mer) => {
-      if (dtState.meridiem !== mer) {
-        dtState.meridiem = mer;
-        renderDtTimeSlots(false, false);
+    );
+    bindCol(
+      'dtWheelMeridiem',
+      WHEEL_MERIDIEMS,
+      () => Math.max(0, WHEEL_MERIDIEMS.indexOf(dtState.meridiem)),
+      (mer) => {
+        if (dtState.meridiem !== mer) {
+          dtState.meridiem = mer;
+          renderDtTimeSlots(false, false);
+        }
       }
-    });
+    );
   }
 
   function renderDtTimeSlots(autoSnap = false, syncScroll = true) {
@@ -3453,72 +3478,91 @@
           : 'Scroll or tap wheel';
     }
 
-    // Render Hour Wheel (1..12)
-    hourCol.innerHTML = WHEEL_HOURS.map((h12, idx) => {
-      const h24 = to24Hour(h12, dtState.meridiem);
-      const hasOpen = byHour24[h24].some((s) => !s.isDisabled);
-      const isSel = h12 === dtState.selectedHour12;
-      const cls = isSel
-        ? hasOpen
-          ? 'text-gold-light text-lg font-semibold scale-105'
-          : 'text-rose-300/80 text-lg font-semibold line-through'
-        : hasOpen
-        ? 'text-slate-300 text-base font-normal hover:text-white'
-        : 'text-slate-600/70 text-sm line-through';
-      return `<button type="button" data-wheel-idx="${idx}" class="bs-ios-wheel-item tabular-nums ${cls}">${h12}</button>`;
-    }).join('');
-    hourCol.querySelectorAll('.bs-ios-wheel-item').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const idx = Number(btn.dataset.wheelIdx);
+    // Render or update Hour Wheel (1..12) in-place to preserve scroll momentum
+    const syncWheelCol = (colEl, values, getCls, getLabel, onClickIdx) => {
+      if (colEl.children.length !== values.length) {
+        colEl.innerHTML = values
+          .map((_, idx) => `<button type="button" data-wheel-idx="${idx}" class="bs-ios-wheel-item tabular-nums"></button>`)
+          .join('');
+        colEl.querySelectorAll('.bs-ios-wheel-item').forEach((btn) => {
+          btn.addEventListener('click', () => onClickIdx(Number(btn.dataset.wheelIdx)));
+        });
+      }
+      Array.from(colEl.children).forEach((btn, idx) => {
+        const cls = getCls(values[idx]);
+        btn.className = `bs-ios-wheel-item tabular-nums ${cls}`;
+        btn.textContent = getLabel(values[idx]);
+      });
+    };
+
+    syncWheelCol(
+      hourCol,
+      WHEEL_HOURS,
+      (h12) => {
+        const h24 = to24Hour(h12, dtState.meridiem);
+        const hasOpen = byHour24[h24].some((s) => !s.isDisabled);
+        const isSel = h12 === dtState.selectedHour12;
+        return isSel
+          ? hasOpen
+            ? 'text-gold-light text-lg font-semibold scale-105'
+            : 'text-rose-300/80 text-lg font-semibold line-through'
+          : hasOpen
+          ? 'text-slate-300 text-base font-normal hover:text-white'
+          : 'text-slate-600/70 text-sm line-through';
+      },
+      (h12) => String(h12),
+      (idx) => {
         dtState.selectedHour12 = WHEEL_HOURS[idx];
         scrollWheelToIndex(hourCol, idx, true);
         renderDtTimeSlots(false, false);
-      });
-    });
+      }
+    );
 
-    // Render Minute Wheel (00, 15, 30, 45)
+    // Render or update Minute Wheel (00, 15, 30, 45) in-place
     const curHourSlots = byHour24[curH24] || [];
-    minCol.innerHTML = WHEEL_MINUTES.map((m, idx) => {
-      const slot = curHourSlots.find((s) => s.m === m);
-      const isOpen = slot && !slot.isDisabled;
-      const isSel = m === dtState.selectedMinute;
-      const cls = isSel
-        ? isOpen
-          ? 'text-gold-light text-lg font-semibold scale-105'
-          : 'text-rose-300/80 text-lg font-semibold line-through'
-        : isOpen
-        ? 'text-slate-300 text-base font-normal hover:text-white'
-        : 'text-slate-600/70 text-sm line-through';
-      return `<button type="button" data-wheel-idx="${idx}" class="bs-ios-wheel-item tabular-nums ${cls}">${pad2(m)}</button>`;
-    }).join('');
-    minCol.querySelectorAll('.bs-ios-wheel-item').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const idx = Number(btn.dataset.wheelIdx);
+    syncWheelCol(
+      minCol,
+      WHEEL_MINUTES,
+      (m) => {
+        const slot = curHourSlots.find((s) => s.m === m);
+        const isOpen = slot && !slot.isDisabled;
+        const isSel = m === dtState.selectedMinute;
+        return isSel
+          ? isOpen
+            ? 'text-gold-light text-lg font-semibold scale-105'
+            : 'text-rose-300/80 text-lg font-semibold line-through'
+          : isOpen
+          ? 'text-slate-300 text-base font-normal hover:text-white'
+          : 'text-slate-600/70 text-sm line-through';
+      },
+      (m) => pad2(m),
+      (idx) => {
         dtState.selectedMinute = WHEEL_MINUTES[idx];
         scrollWheelToIndex(minCol, idx, true);
         renderDtTimeSlots(false, false);
-      });
-    });
+      }
+    );
 
-    // Render AM / PM Wheel
-    merCol.innerHTML = WHEEL_MERIDIEMS.map((mer, idx) => {
-      const hasOpen = allSlots.some((s) => (mer === 'AM' ? s.h < 12 : s.h >= 12) && !s.isDisabled);
-      const isSel = mer === dtState.meridiem;
-      const cls = isSel
-        ? 'text-gold-light text-base font-semibold tracking-wider scale-105'
-        : hasOpen
-        ? 'text-slate-400 text-sm font-medium tracking-wider hover:text-white'
-        : 'text-slate-600/70 text-sm tracking-wider';
-      return `<button type="button" data-wheel-idx="${idx}" class="bs-ios-wheel-item ${cls}">${mer}</button>`;
-    }).join('');
-    merCol.querySelectorAll('.bs-ios-wheel-item').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const idx = Number(btn.dataset.wheelIdx);
+    // Render or update AM / PM Wheel in-place
+    syncWheelCol(
+      merCol,
+      WHEEL_MERIDIEMS,
+      (mer) => {
+        const hasOpen = allSlots.some((s) => (mer === 'AM' ? s.h < 12 : s.h >= 12) && !s.isDisabled);
+        const isSel = mer === dtState.meridiem;
+        return isSel
+          ? 'text-gold-light text-base font-semibold tracking-wider scale-105'
+          : hasOpen
+          ? 'text-slate-400 text-sm font-medium tracking-wider hover:text-white'
+          : 'text-slate-600/70 text-sm tracking-wider';
+      },
+      (mer) => mer,
+      (idx) => {
         dtState.meridiem = WHEEL_MERIDIEMS[idx];
         scrollWheelToIndex(merCol, idx, true);
         renderDtTimeSlots(false, false);
-      });
-    });
+      }
+    );
 
     if (syncScroll) {
       requestAnimationFrame(() => {

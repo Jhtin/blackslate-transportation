@@ -427,6 +427,7 @@
   overflow: hidden;
   user-select: none;
   -webkit-user-select: none;
+  overscroll-behavior: contain;
 }
 .bs-ios-wheel-band {
   position: absolute;
@@ -457,24 +458,38 @@
   z-index: 3;
 }
 .bs-ios-wheel-col {
+  box-sizing: border-box;
   height: 220px;
   overflow-y: auto;
-  scroll-snap-type: y mandatory;
+  overscroll-behavior: contain;
+  scroll-snap-type: y proximity;
   -webkit-overflow-scrolling: touch;
   padding-top: 88px;
   padding-bottom: 88px;
   position: relative;
   z-index: 2;
+  cursor: grab;
+  touch-action: pan-y;
+}
+.bs-ios-wheel-col.is-dragging {
+  cursor: grabbing;
+  scroll-snap-type: none;
 }
 .bs-ios-wheel-item {
   height: 44px;
+  min-height: 44px;
   scroll-snap-align: center;
-  scroll-snap-stop: always;
   display: flex;
   align-items: center;
   justify-content: center;
   width: 100%;
+  cursor: inherit;
   transition: color 0.16s ease, transform 0.16s ease, opacity 0.16s ease;
+}
+@media (pointer: fine) {
+  .bs-ios-wheel-col {
+    scroll-snap-type: none;
+  }
 }
 
 /* WCAG 2.1 Level AA Keyboard Focus Ring (Brushed Gold) */

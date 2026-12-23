@@ -2273,37 +2273,62 @@
   function bindAdminWheelListeners() {
     if (adminDtState.wheelBound) return;
     adminDtState.wheelBound = true;
-    const bindCol = (colId, values, onChange) => {
+    const bindCol = (colId, values, getCurIdx, onChange) => {
       const col = $(colId);
       if (!col) return;
       let timer = null;
       col.addEventListener('scroll', () => {
-        if (adminDtState.wheelSyncing) return;
+        if (adminDtState.wheelSyncing || col.classList.contains('is-dragging')) return;
         clearTimeout(timer);
         timer = setTimeout(() => {
           const idx = Math.min(values.length - 1, Math.max(0, Math.round(col.scrollTop / ADMIN_WHEEL_ITEM_H)));
           onChange(values[idx]);
-        }, 70);
+        }, 90);
       }, { passive: true });
+
+      window.BlackSlateUI?.bindWheelMouseControls?.(col, {
+        itemHeight: ADMIN_WHEEL_ITEM_H,
+        maxIndex: values.length - 1,
+        getIndex: getCurIdx,
+        setIndex: (idx) => {
+          scrollAdminWheelToIndex(col, idx, true);
+          onChange(values[idx]);
+        },
+      });
     };
-    bindCol('adminDtWheelHour', ADMIN_WHEEL_HOURS, (h12) => {
-      if (adminDtState.selectedHour12 !== h12) {
-        adminDtState.selectedHour12 = h12;
-        renderAdminDtWheels(false);
+    bindCol(
+      'adminDtWheelHour',
+      ADMIN_WHEEL_HOURS,
+      () => Math.max(0, ADMIN_WHEEL_HOURS.indexOf(adminDtState.selectedHour12)),
+      (h12) => {
+        if (adminDtState.selectedHour12 !== h12) {
+          adminDtState.selectedHour12 = h12;
+          renderAdminDtWheels(false);
+        }
       }
-    });
-    bindCol('adminDtWheelMinute', ADMIN_WHEEL_MINUTES, (min) => {
-      if (adminDtState.selectedMinute !== min) {
-        adminDtState.selectedMinute = min;
-        renderAdminDtWheels(false);
+    );
+    bindCol(
+      'adminDtWheelMinute',
+      ADMIN_WHEEL_MINUTES,
+      () => Math.max(0, ADMIN_WHEEL_MINUTES.indexOf(adminDtState.selectedMinute)),
+      (min) => {
+        if (adminDtState.selectedMinute !== min) {
+          adminDtState.selectedMinute = min;
+          renderAdminDtWheels(false);
+        }
       }
-    });
-    bindCol('adminDtWheelMeridiem', ADMIN_WHEEL_MERIDIEMS, (mer) => {
-      if (adminDtState.meridiem !== mer) {
-        adminDtState.meridiem = mer;
-        renderAdminDtWheels(false);
+    );
+    bindCol(
+      'adminDtWheelMeridiem',
+      ADMIN_WHEEL_MERIDIEMS,
+      () => Math.max(0, ADMIN_WHEEL_MERIDIEMS.indexOf(adminDtState.meridiem)),
+      (mer) => {
+        if (adminDtState.meridiem !== mer) {
+          adminDtState.meridiem = mer;
+          renderAdminDtWheels(false);
+        }
       }
-    });
+    );
   }
 
   function renderAdminDtCalendar() {
@@ -2392,66 +2417,85 @@
       $('adminDtOpenSummary').textContent = firstOpenSlot ? `Open from ${firstOpenSlot.label}` : 'Scroll or tap wheel';
     }
 
-    hourCol.innerHTML = ADMIN_WHEEL_HOURS.map((h12, idx) => {
-      const h24 = adminTo24Hour(h12, adminDtState.meridiem);
-      const hasOpen = byHour24[h24].some((s) => !s.conflict);
-      const isSel = h12 === adminDtState.selectedHour12;
-      const cls = isSel
-        ? hasOpen
-          ? 'text-gold-light text-lg font-semibold scale-105'
-          : 'text-amber-300 text-lg font-semibold'
-        : hasOpen
-        ? 'text-slate-300 text-base font-normal hover:text-white'
-        : 'text-slate-600/80 text-sm line-through';
-      return `<button type="button" data-wheel-idx="${idx}" class="bs-ios-wheel-item tabular-nums ${cls}">${h12}</button>`;
-    }).join('');
-    hourCol.querySelectorAll('.bs-ios-wheel-item').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const idx = Number(btn.dataset.wheelIdx);
+    const syncAdminWheelCol = (colEl, values, getCls, getLabel, onClickIdx) => {
+      if (colEl.children.length !== values.length) {
+        colEl.innerHTML = values
+          .map((_, idx) => `<button type="button" data-wheel-idx="${idx}" class="bs-ios-wheel-item tabular-nums"></button>`)
+          .join('');
+        colEl.querySelectorAll('.bs-ios-wheel-item').forEach((btn) => {
+          btn.addEventListener('click', () => onClickIdx(Number(btn.dataset.wheelIdx)));
+        });
+      }
+      Array.from(colEl.children).forEach((btn, idx) => {
+        const cls = getCls(values[idx]);
+        btn.className = `bs-ios-wheel-item tabular-nums ${cls}`;
+        btn.textContent = getLabel(values[idx]);
+      });
+    };
+
+    syncAdminWheelCol(
+      hourCol,
+      ADMIN_WHEEL_HOURS,
+      (h12) => {
+        const h24 = adminTo24Hour(h12, adminDtState.meridiem);
+        const hasOpen = byHour24[h24].some((s) => !s.conflict);
+        const isSel = h12 === adminDtState.selectedHour12;
+        return isSel
+          ? hasOpen
+            ? 'text-gold-light text-lg font-semibold scale-105'
+            : 'text-amber-300 text-lg font-semibold'
+          : hasOpen
+          ? 'text-slate-300 text-base font-normal hover:text-white'
+          : 'text-slate-600/80 text-sm line-through';
+      },
+      (h12) => String(h12),
+      (idx) => {
         adminDtState.selectedHour12 = ADMIN_WHEEL_HOURS[idx];
         scrollAdminWheelToIndex(hourCol, idx, true);
         renderAdminDtWheels(false);
-      });
-    });
+      }
+    );
 
     const curHourSlots = byHour24[curH24] || [];
-    minCol.innerHTML = ADMIN_WHEEL_MINUTES.map((m, idx) => {
-      const slot = curHourSlots.find((s) => s.m === m);
-      const isOpen = slot && !slot.conflict;
-      const isSel = m === adminDtState.selectedMinute;
-      const cls = isSel
-        ? isOpen
-          ? 'text-gold-light text-lg font-semibold scale-105'
-          : 'text-amber-300 text-lg font-semibold'
-        : isOpen
-        ? 'text-slate-300 text-base font-normal hover:text-white'
-        : 'text-slate-600/80 text-sm line-through';
-      return `<button type="button" data-wheel-idx="${idx}" class="bs-ios-wheel-item tabular-nums ${cls}">${pad2(m)}</button>`;
-    }).join('');
-    minCol.querySelectorAll('.bs-ios-wheel-item').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const idx = Number(btn.dataset.wheelIdx);
+    syncAdminWheelCol(
+      minCol,
+      ADMIN_WHEEL_MINUTES,
+      (m) => {
+        const slot = curHourSlots.find((s) => s.m === m);
+        const isOpen = slot && !slot.conflict;
+        const isSel = m === adminDtState.selectedMinute;
+        return isSel
+          ? isOpen
+            ? 'text-gold-light text-lg font-semibold scale-105'
+            : 'text-amber-300 text-lg font-semibold'
+          : isOpen
+          ? 'text-slate-300 text-base font-normal hover:text-white'
+          : 'text-slate-600/80 text-sm line-through';
+      },
+      (m) => pad2(m),
+      (idx) => {
         adminDtState.selectedMinute = ADMIN_WHEEL_MINUTES[idx];
         scrollAdminWheelToIndex(minCol, idx, true);
         renderAdminDtWheels(false);
-      });
-    });
+      }
+    );
 
-    merCol.innerHTML = ADMIN_WHEEL_MERIDIEMS.map((mer, idx) => {
-      const isSel = mer === adminDtState.meridiem;
-      const cls = isSel
-        ? 'text-gold-light text-base font-semibold tracking-wider scale-105'
-        : 'text-slate-400 text-sm font-medium tracking-wider hover:text-white';
-      return `<button type="button" data-wheel-idx="${idx}" class="bs-ios-wheel-item ${cls}">${mer}</button>`;
-    }).join('');
-    merCol.querySelectorAll('.bs-ios-wheel-item').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const idx = Number(btn.dataset.wheelIdx);
+    syncAdminWheelCol(
+      merCol,
+      ADMIN_WHEEL_MERIDIEMS,
+      (mer) => {
+        const isSel = mer === adminDtState.meridiem;
+        return isSel
+          ? 'text-gold-light text-base font-semibold tracking-wider scale-105'
+          : 'text-slate-400 text-sm font-medium tracking-wider hover:text-white';
+      },
+      (mer) => mer,
+      (idx) => {
         adminDtState.meridiem = ADMIN_WHEEL_MERIDIEMS[idx];
         scrollAdminWheelToIndex(merCol, idx, true);
         renderAdminDtWheels(false);
-      });
-    });
+      }
+    );
 
     if (syncScroll) {
       requestAnimationFrame(() => {
